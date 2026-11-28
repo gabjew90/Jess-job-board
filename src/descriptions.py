@@ -70,8 +70,9 @@ def _workday(url: str) -> str:
         return ""
     tenant, wd, site, path = m.groups()
     try:
-        resp = requests.get(f"https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/job/{path}",
-                            headers={**HEADERS, "Accept": "application/json"}, timeout=20)
+        resp = expiry.workday_request(
+            "GET", f"https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/job/{path}",
+            headers={**HEADERS, "Accept": "application/json"}, timeout=20)
         if resp.status_code != 200:
             return ""
         return strip_html((resp.json().get("jobPostingInfo") or {}).get("jobDescription") or "")

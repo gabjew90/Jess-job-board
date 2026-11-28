@@ -49,6 +49,7 @@ import requests
 from . import health
 from .models import Job
 from .sources import successfactors
+from .sources.workday import request as workday_request
 from .util import HEADERS, group_key
 
 log = logging.getLogger(__name__)
@@ -139,8 +140,8 @@ def _workday_alive(url: str) -> bool | None:
         return None
     tenant, wd, site, path = m.groups()
     try:
-        resp = requests.get(f"https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/job/{path}",
-                            headers={**HEADERS, "Accept": "application/json"}, timeout=20)
+        resp = workday_request("GET", f"https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/job/{path}",
+                               headers={**HEADERS, "Accept": "application/json"}, timeout=20)
         if resp.status_code == 404:
             return False
         if resp.status_code == 403 and _workday_error(resp) == "S22":
@@ -166,7 +167,7 @@ def _workday_listed(tenant: str, wd: str, site: str, path: str) -> bool | None:
         return None
     req = m.group(1)
     time.sleep(0.3)
-    resp = requests.post(f"https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/jobs",
+    resp = workday_request("POST", f"https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/jobs",
                          headers={**HEADERS, "Accept": "application/json"}, timeout=20,
                          json={"searchText": req, "limit": 20, "offset": 0, "appliedFacets": {}})
     if resp.status_code != 200:

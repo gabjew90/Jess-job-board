@@ -24,6 +24,8 @@ concurrency:
 jobs:
   watch:
     runs-on: ubuntu-latest
+    # A stuck source must not hold the run (and the next one) for hours.
+    timeout-minutes: 150
     steps:
       # The branch tip, not the commit the run was queued at: a run that
       # waited behind another must see its state (one digest a day).

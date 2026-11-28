@@ -241,6 +241,25 @@ def build_digest(records: list[dict],
                  and not (s["status"] == "empty" and _quiet_board(s))]
     if unhealthy:
         lines.append("\n## ⚠️ Source issues\n")
+        # One provider failing across many boards is one problem, and a big
+        # one: say so in a line (forty Workday 429 lines went unread for
+        # twelve days in 2026-11).
+        failed: dict[str, list[dict]] = {}
+        for s in unhealthy:
+            if s["status"] == "failed" and ":" in s["source"]:
+                failed.setdefault(s["source"].split(":", 1)[0], []).append(s)
+        for provider, group in failed.items():
+            total = sum(1 for s in health_summary or []
+                        if s["source"].startswith(provider + ":"))
+            # Only an outage: most of the provider's boards. A few boards
+            # failing for their own reasons keep their own lines.
+            if len(group) < 4 or len(group) * 2 <= total:
+                continue
+            last = max((s["last_results"] or "" for s in group), default="") or "never"
+            error = re.sub(r" for url: \S+", "", group[0]["error"] or "")[:80]
+            lines.append(f"- **`{provider}`: {len(group)} of {total} boards failed** ({error}). "
+                         f"New postings from them are not arriving; last results {last}")
+            unhealthy = [s for s in unhealthy if s not in group]
         for s in unhealthy:
             detail = s["error"] or "returned 0 results"
             lines.append(f"- `{s['source']}`: {s['status']} ({detail[:120]}) — "
@@ -297,6 +316,17 @@ def digest_title(records: list[dict], closed_recs: list[dict] | None = None,
     return title
 
 
+def _outage_flag(health_summary: list[dict] | None) -> str:
+    """' · ⚠️ workday down' for the subject line when most of a provider's
+    boards failed: the one source issue that must not sit unread."""
+    by: dict[str, list[bool]] = {}
+    for s in health_summary or []:
+        if ":" in s["source"]:
+            by.setdefault(s["source"].split(":", 1)[0], []).append(s["status"] == "failed")
+    down = [p for p, fails in by.items() if len(fails) >= 4 and sum(fails) > len(fails) / 2]
+    return f" · ⚠️ {', '.join(down)} down" if down else ""
+
+
 def post_issue(records: list[dict],
                health_summary: list[dict] | None = None,
                closed_recs: list[dict] | None = None,
@@ -311,7 +341,7 @@ def post_issue(records: list[dict],
     """Post the digest issue; True when GitHub created it."""
     token = os.environ.get("GITHUB_TOKEN")
     repo = os.environ.get("GITHUB_REPOSITORY")
-    title = digest_title(records, closed_recs, digest_floor, theme)
+    title = digest_title(records, closed_recs, digest_floor, theme) + _outage_flag(health_summary)
     body = build_digest(records, health_summary, closed_recs,
                         digest_floor, unresolved, audit_recs, discovered,
                         reject_audit, screen_stats, theme, window_hours)
