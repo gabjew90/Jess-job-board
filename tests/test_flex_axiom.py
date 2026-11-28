@@ -97,3 +97,95 @@ def test_paylocity_without_a_jobs_list_fails_rather_than_closing_everything(monk
     monkeypatch.setattr(career_sites.requests, "get", lambda url, **kw: _Resp(text=page))
     with pytest.raises(ValueError):
         career_sites.fetch_paylocity({"company": "EPC Power", "guid": "g"}, [])
+
+
+class _R:
+    headers = {}
+
+    def __init__(self, code, postings=()):
+        self.status_code, self._p = code, list(postings)
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"{self.status_code} error")
+
+    def json(self):
+        return {"jobPostings": [{"title": t, "externalPath": f"/job/{t}", "locationsText": "US"}
+                                for t in self._p]}
+
+
+@pytest.fixture
+def quiet(monkeypatch):
+    waits = []
+    monkeypatch.setattr(workday.time, "sleep", waits.append)
+    monkeypatch.setattr(workday, "_slept", 0.0)
+    monkeypatch.setattr(workday, "_gave_up", set())
+    return waits
+
+
+def test_workday_429_waits_retries_and_then_stops_waiting_on_that_host(monkeypatch, quiet):
+    answers = [429, 429, 200]
+    monkeypatch.setattr(workday.requests, "get", lambda url, **kw: _R(answers.pop(0) if answers else 429))
+    assert workday.request("GET", "https://x.wd1.myworkdayjobs.com/a").status_code == 200
+    assert quiet == [8, 20]
+    assert workday.request("GET", "https://x.wd1.myworkdayjobs.com/a").status_code == 429
+    quiet.clear()
+    assert workday.request("GET", "https://x.wd1.myworkdayjobs.com/a").status_code == 429
+    assert quiet == [], "a host that exhausted its retries gets single attempts"
+
+
+def test_workday_waits_stop_once_the_run_budget_is_spent(monkeypatch, quiet):
+    monkeypatch.setattr(workday.requests, "get", lambda url, **kw: _R(429))
+    monkeypatch.setattr(workday, "_slept", workday.WAIT_BUDGET - 5)
+    workday.request("GET", "https://y.wd1.myworkdayjobs.com/a")
+    assert quiet == []
+
+
+def _boards(*names):
+    return {"search_terms": ["t1", "t2", "t3"],
+            "workday_boards": [{"host": f"{n}.wd1.myworkdayjobs.com", "tenant": n, "site": "S",
+                                "company": n} for n in names]}
+
+
+def test_fetch_interleaves_boards_and_requeues_a_refused_search(monkeypatch, quiet):
+    from src import health
+    calls, refused = [], {("a", "t2"): 1}
+
+    def post(url, json, **kw):
+        tenant, term = url.split("/")[2].split(".")[0], json["searchText"]
+        calls.append((tenant, term))
+        if refused.get((tenant, term)):
+            refused[(tenant, term)] -= 1
+            return _R(429)
+        return _R(200, [f"{tenant}-{term}"])
+
+    monkeypatch.setattr(workday.requests, "post", post)
+    monkeypatch.setattr(health, "_current", {})
+    jobs = workday.fetch(_boards("a", "b"))
+    assert calls[:4] == [("a", "t1"), ("b", "t1"), ("a", "t2"), ("b", "t2")], "one request per board per pass"
+    assert calls[-1] == ("a", "t2") and len(jobs) == 6, "the refused search ran again at the end"
+    assert all(v["ok"] for v in health._current.values())
+
+
+def test_fetch_reports_a_mostly_refused_board_and_stops_when_blocked(monkeypatch, quiet):
+    from src import health
+    calls = []
+
+    def post(url, json, **kw):
+        tenant = url.split("/")[2].split(".")[0]
+        calls.append(tenant)
+        if tenant == "down":
+            raise RuntimeError("404 Not Found")
+        return _R(200, [json["searchText"]]) if (tenant, json["searchText"]) == ("part", "t1") else _R(429)
+
+    monkeypatch.setattr(workday.requests, "post", post)
+    monkeypatch.setattr(health, "_current", {})
+    workday.fetch(_boards("part", "down"))
+    assert calls.count("down") == 1, "a board that fails outright is not searched again"
+    assert calls.count("part") == 1 + 2 * workday.MAX_TRIES, "each refused search: three tries, then done"
+    assert not health._current["workday:part"]["ok"], "one of three searches is an outage"
+    assert not health._current["workday:down"]["ok"]
+    calls.clear()
+    monkeypatch.setattr(workday.requests, "post", lambda url, json, **kw: calls.append(1) or _R(429))
+    workday.fetch(_boards(*[f"b{i}" for i in range(10)]))
+    assert len(calls) <= 30 + workday.BLOCKED_AFTER, "a blocked address is not hammered with retries"
