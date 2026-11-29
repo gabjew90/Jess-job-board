@@ -2833,9 +2833,12 @@
   "work_mode": ""
  },
  "04e2bc9ffb24b269": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-11-29",
+  "closed_notified": "2026-11-29",
   "company": "American Electric Power",
   "date_posted": "2026-11-06",
   "first_seen": "2026-11-07",
@@ -5142,7 +5145,8 @@
   "location": "Palm Beach Gardens, FL, US, 33410",
   "locations": [
    "Palm Beach Gardens, FL, US, 33410",
-   "Roswell, NM, US, 88201"
+   "Roswell, NM, US, 88201",
+   "Sloughhouse, CA, US, 95683"
   ],
   "lowscore": true,
   "pay": "",
@@ -5249,6 +5253,38 @@
   "title": "Director, Renewable Development",
   "url": "https://invenergyllc.wd1.myworkdayjobs.com/en-US/invenergycareers/job/Portland-OR/Director--Renewable-Development_R11630-2",
   "work_mode": ""
+ },
+ "092bbd3c6845ff5c": {
+  "active": false,
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "misfit",
+  "closed": "2026-11-29",
+  "company": "Lambda",
+  "date_posted": "2026-11-18",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "Bellevue Office",
+  "locations": [
+   "Bellevue Office"
+  ],
+  "lowscore": true,
+  "pay": "$338K \u2013 $438K \u00b7 Multiple Ranges",
+  "priority": false,
+  "rationale": "Owns the GPU fleet hardware roadmap and product decisions for Lambda's compute business; a hardware product role, not power or construction.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "Principal Product Manager - Hardware",
+  "url": "https://jobs.ashbyhq.com/Lambda/bb47e828-8b60-42dd-8d4e-d2692c87cdc8",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
  },
  "0937e6bc091696c1": {
   "apply_url": "",
@@ -10137,7 +10173,7 @@
   "seniority_match": true,
   "source": "greenhouse",
   "title": "Sr. Supplier Development Engineer, Data Center (SpaceXSI)",
-  "url": "https://job-boards.greenhouse.io/spacex/jobs/8653632002",
+  "url": "https://job-boards.greenhouse.io/spacex/jobs/8642976002",
   "work_mode": "remote",
   "work_mode_by": "fetch"
  },
@@ -15418,7 +15454,7 @@
   "work_mode_by": ""
  },
  "1e475328af088e2f": {
-  "apply_url": "",
+  "apply_url": "https://www.amazon.jobs/jobs/10610611/infrastructure-tpm-data-center-acquisition-and-construction?cmpid=DA_INAD200785B",
   "apply_url_own": false,
   "band": "top",
   "company": "Amazon",
@@ -15427,9 +15463,10 @@
   "first_seen_at": "2026-11-28T02:23:14Z",
   "location": "Columbus, Ohio, USA",
   "locations": [
-   "Columbus, Ohio, USA"
+   "Columbus, Ohio, USA",
+   "Columbus, OH, USA"
   ],
-  "pay": "",
+  "pay": "$95,300\u2013$160,000/yr",
   "priority": false,
   "rationale": "Leads cross-functional teams delivering data center build projects in Ohio from design through deployment, an owner-side construction program role.",
   "score": 90,
@@ -15503,9 +15540,12 @@
   "work_mode": ""
  },
  "1e90153afdfa25b4": {
+  "active": false,
   "apply_url": "https://apply.careers.microsoft.com/careers/job/1970393557051495?utm_source=indeed&domain=microsoft.com",
   "apply_url_own": true,
   "band": "strong",
+  "closed": "2026-11-29",
+  "closed_notified": "2026-11-29",
   "company": "Microsoft",
   "date_posted": "2026-11-07",
   "first_seen": "2026-11-08",
@@ -15771,7 +15811,8 @@
    "Chico, CA, USA",
    "Pleasanton, CA, USA",
    "Fresno, CA, US, 93710",
-   "Stockton, CA, US, 95206"
+   "Stockton, CA, US, 95206",
+   "Huron, CA, US, 93234"
   ],
   "pay": "$115,128\u2013$175,080",
   "priority": false,
@@ -16642,9 +16683,12 @@
   "work_mode": ""
  },
  "218eb90682c151a3": {
+  "active": false,
   "apply_url": "https://apply.careers.microsoft.com/careers/job/1970393557072523?utm_source=indeed&domain=microsoft.com",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-11-29",
+  "closed_notified": "2026-11-29",
   "company": "Microsoft",
   "date_posted": "2026-11-16",
   "first_seen": "2026-11-17",
@@ -17780,6 +17824,38 @@
   "title": "Engineer, Manager",
   "url": "https://www.indeed.com/viewjob?jk=0119230f005a5116",
   "work_mode": ""
+ },
+ "23c05c2e0386a974": {
+  "active": false,
+  "apply_url": "https://www.amazon.jobs/jobs/10615947/data-center-security-manager-dc-security?cmpid=DA_INAD200785B",
+  "apply_url_own": true,
+  "band": "misfit",
+  "closed": "2026-11-29",
+  "company": "Amazon.com",
+  "date_posted": "2026-11-27",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "Chantilly, VA, USA",
+  "locations": [
+   "Chantilly, VA, USA"
+  ],
+  "lowscore": true,
+  "pay": "$29\u2013$51/hr",
+  "priority": false,
+  "rationale": "Runs daily physical security operations and vendor oversight across data centers; security operations work, not power or construction delivery.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Data Center Security Manager, DC Security",
+  "url": "https://www.indeed.com/viewjob?jk=5c03b6723662f51c",
+  "work_mode": "onsite",
+  "work_mode_by": "triage"
  },
  "23d6038f7e844e4b": {
   "active": false,
@@ -33935,7 +34011,8 @@
    "Muenster, TX, US, 76252",
    "Warren, NJ, US, 07059",
    "Panhandle, TX, US, 79068",
-   "Palo, IA, US, 52324"
+   "Palo, IA, US, 52324",
+   "Palm Beach Gardens, FL, US, 33410"
   ],
   "lowscore": true,
   "pay": "",
@@ -39877,6 +39954,38 @@
   "url": "https://solvenergy.wd1.myworkdayjobs.com/en-US/SOLV_External_Career/job/Remote---CA/Senior-Commissioning-Manager--Portfolio-Delivery--Remote-_J13851",
   "work_mode": "remote"
  },
+ "54586a0b581d26a2": {
+  "active": false,
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "misfit",
+  "closed": "2026-11-29",
+  "company": "Lambda",
+  "date_posted": "2026-09-15",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "Remote, USA",
+  "locations": [
+   "Remote, USA"
+  ],
+  "lowscore": true,
+  "pay": "$252K \u2013 $395K \u00b7 Multiple Ranges",
+  "priority": false,
+  "rationale": "Traveling field engineer energizing and commissioning electrical systems at data center sites; the hands-on commissioning-technician work she's moved past.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "Senior Electrical Delivery Engineer",
+  "url": "https://jobs.ashbyhq.com/Lambda/38384169-e630-45b4-84f4-023d2e44ab78",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
+ },
  "545c07361e5e6d00": {
   "active": false,
   "band": "misfit",
@@ -42159,7 +42268,8 @@
    "Juno Beach, FL, US, 33408",
    "Roswell, NM, US, 88201",
    "Jupiter, FL, US, 33478",
-   "Palm Beach Gardens, FL, US, 33410"
+   "Palm Beach Gardens, FL, US, 33410",
+   "Maryland Heights, MO, US, 63043"
   ],
   "lowscore": true,
   "pay": "",
@@ -43477,7 +43587,8 @@
   "first_seen_at": "2026-10-03T22:49:03Z",
   "location": "CA, US",
   "locations": [
-   "CA, US"
+   "CA, US",
+   "United States, California, Mountain View (+4 more)"
   ],
   "lowscore": true,
   "pay": "$142,800\u2013$304,200/yr",
@@ -43491,10 +43602,10 @@
    "rubric": "a34b700a29"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "microsoft",
   "title": "Principal Hardware Engineer - Networking",
-  "url": "https://www.indeed.com/viewjob?jk=49dcbfd7bd21eca8",
-  "work_mode": ""
+  "url": "https://apply.careers.microsoft.com/careers/job/1970393557019464",
+  "work_mode": "onsite"
  },
  "5b9177e694d24d71": {
   "apply_url": "",
@@ -43568,7 +43679,9 @@
   "location": "Willard, NM, US, 87063",
   "locations": [
    "Willard, NM, US, 87063",
-   "Palo, IA, US, 52324"
+   "Palo, IA, US, 52324",
+   "Maryland Heights, MO, US, 63043",
+   "Roswell, NM, US, 88201"
   ],
   "lowscore": true,
   "pay": "",
@@ -49151,6 +49264,35 @@
   "work_mode": "remote",
   "work_mode_by": "triage"
  },
+ "6799a21e95c7b123": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "top",
+  "company": "Lambda",
+  "date_posted": "2026-09-30",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "San Jose Office (Zanker)",
+  "locations": [
+   "San Jose Office (Zanker)"
+  ],
+  "pay": "$211K \u2013 $331K \u00b7 Multiple Ranges",
+  "priority": false,
+  "rationale": "Owns long-lead electrical and mechanical equipment procurement and construction contracting for Lambda's data center buildouts, from site selection through commissioning.",
+  "score": 90,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "Principal Data Center Supply Chain Lead",
+  "url": "https://jobs.ashbyhq.com/Lambda/d0cb9da4-94e2-491f-8f4f-c2bb1425f698",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
+ },
  "67af59395e6ee4a6": {
   "active": false,
   "band": "weak",
@@ -49832,7 +49974,8 @@
    "United States, Ohio, Columbus",
    "United States, Indiana, La Porte (+1 more)",
    "United States, Virginia, Boydton",
-   "United States, Arizona, Phoenix"
+   "United States, Arizona, Phoenix",
+   "United States, Texas, Pecos"
   ],
   "lowscore": true,
   "pay": "USD $132,200 - $258,000 per year",
@@ -49848,7 +49991,7 @@
   "seniority_match": true,
   "source": "microsoft",
   "title": "Regional Managing Director, Data Center Community, Southern Virginia",
-  "url": "https://apply.careers.microsoft.com/careers/job/1970393557076006",
+  "url": "https://apply.careers.microsoft.com/careers/job/1970393557022509",
   "work_mode": "onsite",
   "work_mode_by": "triage"
  },
@@ -50893,7 +51036,8 @@
   "first_seen_at": "2026-11-28T02:23:14Z",
   "location": "USA",
   "locations": [
-   "USA"
+   "USA",
+   "Remote, USA"
   ],
   "pay": "$400,000\u2013$500,000/yr",
   "priority": true,
@@ -50906,10 +51050,10 @@
    "rubric": "44dd0cc802"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "ashby",
   "title": "VP, Data Center Power & Site Development",
-  "url": "https://www.indeed.com/viewjob?jk=c745e2d04f308930",
-  "work_mode": "",
+  "url": "https://jobs.ashbyhq.com/Lambda/a55429d0-baeb-4ce2-af9f-22cc6bd52318",
+  "work_mode": "remote",
   "work_mode_by": ""
  },
  "6ae0d7f911323c1e": {
@@ -52083,6 +52227,38 @@
   "url": "https://prologis.wd5.myworkdayjobs.com/en-US/Prologis_External_Careers/job/Dallas-Texas/Manager--Customer-Energy-Analytics---Insights---Central-Region_R6855",
   "work_mode": ""
  },
+ "6d5163a88fc2b237": {
+  "active": false,
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "misfit",
+  "closed": "2026-11-29",
+  "company": "Microsoft",
+  "date_posted": "2026-11-24",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "United States, California, Mountain View",
+  "locations": [
+   "United States, California, Mountain View"
+  ],
+  "lowscore": true,
+  "pay": "USD $142,800 - $274,800 per year",
+  "priority": false,
+  "rationale": "Leads silicon bring-up and electrical validation for Microsoft's AI chips; deep hardware IC engineering unrelated to power generation.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "microsoft",
+  "title": "Principal Validation Engineer",
+  "url": "https://apply.careers.microsoft.com/careers/job/1970393556953607",
+  "work_mode": "onsite",
+  "work_mode_by": "fetch"
+ },
  "6d8a506d19b805fd": {
   "active": false,
   "apply_url": "https://careers-sargentlundy.icims.com/jobs/27651/job?utm_source=indeed_integration&iis=Job%20Board&iisn=Indeed&indeed-apply-token=73a2d2b2a8d6d5c0a62696875eaebd669103652d3f0c2cd5445d3e66b1592b0f",
@@ -53124,8 +53300,37 @@
   "seniority_match": false,
   "source": "greenhouse",
   "title": "Site Reliability Engineer, AI Infrastructure (Starshield)",
-  "url": "https://job-boards.greenhouse.io/spacex/jobs/8807493002",
+  "url": "https://job-boards.greenhouse.io/spacex/jobs/8829681002",
   "work_mode": ""
+ },
+ "6f7500c8f9af53ff": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "possible",
+  "company": "Lambda",
+  "date_posted": "2026-11-26",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "Remote, USA",
+  "locations": [
+   "Remote, USA"
+  ],
+  "pay": "$400K \u2013 $500K",
+  "priority": true,
+  "rationale": "Sets Lambda's data center basis of design and leads the design team, touching power and land constraints at the campus level.",
+  "score": 55,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "VP, Engineering - Data Center Design",
+  "url": "https://jobs.ashbyhq.com/Lambda/8d9e41af-f726-43dc-adec-8b29f8074202",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
  },
  "6f8766ce543649ca": {
   "active": false,
@@ -53611,9 +53816,12 @@
   "work_mode_by": "fetch"
  },
  "7063b21b2a0a2189": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-11-29",
+  "closed_notified": "2026-11-29",
   "company": "Avangrid",
   "date_posted": "2026-11-11",
   "first_seen": "2026-11-11",
@@ -56529,7 +56737,7 @@
   "seniority_match": true,
   "source": "greenhouse",
   "title": "Global Supply Manager, Data Center Cooling Equipment",
-  "url": "https://job-boards.greenhouse.io/spacex/jobs/8952362002",
+  "url": "https://job-boards.greenhouse.io/spacex/jobs/8946924002",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -61899,6 +62107,35 @@
   "work_mode": "",
   "work_mode_by": ""
  },
+ "8170dc7a4a13aa50": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "possible",
+  "company": "Lambda",
+  "date_posted": "2026-09-04",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "San Jose Office (Zanker)",
+  "locations": [
+   "San Jose Office (Zanker)"
+  ],
+  "pay": "$203K \u2013 $271K",
+  "priority": false,
+  "rationale": "Owns sourcing and supplier negotiation across AI data center commodities including power and cooling gear, but mostly GPUs and silicon.",
+  "score": 55,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "Commodity Sourcing Manager \u2013 AI Infrastructure",
+  "url": "https://jobs.ashbyhq.com/Lambda/f349200b-3a76-4721-9b16-2b469ee5d5f5",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
+ },
  "8173d68049f42d88": {
   "band": "strong",
   "company": "SB Energy",
@@ -62622,7 +62859,8 @@
   "locations": [
    "Pompano Beach, FL, US, 33060",
    "Florida City, FL, US, 33035",
-   "Story City, IA, US, 50248"
+   "Story City, IA, US, 50248",
+   "Roswell, NM, US, 88201"
   ],
   "lowscore": true,
   "pay": "",
@@ -62637,8 +62875,8 @@
   },
   "seniority_match": false,
   "source": "successfactors",
-  "title": "Power Generation Technical Services Specialist - Asset Management",
-  "url": "https://jobs.nexteraenergy.com/job/Palm-Beach-Gardens-Power-Generation-Technical-Services-Specialist-Asset-Management-FL-33410/1435916600/",
+  "title": "Power Generation Technical Services Specialist - Enterprise Asset Management/Maximo",
+  "url": "https://jobs.nexteraenergy.com/job/Palm-Beach-Gardens-Power-Generation-Technical-Services-Specialist-Enterprise-Asset-ManagementMaximo-FL-33410/1435916600/",
   "work_mode": "onsite"
  },
  "82f37302e8ce905f": {
@@ -65961,9 +66199,12 @@
   "work_mode": ""
  },
  "8895beb087a85202": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "possible",
+  "closed": "2026-11-29",
+  "closed_notified": "2026-11-29",
   "company": "Microsoft",
   "date_posted": "2026-11-17",
   "first_seen": "2026-11-22",
@@ -67405,7 +67646,7 @@
   "seniority_match": true,
   "source": "greenhouse",
   "title": "Manager, Supply Chain (Compute Infrastructure)",
-  "url": "https://job-boards.greenhouse.io/spacex/jobs/8948824002",
+  "url": "https://job-boards.greenhouse.io/spacex/jobs/8952148002",
   "work_mode": "remote",
   "work_mode_by": "fetch"
  },
@@ -71524,7 +71765,8 @@
    "Cupertino, CA, US, 95014",
    "Redding, CA, US, 96002",
    "Auberry, CA, US, 93602",
-   "San Francisco, CA, US, 94107"
+   "San Francisco, CA, US, 94107",
+   "Fulton, CA, US, 95439"
   ],
   "pay": "$144,000\u2013$244,000",
   "priority": false,
@@ -72629,6 +72871,35 @@
   "url": "https://jobs.ashbyhq.com/fluidstack/6e705aa9-fb62-4ecf-a86d-67bb900fba5b",
   "work_mode": "",
   "work_mode_by": ""
+ },
+ "94e0d7461a3b010e": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "top",
+  "company": "Lambda",
+  "date_posted": "2026-11-18",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "Remote, USA",
+  "locations": [
+   "Remote, USA"
+  ],
+  "pay": "$214K \u2013 $284K",
+  "priority": false,
+  "rationale": "Owns the integrated schedule for data center construction, commissioning and turnover, coordinating utilities, interconnection and vendors end to end.",
+  "score": 90,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "Senior Technical Program Manager - Data Center Infrastructure Delivery",
+  "url": "https://jobs.ashbyhq.com/Lambda/9a8b0df2-63e0-4641-9503-59f56fbe195e",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
  },
  "9503fd3e4af2f40f": {
   "active": false,
@@ -76298,6 +76569,35 @@
   "url": "https://prim.wd108.myworkdayjobs.com/en-US/Primoris/job/Triad-Haskell-TX-43428/Workface-Planner---Primoris-Energy-Services---Triad_JR102980",
   "work_mode": ""
  },
+ "9c90dda87aafbc99": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "strong",
+  "company": "Lambda",
+  "date_posted": "2026-10-23",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "San Francisco Office (Fremont St)",
+  "locations": [
+   "San Francisco Office (Fremont St)"
+  ],
+  "pay": "$227K \u2013 $336K \u00b7 Multiple Ranges",
+  "priority": false,
+  "rationale": "Sets quality standards and runs factory testing for data center power and cooling equipment, from supplier qualification through commissioning.",
+  "score": 75,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "Director, Data Center Equipment Quality",
+  "url": "https://jobs.ashbyhq.com/Lambda/91389f25-49c6-41e7-bcfc-747d4f5a25e9",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
+ },
  "9cfd17ad4addca77": {
   "apply_url": "https://careers-lspower.icims.com/jobs/1961/job?utm_source=indeed_integration&iis=Job%20Board&iisn=Indeed&indeed-apply-token=73a2d2b2a8d6d5c0a62696875eaebd669103652d3f0c2cd5445d3e66b1592b0f",
   "apply_url_own": true,
@@ -76357,6 +76657,38 @@
   "work_mode": "hybrid",
   "work_mode_by": "fetch"
  },
+ "9d0c7dbab2554e6d": {
+  "active": false,
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "misfit",
+  "closed": "2026-11-29",
+  "company": "Lambda",
+  "date_posted": "2026-10-07",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "San Francisco Office (Fremont St)",
+  "locations": [
+   "San Francisco Office (Fremont St)"
+  ],
+  "lowscore": true,
+  "pay": "$198K \u2013 $264K",
+  "priority": false,
+  "rationale": "Builds demand and supply planning for data center IT hardware like racks and networking gear, not power equipment or construction.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "Demand & Supply Planning Manager",
+  "url": "https://jobs.ashbyhq.com/Lambda/4050830b-bff1-4d20-83df-efcdc80f0149",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
+ },
  "9d1d5f7f00203191": {
   "active": false,
   "apply_url": "",
@@ -76387,7 +76719,7 @@
   "seniority_match": true,
   "source": "greenhouse",
   "title": "Manager, Supply Chain (Network Infrastructure)",
-  "url": "https://job-boards.greenhouse.io/spacex/jobs/8950942002",
+  "url": "https://job-boards.greenhouse.io/spacex/jobs/8949091002",
   "work_mode": "remote",
   "work_mode_by": "fetch"
  },
@@ -76574,7 +76906,7 @@
   "seniority_match": false,
   "source": "greenhouse",
   "title": "Data Center Administrator",
-  "url": "https://job-boards.greenhouse.io/spacex/jobs/8927645002",
+  "url": "https://job-boards.greenhouse.io/spacex/jobs/8931226002",
   "work_mode": "onsite",
   "work_mode_by": "triage"
  },
@@ -78131,6 +78463,35 @@
   "title": "NPI Program Manager \u2013 PAC Product Development",
   "url": "https://gevernova.wd5.myworkdayjobs.com/en-US/Vernova_ExternalSite/job/Stafford/NPI-Program-Manager---PAC-Product-Development_R5046692-2",
   "work_mode": ""
+ },
+ "a0ea44cad08fb2a8": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "weak",
+  "company": "Microsoft",
+  "date_posted": "2026-11-23",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "United States, Wisconsin, Mount Pleasant",
+  "locations": [
+   "United States, Wisconsin, Mount Pleasant"
+  ],
+  "pay": "USD $102,100 - $202,200 per year",
+  "priority": false,
+  "rationale": "Mechanical engineering role for data center critical-environment cooling systems; a single-discipline engineering title with no stated delivery scope.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "microsoft",
+  "title": "Data Center Critical Environment Mechanical Engineer",
+  "url": "https://apply.careers.microsoft.com/careers/job/1970393557078499",
+  "work_mode": "onsite",
+  "work_mode_by": "fetch"
  },
  "a0ed4ec9de0a24f2": {
   "active": false,
@@ -87432,7 +87793,7 @@
   "seniority_match": false,
   "source": "greenhouse",
   "title": "Network Engineer, AI Infrastructure (Starshield)",
-  "url": "https://job-boards.greenhouse.io/spacex/jobs/8808150002",
+  "url": "https://job-boards.greenhouse.io/spacex/jobs/8808182002",
   "work_mode": ""
  },
  "b44fe713ea50d121": {
@@ -97305,7 +97666,8 @@
   "location": "San Francisco, CA, USA",
   "locations": [
    "San Francisco, CA, USA",
-   "Bellevue, WA, USA"
+   "Bellevue, WA, USA",
+   "Bellevue Office"
   ],
   "pay": "$226,000\u2013$335,000/yr",
   "priority": false,
@@ -97318,9 +97680,9 @@
    "rubric": "44dd0cc802"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "ashby",
   "title": "Technical Program Manager - Data Center Deployments",
-  "url": "https://www.indeed.com/viewjob?jk=77132469da2dfb74",
+  "url": "https://jobs.ashbyhq.com/Lambda/63b55e26-311f-45da-81fd-50b649da6305",
   "work_mode": "remote",
   "work_mode_by": "fetch"
  },
@@ -103512,6 +103874,38 @@
   "url": "https://aep.wd1.myworkdayjobs.com/en-US/AEPCareerSite/job/Cresap-WV/Project-Manager--Mid---Principal----NEW-GENERATION--Construction-Utility-Projects----Mitchell-Plant--Cresap--WV_R18457",
   "work_mode": "onsite"
  },
+ "d39df264a9ed4190": {
+  "active": false,
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "misfit",
+  "closed": "2026-11-29",
+  "company": "Lambda",
+  "date_posted": "2026-11-18",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "San Francisco Office (Fremont St)",
+  "locations": [
+   "San Francisco Office (Fremont St)"
+  ],
+  "lowscore": true,
+  "pay": "$297K \u2013 $440K \u00b7 Multiple Ranges",
+  "priority": false,
+  "rationale": "Leads a team deploying and validating GPU clusters at scale; compute deployment engineering with no generation or construction content.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "Engineering Manager, HPC Deployments",
+  "url": "https://jobs.ashbyhq.com/Lambda/b47d567c-f99a-4d0f-a128-8e6e42297ac5",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
+ },
  "d3a101a2c2e8cc13": {
   "active": false,
   "apply_url": "",
@@ -106670,7 +107064,7 @@
   "seniority_match": false,
   "source": "greenhouse",
   "title": "Sr. Network Engineer, AI Infrastructure (Starshield)",
-  "url": "https://job-boards.greenhouse.io/spacex/jobs/8808194002",
+  "url": "https://job-boards.greenhouse.io/spacex/jobs/8808192002",
   "work_mode": ""
  },
  "da2a696da73ffc99": {
@@ -110347,6 +110741,35 @@
   "url": "https://apply.careers.microsoft.com/careers/job/1970393556952880",
   "work_mode": "onsite"
  },
+ "e216bba0d1cc6da5": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "weak",
+  "company": "Lambda",
+  "date_posted": "2026-11-20",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "San Francisco Office (Fremont St)",
+  "locations": [
+   "San Francisco Office (Fremont St)"
+  ],
+  "pay": "$250K \u2013 $400K \u00b7 Multiple Ranges",
+  "priority": false,
+  "rationale": "Leads Lambda's largest deals, land acquisitions, joint ventures and M&A from underwriting through close; commercial deal-making, not project delivery.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "Senior Director, Strategic Transactions",
+  "url": "https://jobs.ashbyhq.com/Lambda/86840ad2-49cb-442b-8f3b-07976efd0f48",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
+ },
  "e21cf80a5ab5acef": {
   "active": false,
   "apply_url": "",
@@ -112809,6 +113232,35 @@
   "work_mode": "",
   "work_mode_by": ""
  },
+ "e6943bf04cca7473": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "top",
+  "company": "Lambda",
+  "date_posted": "2026-11-03",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "San Jose Office (Zanker)",
+  "locations": [
+   "San Jose Office (Zanker)"
+  ],
+  "pay": "$224K \u2013 $350K \u00b7 Multiple Ranges",
+  "priority": false,
+  "rationale": "Leads a team negotiating and sourcing long-lead power equipment, transformers, switchgear and generators, for Lambda's data center buildouts.",
+  "score": 90,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "Director, Data Center Equipment Category Manager",
+  "url": "https://jobs.ashbyhq.com/Lambda/c790ba79-6a5d-477e-a251-37858ea64205",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
+ },
  "e694d59d56aad071": {
   "active": false,
   "apply_url": "",
@@ -114591,7 +115043,7 @@
   "seniority_match": true,
   "source": "greenhouse",
   "title": "Sr. Manager, Supply Chain (Network Infrastructure)",
-  "url": "https://job-boards.greenhouse.io/spacex/jobs/8957359002",
+  "url": "https://job-boards.greenhouse.io/spacex/jobs/8957360002",
   "work_mode": "remote",
   "work_mode_by": "fetch"
  },
@@ -115560,7 +116012,8 @@
   "first_seen_at": "2026-11-28T02:23:14Z",
   "location": "Palm Beach Gardens, FL, US, 33410",
   "locations": [
-   "Palm Beach Gardens, FL, US, 33410"
+   "Palm Beach Gardens, FL, US, 33410",
+   "Juno Beach, FL, US, 33408"
   ],
   "lowscore": true,
   "pay": "",
@@ -119366,6 +119819,38 @@
   "work_mode": "onsite",
   "work_mode_by": "fetch"
  },
+ "f24e890152b5ab9a": {
+  "active": false,
+  "apply_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/348959",
+  "apply_url_own": true,
+  "band": "misfit",
+  "closed": "2026-11-29",
+  "company": "Oracle",
+  "date_posted": "2026-11-25",
+  "first_seen": "2026-11-29",
+  "first_seen_at": "2026-11-29T01:11:38Z",
+  "location": "Nashville, TN, USA",
+  "locations": [
+   "Nashville, TN, USA"
+  ],
+  "lowscore": true,
+  "pay": "",
+  "priority": false,
+  "rationale": "Leads large-scale RDMA network fabric engineering for Oracle's AI cloud; deep networking IC work with no power or construction scope.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-11-29T01:13Z",
+   "model": "claude-sonnet-5",
+   "policy": "4fea3023de",
+   "rubric": "44dd0cc802"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Principal Core Infrastructure Engineer",
+  "url": "https://www.indeed.com/viewjob?jk=b0189f84ec250db7",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "f267b28277084025": {
   "active": false,
   "apply_url": "https://www.metlifecareers.com/en_US/ml/JobDetail/Principal-Infrastructure-Engineer-ETL/21581",
@@ -122446,7 +122931,7 @@
   "seniority_match": true,
   "source": "greenhouse",
   "title": "Sr. Site Reliability Engineer, AI Infrastructure (Starshield)",
-  "url": "https://job-boards.greenhouse.io/spacex/jobs/8829684002",
+  "url": "https://job-boards.greenhouse.io/spacex/jobs/8807816002",
   "work_mode": ""
  },
  "f86dc1df975f9777": {
