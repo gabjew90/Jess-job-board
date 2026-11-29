@@ -163,7 +163,97 @@ MAX_TRIES = 3      # per search, counting the first
 BLOCKED_AFTER = 12  # refusals in a row, across boards: the address is blocked
 
 
+# Workday answers cloud networks with a Cloudflare bot challenge (HTTP 429,
+# "Cf-Mitigated: challenge") from the first request, whatever the pacing:
+# 3 of 40 boards from GitHub's runners on 2026-11-28, 6 of 40 from another
+# cloud a day later, 6 of 6 from a home connection. `python -m
+# src.workday_cache` therefore runs the fetch on the owner's computer and
+# publishes the result; config "workday_cache_url" names it.
+CACHE_MAX_AGE_HOURS = 48
+CACHE_LATE_HOURS = 30    # a daily fetch this old has missed a day
+_cache: dict = {}
+
+
+def _load_cache(config: dict) -> tuple[dict, list[Job]] | None:
+    """The published fetch and its postings, or None when there is none to
+    use: not configured, unreachable, malformed, or older than
+    CACHE_MAX_AGE_HOURS. An unusable cache is recorded as a failed source
+    so the digest shows it. Boards and postings of a tenant no longer in
+    `workday_boards` are left out."""
+    url = config.get("workday_cache_url")
+    if not url:
+        return None
+    try:
+        resp = requests.get(url, headers=HEADERS, timeout=30)
+        resp.raise_for_status()
+        data = resp.json()
+        age = datetime.now(timezone.utc) - datetime.fromisoformat(data["fetched_at"])
+        if age > timedelta(hours=CACHE_MAX_AGE_HOURS):
+            raise RuntimeError(f"stale: fetched {data['fetched_at'][:16]}")
+        if age < timedelta(hours=-1):
+            raise ValueError(f"dated in the future: {data['fetched_at'][:16]}")
+        configured = config.get("workday_boards", [])
+        labels = {f"workday:{b['tenant']}" for b in configured}
+        hosts = {b["host"] for b in configured}
+        fields = Job.__dataclass_fields__
+        jobs = []
+        for d in data["jobs"]:
+            job = Job(**{k: v for k, v in d.items() if k in fields})
+            if not all(isinstance(getattr(job, k), str) for k in fields if k != "priority"):
+                raise ValueError("malformed posting")
+            if "/".join(job.url.split("/")[2:3]) in hosts:
+                jobs.append(job)
+        boards = {}
+        for label, e in data["boards"].items():
+            if label in labels:
+                boards[label] = {"ok": bool(e.get("ok")), "count": int(e.get("count") or 0),
+                                 "error": e.get("error")}
+        if not all(isinstance(v, bool) for v in data["alive"].values()):
+            raise ValueError("malformed liveness verdicts")
+        data["boards"] = boards
+        data["age_hours"] = age.total_seconds() / 3600
+        return data, jobs
+    except Exception as e:  # noqa: BLE001 - fall back to asking Workday directly
+        log.warning("SOURCE FAILURE workday-cache: %s", e)
+        health.record("workday-cache", ok=False, error=e)
+        return None
+
+
+def cache_loaded() -> bool:
+    return bool(_cache)
+
+
+def cached_alive(url: str) -> bool | None:
+    """The cache's liveness verdict for a posting URL: True, False, or None
+    when it holds none."""
+    return _cache.get("alive", {}).get(url)
+
+
 def fetch(config: dict) -> list[Job]:
+    """The published cache when it is usable, else a direct fetch."""
+    loaded = _load_cache(config)
+    if loaded is None:
+        return fetch_direct(config)
+    data, jobs = loaded
+    _cache.clear()
+    _cache.update(data)
+    for label, entry in data["boards"].items():
+        health.record(label, **entry)
+    for board in config.get("workday_boards", []):
+        # A board added since the cache was built was not searched: say so.
+        if f"workday:{board['tenant']}" not in data["boards"]:
+            health.record(f"workday:{board['tenant']}", ok=False, error="not in the Workday cache")
+    if data["age_hours"] > CACHE_LATE_HOURS:
+        # Still used, but a day's fetch is missing: the digest must say so.
+        health.record("workday-cache", ok=False, count=len(jobs),
+                      error=f"last fetched {data['age_hours']:.0f}h ago; the daily fetch did not publish")
+    else:
+        health.record("workday-cache", ok=True, count=len(jobs))
+    log.info("workday: %d postings from the cache fetched %s", len(jobs), data["fetched_at"][:16])
+    return jobs
+
+
+def fetch_direct(config: dict) -> list[Job]:
     """Every board's searches, interleaved: term 1 on each board, then term
     2 on each, so a tenant sees one request per pass instead of a burst of
     seven (the burst is what Workday answers with 429). A refused search

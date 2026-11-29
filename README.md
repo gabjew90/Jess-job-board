@@ -66,6 +66,20 @@ descriptions (input for the triage step).
 
 ## Adding / fixing sources
 
+**Workday is fetched from the owner's laptop.** Workday refuses cloud
+networks (GitHub's runners included) with a bot challenge but answers a
+home connection. A Windows scheduled task on the laptop runs, from a
+Job-watcher clone, once a day:
+
+    git pull -q --ff-only origin main
+    python -m src.workday_cache --repo gabjew90/Job-watcher --repo gabjew90/Jess-job-board --publish
+
+It runs the Workday searches and closure checks for both boards and pushes
+the result to Job-watcher's `workday-cache` branch; each repo's
+`workday_cache_url` points at its file there. A cache older than 48 hours
+is ignored: the run then asks Workday directly, and the digest lists
+`workday-cache` as a failed source.
+
 **Workday employers are also on the Indeed watch (2026-11-29).** Workday
 answers automated requests with a Cloudflare bot challenge, so most
 `workday_boards` fail on most runs. Until `workday:*` health recovers,
