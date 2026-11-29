@@ -66,6 +66,12 @@ descriptions (input for the triage step).
 
 ## Adding / fixing sources
 
+**Workday employers are also on the Indeed watch (2026-11-29).** Workday
+answers automated requests with a Cloudflare bot challenge, so most
+`workday_boards` fail on most runs. Until `workday:*` health recovers,
+those employers are listed in `indeed_company_watch` as well; remove them
+from the watch when their boards answer again.
+
 **Coverage doctrine**: every company worth watching either has a direct
 board entry (`ats_boards` / `workday_boards` / `successfactors_boards` /
 `career_sites`) OR belongs in `indeed_company_watch`, which runs a targeted
