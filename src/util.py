@@ -143,6 +143,10 @@ def extract_pay(text: str) -> str:
         r"(?:USD\s?)?\$\s?\d[\d,.]*\s?[kK]?\s?(?:[-–—]|to)\s?"
         r"(?:USD\s?)?\$?\s?\d[\d,.]*\s?[kK]?(?:\s?(?:per|/)\s?\w+)?",
         text)
+    if not m:  # "240,000 USD - 442,000 USD" (NVIDIA): the currency follows
+        usd = re.search(r"\b(\d{2,3},\d{3})\s?USD\s?(?:[-–—]|to)\s?(\d{2,3},\d{3})\s?USD\b", text)
+        if usd:
+            return f"${usd.group(1)}–${usd.group(2)}"
     if not m:  # single figure, only if clearly a salary-sized amount
         m = re.search(r"\$\s?\d{2,3},\d{3}(?:\.\d+)?", text)
     return re.sub(r"\s+", " ", m.group(0)).strip() if m else ""

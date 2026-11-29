@@ -443,6 +443,24 @@
       "title_pattern": "<td class=\"views-field views-field-title\"><strong>(.*?)</strong>",
       "location_pattern": "views-field-field-city\">(.*?)</td>",
       "link_pattern": "href=\"(https://brookfield\\.wd5\\.myworkdayjobs\\.com/[^\"]+)\""
+    },
+    {
+      "provider": "paradox",
+      "company": "GE Vernova",
+      "base": "https://careers.gevernova.com",
+      "country": "US"
+    },
+    {
+      "provider": "paradox",
+      "company": "Xcel Energy",
+      "base": "https://jobs.xcelenergy.com",
+      "country": "US"
+    },
+    {
+      "provider": "phenom",
+      "company": "QTS",
+      "base": "https://careers.qtsdatacenters.com/us/en",
+      "country": "United States of America"
     }
   ],
   "location": "United States",

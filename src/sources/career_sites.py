@@ -6,6 +6,11 @@ JSON endpoints — the vendor platforms behind them:
 - hibob    ({slug}.careers.hibob.com; IREN)
 - adp      (ADP WorkforceNow recruitment; Applied Digital)
 - jibe     (Jibe/iCIMS careers sites; AMD)
+- eightfold, paradox, phenom (the employer's own job search in front of
+           Workday, which refuses automated requests: NVIDIA, Micron, HP;
+           GE Vernova, Hitachi, Xcel Energy; ABB, QTS). Keyword searches
+           like jibe, two pages of ten per term, each with a liveness probe
+           in expiry.PROBES.
 
 None of these pages carry postings in their HTML, so `requests` against the
 page sees nothing and Indeed was the only path to them. Each endpoint here
@@ -23,12 +28,17 @@ Config "career_sites": one entry per employer —
   {"provider": "hibob",   "company": ..., "slug": <subdomain>}
   {"provider": "adp",     "company": ..., "cid": ..., "ccId": ...}
   {"provider": "jibe",    "company": ..., "base": "https://careers.x.com"}
+  {"provider": "eightfold", "company": ..., "base": ..., "domain": "x.com"}
+  {"provider": "paradox", "company": ..., "base": ..., "country": "US"}
+  {"provider": "phenom",  "company": ..., "base": "https://careers.x.com/us/en",
+   "country": "United States of America"}
 Optional "keep_all": true bypasses the keyword filter (mission-pure employers).
 """
 import json
 import logging
 import re
 import time
+from datetime import datetime, timezone
 
 import requests
 
@@ -432,7 +442,174 @@ def fetch_paylocity(entry: dict, terms: list[str]) -> list[Job]:
     return jobs
 
 
+PAGES_PER_TERM = 2   # these three platforms serve ten results a page
+PARADOX_MAX_PAGES = 6
+
+
+def _embedded_json(html: str, marker: str):
+    """The JSON value that follows `marker` in a page's inline script."""
+    at = html.find(marker)
+    if at < 0:
+        raise ValueError(f"no {marker} in the page")
+    start = min(i for i in (html.find("{", at), html.find("[", at)) if i >= 0)
+    return json.JSONDecoder().raw_decode(html[start:])[0]
+
+
+def _first_plus(places: list[str]) -> str:
+    places = list(dict.fromkeys(p for p in places if p))   # sites repeat a place
+    if not places:
+        return ""
+    return places[0] + (f" (+{len(places) - 1} more)" if len(places) > 1 else "")
+
+
+def _in_country(place: str, country: str) -> bool:
+    """Eightfold writes "Boise, Idaho, United States of America" or, at
+    NVIDIA, "US, CA, Santa Clara"."""
+    return country in place or (country == "United States" and place.startswith("US,"))
+
+
+def fetch_eightfold(entry: dict, terms: list[str]) -> list[Job]:
+    """Eightfold career sites (NVIDIA, Micron, HP): the employer's own job
+    search in front of Workday. `base` is the site, `domain` the employer's
+    Eightfold domain ("nvidia.com"). Descriptions come one request each, so
+    they stop for the run at the first refusal. `date_field` names
+    the timestamp to read when a site's `postedTs` is one shared value
+    (NVIDIA: "creationTs")."""
+    base, domain = entry["base"].rstrip("/"), entry["domain"]
+    country = entry.get("location", "United States")
+    found: dict[str, dict] = {}
+    for term in terms:
+        for page in range(PAGES_PER_TERM):
+            resp = requests.get(f"{base}/api/pcsx/search", headers=HEADERS, timeout=30,
+                                params={"domain": domain, "query": term, "start": page * 10,
+                                        "location": country})
+            resp.raise_for_status()
+            positions = resp.json()["data"]["positions"]
+            for pos in positions:
+                found.setdefault(str(pos["id"]), pos)
+            time.sleep(0.5)
+            if len(positions) < 10:
+                break
+    jobs: dict[str, Job] = {}
+    describe = True
+    for pid, pos in found.items():
+        desc = ""
+        if describe:
+          try:
+            time.sleep(1)
+            detail = requests.get(f"{base}/api/pcsx/position_details", headers=HEADERS, timeout=30,
+                                  params={"position_id": pid, "domain": domain})
+            if detail.status_code == 200:
+                desc = strip_html((detail.json().get("data") or {}).get("jobDescription") or "")
+            elif detail.status_code != 404:
+                raise RuntimeError(f"HTTP {detail.status_code}")
+          except (requests.RequestException, RuntimeError, ValueError) as e:
+            # The positions are worth keeping without their descriptions.
+            log.warning("eightfold:%s: descriptions stopped: %s", entry["company"], e)
+            describe = False
+        posted = pos.get(entry.get("date_field", "postedTs"))
+        title = pos.get("name", "")
+        # The searched country's sites first: the first is the one shown.
+        places = pos.get("locations") or []
+        location = _first_plus([p for p in places if _in_country(p, country)]
+                               + [p for p in places if not _in_country(p, country)])
+        job = Job(title=title, company=entry["company"], location=location,
+                  url=f"{base}/careers/job/{pid}?domain={domain}", source="eightfold",
+                  description=desc, pay=extract_pay(desc),
+                  date_posted=(datetime.fromtimestamp(posted, tz=timezone.utc).strftime("%Y-%m-%d")
+                               if posted else ""),
+                  work_mode=_mode((pos.get("workLocationOption") or "").split("_")[0],
+                                  title, location, desc))
+        jobs[job.job_id] = job
+    return list(jobs.values())
+
+
+def fetch_paradox(entry: dict, terms: list[str]) -> list[Job]:
+    """Paradox career sites (GE Vernova, Hitachi, Xcel Energy): the search
+    page carries its results as JSON. The parameter is `keyword`; any other
+    name is ignored and the site returns every job. No descriptions: those
+    are a full page each. `country` ("US") keeps only the
+    jobs, and the locations, in that country."""
+    base, country = entry["base"].rstrip("/"), entry.get("country")
+    jobs: dict[str, Job] = {}
+    for term in terms:
+        kept = 0
+        # The site ranks worldwide, so a country's share of a page can be
+        # small: read on, within PARADOX_MAX_PAGES, until the term has as
+        # many in-country results as an unfiltered search would give.
+        for page in range(1, (PARADOX_MAX_PAGES if country else PAGES_PER_TERM) + 1):
+            url = f"{base}/jobs" + (f"/page/{page}" if page > 1 else "")
+            resp = requests.get(url, headers=HEADERS, timeout=30, params={"keyword": term})
+            resp.raise_for_status()
+            search = _embedded_json(resp.text, "window.__PRELOAD_STATE__")["jobSearch"]
+            results = search["jobs"]
+            for j in results:
+                locs = j.get("locations") or []
+                if country and not any(loc.get("countryAbbr") == country for loc in locs):
+                    continue
+                kept += 1
+                places = [", ".join(x for x in (loc.get("cityStateAbbr"), loc.get("countryAbbr")) if x)
+                          for loc in locs if not country or loc.get("countryAbbr") == country]
+                title, location = j.get("title", ""), _first_plus(places)
+                job = Job(title=title, company=entry["company"], location=location,
+                          url=f"{base}/{(j.get('originalURL') or '').lstrip('/')}", source="paradox",
+                          work_mode="remote" if j.get("isRemote") else infer_work_mode(title, location, ""))
+                jobs[job.job_id] = job
+            time.sleep(0.5)
+            # A page past the end answers with the whole unfiltered list,
+            # so the site's own total decides when to stop.
+            if page * 10 >= (search.get("totalJob") or 0) or kept >= PAGES_PER_TERM * 10:
+                break
+    return list(jobs.values())
+
+
+def fetch_phenom(entry: dict, terms: list[str]) -> list[Job]:
+    """Phenom career sites (ABB, QTS). `base` includes the region and
+    language ("https://careers.abb/global/en"). The description is the
+    site's own teaser, a few sentences. `country` ("United States of
+    America") keeps only the jobs, and the locations, in that country."""
+    base, country = entry["base"].rstrip("/"), entry.get("country")
+    jobs: dict[str, Job] = {}
+    for term in terms:
+        for page in range(PAGES_PER_TERM):
+            resp = requests.get(f"{base}/search-results", headers=HEADERS, timeout=30,
+                                params={"keywords": term, "from": page * 10})
+            resp.raise_for_status()
+            # With the colon: the name alone also appears in a later list.
+            search = _embedded_json(resp.text, '"eagerLoadRefineSearch":')
+            if search.get("status") != 200 or "data" not in search:
+                raise ValueError(f"phenom search answered status {search.get('status')}")
+            results = (search["data"] or {}).get("jobs") or []
+            for j in results:
+                title = j.get("title", "")
+                # Each place ends with its country when there are several;
+                # a single place is "City, State" with the country apart.
+                places = j.get("multi_location") or [
+                    ", ".join(x for x in (j.get("cityState") or j.get("location"), j.get("country")) if x)]
+                if country:
+                    # Some sites name the country in each place, some only
+                    # in the job's own field.
+                    inside = [p for p in places if p.endswith(country)]
+                    if not inside and j.get("country") != country:
+                        continue
+                    places = inside or places
+                location = _first_plus(places)
+                desc = j.get("descriptionTeaser") or ""
+                job = Job(title=title, company=entry["company"], location=location,
+                          url=f"{base}/job/{j.get('jobId')}", source="phenom", description=desc,
+                          date_posted=(j.get("postedDate") or "")[:10],
+                          work_mode=infer_work_mode(title, location, desc))
+                jobs[job.job_id] = job
+            time.sleep(0.5)
+            if len(results) < 10:
+                break
+    return list(jobs.values())
+
+
 PROVIDERS = {
+    "eightfold": fetch_eightfold,
+    "paradox": fetch_paradox,
+    "phenom": fetch_phenom,
     "paylocity": fetch_paylocity,
     "radancy": fetch_radancy,
     "hibob": fetch_hibob,
