@@ -62,6 +62,10 @@ def suppressed(rec: dict) -> bool:
     return any(rec.get(k) for k in SUPPRESSED)
 
 
+# Sources that are an employer's own job search, each with a liveness probe.
+FRONT_ENDS = ("eightfold", "paradox", "phenom")
+
+
 def _market_closed(rec: dict) -> bool:
     """Closed because the posting went away, not by the owner or a filter."""
     return not rec.get("active", True) and not rec.get("lowscore") and not suppressed(rec)
@@ -77,8 +81,13 @@ def _reopen(rec: dict, job: Job) -> bool:
     # Only full-list boards, whose closure means "missing from a clean
     # fetch": a search-and-probe source (Google, Workday, Microsoft) can
     # list a posting its own probe found gone, and would flap daily.
+    # An employer's own search site (FRONT_ENDS) may reopen a record once:
+    # the record takes that site's link, so the site's own probe judges it
+    # from then on, and a site that lists what its probe finds gone cannot
+    # flap it more than that.
+    trusted = job.source in ATS_PROVIDERS or (job.source in FRONT_ENDS and not rec.get("reopened"))
     if (not _market_closed(rec) or str(rec.get("closed", ""))[:10] >= _today()
-            or job.source not in ATS_PROVIDERS):
+            or not trusted):
         return False
     rec["active"] = True
     rec.pop("closed", None)

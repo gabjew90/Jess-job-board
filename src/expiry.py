@@ -25,6 +25,8 @@ Two tiers, by how each source can be checked:
    - amazon: the job page is 404 once removed.
    - smartrecruiters: the public postings API is 404 once removed.
    - jibe: the site's own search by req_id returns the posting or nothing.
+   - eightfold: the position API is 404 once removed.
+   - paradox, phenom: the job page is 404 or 410 once removed.
    - microsoft: the careers SPA serves expired jobs with HTTP 200, but the
      pcsx search API indexes only open positions, so searching for the
      display ID is exact.
@@ -300,16 +302,25 @@ def _apply_target(rec: dict) -> tuple[str, str] | None:
 
 
 def _status_alive(url: str, headers: dict | None = None) -> bool | None:
-    """For sites whose removed postings answer 404 (amazon.jobs, the
-    SmartRecruiters postings API)."""
+    """For sites whose removed postings answer 404 or 410 (amazon.jobs, the
+    SmartRecruiters and Eightfold APIs, Paradox and Phenom job pages)."""
     try:
         resp = requests.get(url, headers={**HEADERS, **(headers or {})}, timeout=20)
-        if resp.status_code == 404:
+        if resp.status_code in (404, 410):
             return False
         return True if resp.status_code == 200 else None
     except Exception as e:  # noqa: BLE001
         log.debug("liveness check failed for %s: %s", url, e)
         return None
+
+
+def _eightfold_alive(url: str) -> bool | None:
+    """Eightfold's position API answers 404 for a posting it no longer has."""
+    m = re.match(r"(https://[^/]+)/careers/job/(\d+)\?domain=([\w.-]+)", url)
+    if not m:
+        return None
+    base, pid, domain = m.groups()
+    return _status_alive(f"{base}/api/pcsx/position_details?position_id={pid}&domain={domain}")
 
 
 def _smartrecruiters_alive(url: str) -> bool | None:
@@ -392,6 +403,9 @@ PROBES = {
     "amazon": lambda rec: _status_alive(rec.get("url", "")),
     "smartrecruiters": lambda rec: _smartrecruiters_alive(rec.get("url", "")),
     "jibe": lambda rec: _jibe_alive(rec.get("url", "")),
+    "eightfold": lambda rec: _eightfold_alive(rec.get("url", "")),
+    "paradox": lambda rec: _status_alive(rec.get("url", "")),
+    "phenom": lambda rec: _status_alive(rec.get("url", "")),
     # No source of this name: it reads Indeed copies' NRG-style apply links.
     "successfactors-portal": lambda rec: _sf_legacy_alive(rec.get("url", "")),
 }
