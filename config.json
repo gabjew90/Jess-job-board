@@ -235,6 +235,17 @@
       "provider": "ashby",
       "board": "build",
       "company": "Build Technologies"
+    },
+    {
+      "provider": "greenhouse",
+      "board": "nscaleoperationsukltd",
+      "region": "eu",
+      "company": "Nscale"
+    },
+    {
+      "provider": "greenhouse",
+      "board": "galaxydigitalservices",
+      "company": "Galaxy Digital"
     }
   ],
   "workday_cache_url": "https://raw.githubusercontent.com/gabjew90/Job-watcher/workday-cache/workday_cache/Jess-job-board.json",
@@ -462,6 +473,11 @@
       "company": "QTS",
       "base": "https://careers.qtsdatacenters.com/us/en",
       "country": "United States of America"
+    },
+    {
+      "provider": "paylocity",
+      "company": "Fermi America",
+      "guid": "add565e9-4cee-4334-8182-9de221ffb9e4"
     }
   ],
   "location": "United States",

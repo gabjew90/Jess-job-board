@@ -102,7 +102,11 @@ page URL, or probe:
 https://boards-api.greenhouse.io/v1/boards/<slug>/jobs
 https://api.lever.co/v0/postings/<slug>?mode=json
 https://api.ashbyhq.com/posting-api/job-board/<slug>
+https://api.rippling.com/platform/api/ats/v1/board/<slug>/jobs   # "provider": "rippling"
 ```
+
+A Greenhouse board on the EU host (`job-boards.eu.greenhouse.io/<slug>`)
+needs `"region": "eu"` on its entry; the US API answers 404 for it.
 
 **JavaScript-rendered careers sites** (`career_sites` in `config.json`):
 employers whose careers pages carry no postings in their HTML — plain

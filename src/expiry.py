@@ -6,7 +6,7 @@ thirds were still open, while a fifth of the "active" ones had expired.
 
 Two tiers, by how each source can be checked:
 
-1. Full-list sources (greenhouse/lever/ashby boards; radancy/hibob/adp/
+1. Full-list sources (greenhouse/lever/ashby/rippling boards; radancy/hibob/adp/
    breezy careers sites; the Edged feed): every run fetches the employer's
    FULL posting list, so a tracked posting missing from today's snapshot is
    closed. Exact and free. Skipped for a provider if any of its boards
@@ -60,7 +60,7 @@ log = logging.getLogger(__name__)
 
 # Sources whose fetchers return the complete posting list every run.
 ATS_PROVIDERS = ("greenhouse", "lever", "ashby", "radancy", "hibob", "adp", "page",
-                 "breezy", "edged", "paylocity")
+                 "breezy", "edged", "paylocity", "rippling")
 MS_JOB_API = "https://apply.careers.microsoft.com/api/apply/v2/jobs/{pid}"
 MS_SEARCH_API = "https://apply.careers.microsoft.com/api/pcsx/search"
 INDEED_API = "https://apis.indeed.com/graphql"
