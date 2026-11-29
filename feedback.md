@@ -54,3 +54,18 @@ open while the preference should apply; close it to retire it.
   project or construction management — follows the profile's HIGH rules.
   Junior grades (analyst, associate) stay weak on seniority regardless.
   (from issue #3, re: Brookfield Associate, Investor Relations (Energy))
+- calibration (owner: "too technical", one band below top): "Pre-NTP" or
+  development-phase engineer roles scoped to one discipline (Pre-NTP
+  Electrical Engineer, Pre-NTP Mechanical Engineer) at an IPP or developer
+  band strong, not top, WHEN THE DESCRIPTION shows owner-side
+  pre-contract scope: feasibility studies, technology selection, and
+  equipment and EPC bid review up to EPC contract signature for a new
+  plant. That is the development phase I do now, which is why it sits
+  above the single-discipline design rule (issue #4); but the seat is one
+  discipline's engineering, not leading the plant's development as a
+  whole, so it stays below top. The test is what the role produces: a
+  role that produces the drawings, calculations or studies itself is
+  design work and stays weak or below under issue #4, on a project in
+  development or not, and a single-discipline title with no description
+  still bands weak. (from issues #36, #37, re: AES Pre-NTP Electrical
+  Engineer and Pre-NTP Mechanical Engineer; were top)
