@@ -1,18 +1,28 @@
 """Fetch Workday from a network it answers, for the GitHub runs to read.
 
-Workday refuses GitHub's runners whatever the pacing, so the daily run
-cannot ask it directly (see sources/workday.py). This runs elsewhere, once
-a day, for each repo named: the board searches from that repo's config,
-and a liveness verdict for every Workday posting its state still lists as
-open. The result goes to <out>/<repo name>.json, which the repo's config
+Workday answers cloud networks, GitHub's runners included, with a bot
+challenge, so the daily run cannot ask it directly (see
+sources/workday.py). This runs on the owner's own computer, once a day,
+for each repo named: the board searches from that repo's config, and a
+liveness verdict for every Workday posting its state still lists as open.
+Each repo's result is <repo name>.json, which that repo's config
 "workday_cache_url" points at once it is published.
 
-    python -m src.workday_cache --repo owner/name [--repo ...] --out DIR
+    python -m src.workday_cache --repo owner/name [--repo ...] --publish
+    python -m src.workday_cache --repo owner/name --out DIR      (no push)
+
+--publish commits the files to the `workday-cache` branch of the clone it
+runs in and pushes it. It works in a temporary worktree, so the clone's
+own checkout is left as it was.
 """
 import argparse
 import json
 import logging
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -95,15 +105,56 @@ def build(repo: str) -> dict:
             "boards": boards, "jobs": [j.to_dict() for j in jobs], "alive": alive}
 
 
+BRANCH = "workday-cache"
+GIT_TIMEOUT = 300   # seconds for any one git command
+
+
+def _git(*args: str, cwd: Path | None = None, check: bool = True) -> subprocess.CompletedProcess:
+    # Unattended: a credential or passphrase prompt must fail, not wait.
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
+    return subprocess.run(["git", *args], cwd=cwd, check=check, capture_output=True, text=True,
+                          timeout=GIT_TIMEOUT, env=env, stdin=subprocess.DEVNULL)
+
+
+def publish(files: list[Path]) -> None:
+    """Commit `files` under workday_cache/ on origin's BRANCH and push."""
+    tmp = Path(tempfile.mkdtemp())
+    pub = tmp / "pub"
+    try:
+        # Exit 2 means the branch is not there yet; any other failure is one.
+        exists = _git("ls-remote", "--exit-code", "--heads", "origin", BRANCH, check=False)
+        if exists.returncode == 0:
+            _git("fetch", "-q", "origin", BRANCH)
+            _git("worktree", "add", "-q", "--detach", str(pub), "FETCH_HEAD")
+        elif exists.returncode == 2:   # first publish: a branch holding nothing but the cache
+            _git("worktree", "add", "-q", "--detach", str(pub), "HEAD")
+            _git("checkout", "-q", "--orphan", f"{BRANCH}-init", cwd=pub)
+            _git("rm", "-rqf", ".", cwd=pub)
+        else:
+            raise subprocess.CalledProcessError(exists.returncode, exists.args, stderr=exists.stderr)
+        (pub / "workday_cache").mkdir(exist_ok=True)
+        for f in files:
+            shutil.copy(f, pub / "workday_cache" / f.name)
+        _git("add", "-f", "workday_cache", cwd=pub)
+        _git("commit", "-qm", f"workday cache {datetime.now(timezone.utc):%Y-%m-%d}", cwd=pub)
+        _git("push", "-q", "origin", f"HEAD:refs/heads/{BRANCH}", cwd=pub)
+    finally:
+        _git("worktree", "remove", "--force", str(pub), check=False)
+        _git("branch", "-qD", f"{BRANCH}-init", check=False)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", action="append", required=True)
-    ap.add_argument("--out", required=True)
+    where = ap.add_mutually_exclusive_group(required=True)
+    where.add_argument("--out")
+    where.add_argument("--publish", action="store_true")
     args = ap.parse_args()
-    out = Path(args.out)
+    out = Path(args.out or tempfile.mkdtemp())
     out.mkdir(parents=True, exist_ok=True)
-    failed = 0
+    written, failed = [], 0
     for repo in args.repo:
         try:
             data = build(repo)
@@ -111,7 +162,19 @@ def main() -> int:
             log.error("%s: %s", repo, e)
             failed += 1
             continue
-        (out / f"{repo.split('/')[-1]}.json").write_text(json.dumps(data, sort_keys=True, indent=0) + "\n")
+        path = out / f"{repo.split('/')[-1]}.json"
+        path.write_text(json.dumps(data, sort_keys=True, indent=0) + "\n", encoding="utf-8")
+        written.append(path)
+    if args.publish and written:
+        try:
+            publish(written)
+            log.info("published %s", ", ".join(p.name for p in written))
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
+            log.error("publish failed: git %s: %s", " ".join(e.cmd[1:4]),
+                      (e.stderr or "timed out or refused").strip())
+            failed += 1
+        finally:
+            shutil.rmtree(out, ignore_errors=True)
     return 1 if failed else 0
 
 

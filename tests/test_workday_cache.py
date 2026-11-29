@@ -38,6 +38,11 @@ def clean(monkeypatch):
     monkeypatch.setattr(workday, "fetch_direct", lambda config: ["direct"])
 
 
+CONFIG = {"workday_cache_url": "https://x/cache.json",
+          "workday_boards": [{"tenant": "acme", "host": "acme.wd1.myworkdayjobs.com"},
+                             {"tenant": "down", "host": "down.wd1.myworkdayjobs.com"}]}
+
+
 def serve(monkeypatch, body, status=200):
     monkeypatch.setattr(workday.requests, "get", lambda url, **kw: Resp(body, status))
 
@@ -49,7 +54,7 @@ def test_no_cache_configured_fetches_directly():
 
 def test_fresh_cache_supplies_postings_and_board_health(monkeypatch):
     serve(monkeypatch, cache())
-    jobs = workday.fetch({"workday_cache_url": "https://x/cache.json"})
+    jobs = workday.fetch(CONFIG)
     assert [(j.title, j.url, j.date_posted) for j in jobs] == [("Product Manager", URL, "2026-11-27")]
     assert health._current["workday:acme"] == {"ok": True, "count": 1, "error": None}
     assert health._current["workday:down"]["ok"] is False
@@ -63,29 +68,53 @@ def test_fresh_cache_supplies_postings_and_board_health(monkeypatch):
     (cache(jobs=[{"title": "no other fields"}]), 200),
     (cache(alive=None), 200),
     (cache(boards={"workday:acme": "ok"}), 200),
+    (cache(boards={"workday:acme": {"ok": True, "count": "n/a"}}), 200),
+    (cache(jobs=[{**JOB, "title": None}]), 200),
     (cache(age_hours=-5), 200),                                 # dated in the future
     ({}, 404),
 ])
 def test_unusable_cache_falls_back_and_is_recorded(monkeypatch, body, status):
     serve(monkeypatch, body, status)
-    assert workday.fetch({"workday_cache_url": "https://x/cache.json"}) == ["direct"]
+    assert workday.fetch(CONFIG) == ["direct"]
     assert health._current["workday-cache"]["ok"] is False
     assert workday.cached_alive(URL) is None
 
 
 def test_liveness_probe_answers_from_the_cache(monkeypatch):
     serve(monkeypatch, cache())
-    workday.fetch({"workday_cache_url": "https://x/cache.json"})
+    workday.fetch(CONFIG)
     monkeypatch.setattr(expiry, "workday_request",
                         lambda *a, **kw: pytest.fail("asked Workday despite a cached verdict"))
     assert expiry._workday_alive(URL) is False
 
 
-def test_liveness_probe_asks_workday_for_a_url_the_cache_lacks(monkeypatch):
+def test_with_a_cache_loaded_a_url_it_lacks_is_not_asked_of_workday(monkeypatch):
     serve(monkeypatch, cache())
-    workday.fetch({"workday_cache_url": "https://x/cache.json"})
+    workday.fetch(CONFIG)
+    monkeypatch.setattr(expiry, "workday_request",
+                        lambda *a, **kw: pytest.fail("asked Workday from the refused network"))
+    assert expiry._workday_alive(URL.replace("PM_R1", "PM_R2")) is None
+
+
+def test_without_a_cache_the_probe_asks_workday(monkeypatch):
     monkeypatch.setattr(expiry, "workday_request", lambda *a, **kw: Resp({}, 200))
-    assert expiry._workday_alive(URL.replace("PM_R1", "PM_R2")) is True
+    assert expiry._workday_alive(URL) is True
+
+
+def test_a_removed_boards_cached_postings_and_health_are_left_out(monkeypatch):
+    gone = {**JOB, "title": "Old", "url": "https://gone.wd1.myworkdayjobs.com/en-US/C/job/X/Old_R9"}
+    body = cache(jobs=[JOB, gone])
+    body["boards"]["workday:gone"] = {"ok": True, "count": 1, "error": None}
+    serve(monkeypatch, body)
+    assert [j.title for j in workday.fetch(CONFIG)] == ["Product Manager"]
+    assert "workday:gone" not in health._current
+
+
+def test_a_cache_that_missed_a_day_is_used_and_flagged(monkeypatch):
+    serve(monkeypatch, cache(age_hours=workday.CACHE_LATE_HOURS + 2))
+    assert len(workday.fetch(CONFIG)) == 1
+    entry = health._current["workday-cache"]
+    assert entry["ok"] is False and "did not publish" in entry["error"] and entry["count"] == 1
 
 
 def test_probe_urls_cover_open_workday_records_and_indeed_apply_links():
@@ -112,8 +141,8 @@ def test_probe_keeps_only_definite_answers(monkeypatch):
 
 def test_a_configured_board_the_cache_lacks_is_recorded_as_failed(monkeypatch):
     serve(monkeypatch, cache())
-    workday.fetch({"workday_cache_url": "https://x/cache.json",
-                   "workday_boards": [{"tenant": "acme"}, {"tenant": "newco"}]})
+    workday.fetch({**CONFIG, "workday_boards": CONFIG["workday_boards"]
+                   + [{"tenant": "newco", "host": "newco.wd1.myworkdayjobs.com"}]})
     assert health._current["workday:newco"]["ok"] is False
     assert health._current["workday:acme"]["ok"] is True
 
@@ -128,3 +157,41 @@ def test_a_refused_fetch_writes_nothing(monkeypatch):
     monkeypatch.setattr(workday, "fetch_direct", refused)
     with pytest.raises(RuntimeError, match="1 of 3 boards"):
         workday_cache.build("owner/repo")
+
+
+def test_publish_commits_to_the_cache_branch_and_leaves_the_checkout_alone(tmp_path, monkeypatch):
+    import subprocess
+
+    def git(*args, cwd):
+        return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
+    origin, clone = tmp_path / "origin.git", tmp_path / "clone"
+    git("init", "-q", "--bare", str(origin), cwd=tmp_path)
+    git("clone", "-q", str(origin), str(clone), cwd=tmp_path)
+    git("config", "user.email", "t@example.com", cwd=clone)
+    git("config", "user.name", "t", cwd=clone)
+    (clone / "code.py").write_text("x = 1\n")
+    git("add", ".", cwd=clone)
+    git("commit", "-qm", "code", cwd=clone)
+    (clone / "code.py").write_text("x = 2  # uncommitted\n")
+    monkeypatch.chdir(clone)
+    out = tmp_path / "out"
+    out.mkdir()
+    for day in ("one", "two"):                 # the first publish creates the branch
+        (out / "Job-watcher.json").write_text(day)
+        workday_cache.publish([out / "Job-watcher.json"])
+        assert git("show", "workday-cache:workday_cache/Job-watcher.json", cwd=origin) == day
+    assert git("ls-tree", "-r", "--name-only", "workday-cache", cwd=origin).split() == ["workday_cache/Job-watcher.json"]
+    assert git("rev-list", "--count", "workday-cache", cwd=origin).strip() == "2"
+    assert (clone / "code.py").read_text() == "x = 2  # uncommitted\n"
+    assert git("worktree", "list", cwd=clone).count("\n") == 1
+    assert "workday-cache" not in git("branch", cwd=clone)
+
+
+def test_a_git_failure_other_than_a_missing_branch_stops_the_publish(tmp_path, monkeypatch):
+    import subprocess
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    monkeypatch.chdir(tmp_path)                       # no origin: ls-remote fails with 128, not 2
+    f = tmp_path / "Job-watcher.json"
+    f.write_text("x")
+    with pytest.raises(subprocess.CalledProcessError):
+        workday_cache.publish([f])

@@ -51,6 +51,7 @@ import requests
 from . import health
 from .models import Job
 from .sources import successfactors
+from .sources.workday import cache_loaded as workday_cache_loaded
 from .sources.workday import cached_alive as workday_cached_alive
 from .sources.workday import request as workday_request
 from .util import HEADERS, group_key
@@ -142,9 +143,10 @@ def _workday_alive(url: str) -> bool | None:
     if not m:
         return None
     tenant, wd, site, path = m.groups()
-    cached = workday_cached_alive(url)
-    if cached is not None:
-        return cached
+    if workday_cache_loaded():
+        # The cache was fetched where Workday answers; this network is
+        # refused, so a URL the cache lacks waits for the next fetch.
+        return workday_cached_alive(url)
     try:
         resp = workday_request("GET", f"https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/job/{path}",
                                headers={**HEADERS, "Accept": "application/json"}, timeout=20)
