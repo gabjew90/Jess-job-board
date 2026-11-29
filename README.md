@@ -66,14 +66,6 @@ descriptions (input for the triage step).
 
 ## Adding / fixing sources
 
-**Workday is fetched off GitHub.** Workday refuses GitHub's runners, so a
-scheduled Claude Code cloud session runs `scripts/workday_cache.sh` from a
-Job-watcher checkout once a day. It runs the Workday searches and closure
-checks for both boards and pushes the result to Job-watcher's
-`workday-cache` branch; each repo's `workday_cache_url` points at its file
-there. A cache older than 48 hours is ignored: the run then asks Workday
-directly, and the digest lists `workday-cache` as a failed source.
-
 **Coverage doctrine**: every company worth watching either has a direct
 board entry (`ats_boards` / `workday_boards` / `successfactors_boards` /
 `career_sites`) OR belongs in `indeed_company_watch`, which runs a targeted
