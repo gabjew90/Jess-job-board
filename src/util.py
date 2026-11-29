@@ -23,6 +23,7 @@ COMPANY_ALIASES = {
     "amazon": ("amazon", "amazon web services", "aws"),
     "nextera": ("nextera", "florida power & light"),
     "gevernova": ("ge vernova", "general electric vernova"),
+    "nextracker": ("nextracker", "nextpower"),   # renamed Nextpower, 2025
     "lges": ("lg energy solution", "lg chem"),
     "servicetitan": ("servicetitan", "service titan"),
     "corescientific": ("core scientific",),
