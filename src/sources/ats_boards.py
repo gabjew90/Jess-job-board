@@ -1,4 +1,4 @@
-"""ATS board fetchers: Greenhouse, Lever, Ashby public JSON APIs.
+"""ATS board fetchers: Greenhouse, Lever, Ashby, Rippling public JSON APIs.
 
 The most reliable source type — documented-ish endpoints that never block.
 Boards are listed in config.json "ats_boards"; each entry fetches the
@@ -6,8 +6,10 @@ company's FULL posting list and relies on the keyword filter to trim.
 
 Finding a company's slug: check their careers page URL or probe
   https://boards-api.greenhouse.io/v1/boards/<slug>/jobs
+  https://boards-api.eu.greenhouse.io/v1/boards/<slug>/jobs  ("region": "eu")
   https://api.lever.co/v0/postings/<slug>?mode=json
   https://api.ashbyhq.com/posting-api/job-board/<slug>
+  https://api.rippling.com/platform/api/ats/v1/board/<slug>/jobs
 """
 import logging
 import time
@@ -22,9 +24,18 @@ from ..util import HEADERS, extract_pay, infer_work_mode, strip_html
 log = logging.getLogger(__name__)
 
 
-def fetch_greenhouse(board: str, company: str) -> list[Job]:
+# Greenhouse hosts EU-data-residency boards (job-boards.eu.greenhouse.io) on
+# a separate API; the US API answers 404 for them. Config "region": "eu".
+GREENHOUSE_HOSTS = {
+    "": ("boards-api.greenhouse.io", "job-boards.greenhouse.io"),
+    "eu": ("boards-api.eu.greenhouse.io", "job-boards.eu.greenhouse.io"),
+}
+
+
+def fetch_greenhouse(board: str, company: str, region: str = "") -> list[Job]:
+    api_host, board_host = GREENHOUSE_HOSTS[region]
     resp = requests.get(
-        f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs",
+        f"https://{api_host}/v1/boards/{board}/jobs",
         params={"content": "true"}, headers=HEADERS, timeout=30,
     )
     resp.raise_for_status()
@@ -38,7 +49,7 @@ def fetch_greenhouse(board: str, company: str) -> list[Job]:
         # index rather than the posting. The canonical board URL deep links.
         url = j.get("absolute_url", "")
         if "gh_jid=" in url or not url:
-            url = f"https://job-boards.greenhouse.io/{board}/jobs/{j.get('id')}"
+            url = f"https://{board_host}/{board}/jobs/{j.get('id')}"
         jobs.append(Job(
             title=title,
             company=company,
@@ -108,6 +119,69 @@ def fetch_ashby(board: str, company: str) -> list[Job]:
             pay=comp.replace("•", "·") or extract_pay(desc),
             work_mode="remote" if j.get("isRemote") else infer_work_mode(title, location, desc),
         ))
+    return jobs
+
+
+RIPPLING_API = "https://api.rippling.com/platform/api/ats/v1/board/{board}/jobs"
+RIPPLING_DETAIL_TIMEOUT = 10
+RIPPLING_MAX_STREAK = 3   # detail failures in a row that fail the board
+
+
+def fetch_rippling(board: str, company: str) -> list[Job]:
+    """Rippling ATS boards (ats.rippling.com/<slug>/jobs). The list carries
+    title, department, location and link only; each posting's text and
+    date come from its detail endpoint. A detail that fails to load keeps
+    the posting with an empty description: the list alone decides what is
+    open, and dropping it would close a live posting. Several failures in
+    a row fail the whole board (see below)."""
+    resp = requests.get(RIPPLING_API.format(board=board), headers=HEADERS, timeout=30)
+    resp.raise_for_status()
+    listing = resp.json()
+    if not isinstance(listing, list):
+        # A full-list board: a silent empty answer would close every posting.
+        raise ValueError("rippling: job list is not an array")
+    jobs = []
+    failed = streak = 0
+    for j in listing:
+        uuid, title = j.get("uuid"), (j.get("name") or "").strip()
+        if not uuid or not title:
+            continue
+        location = (j.get("workLocation") or {}).get("label", "")
+        desc, posted = "", ""
+        time.sleep(0.3)
+        try:
+            d = requests.get(f"{RIPPLING_API.format(board=board)}/{uuid}",
+                             headers=HEADERS, timeout=RIPPLING_DETAIL_TIMEOUT)
+            d.raise_for_status()
+            detail = d.json()
+            desc = strip_html((detail.get("description") or {}).get("role", ""))
+            posted = (detail.get("createdOn") or "")[:10]
+            streak = 0
+        except Exception as e:  # noqa: BLE001 - one bad detail keeps the posting
+            failed += 1
+            streak += 1
+            log.info("rippling %s: no detail for %s: %s", board, uuid, e)
+            # New postings are screened and scored once, on their first
+            # text. A detail endpoint that is down would have them judged
+            # on the title alone for good, and a hung one stalls the run.
+            # Fail the board instead: nothing new is stored and, with the
+            # provider unhealthy, nothing tracked is closed this run.
+            if streak >= RIPPLING_MAX_STREAK:
+                raise RuntimeError(f"rippling: {streak} detail calls failed in a row") from e
+        jobs.append(Job(
+            title=title,
+            company=company,
+            location=location,
+            url=j.get("url") or f"https://ats.rippling.com/{board}/jobs/{uuid}",
+            source="rippling",
+            description=desc,
+            date_posted=posted,
+            pay=extract_pay(desc),
+            work_mode=infer_work_mode(title, location, desc),
+        ))
+    if failed:
+        log.warning("rippling %s: %d of %d posting details did not load",
+                    board, failed, len(jobs))
     return jobs
 
 
@@ -183,6 +257,7 @@ PROVIDERS = {
     "lever": fetch_lever,
     "ashby": fetch_ashby,
     "edged": fetch_edged,
+    "rippling": fetch_rippling,
 }
 
 
@@ -190,8 +265,19 @@ def fetch(config: dict) -> list[Job]:
     jobs: list[Job] = []
     for entry in config.get("ats_boards", []):
         provider, board, company = entry["provider"], entry["board"], entry["company"]
+        opts = {}
+        if entry.get("region"):
+            region = str(entry["region"]).lower()
+            # Only Greenhouse takes a region. A bad one is a config error,
+            # not an outage: skip the board without a health record, since
+            # a failed board stops expiry for every board of its provider.
+            if provider != "greenhouse" or region not in GREENHOUSE_HOSTS:
+                log.warning("CONFIG ERROR %s / %s: unknown region %r; board skipped",
+                            provider, board, entry["region"])
+                continue
+            opts = {"region": region}
         try:
-            got = PROVIDERS[provider](board, company)
+            got = PROVIDERS[provider](board, company, **opts)
             jobs.extend(got)
             log.info("%s / %s: %d postings", provider, board, len(got))
             health.record(f"{provider}:{board}", ok=True, count=len(got))
