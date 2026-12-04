@@ -106,7 +106,8 @@ https://api.rippling.com/platform/api/ats/v1/board/<slug>/jobs   # "provider": "
 ```
 
 A Greenhouse board on the EU host (`job-boards.eu.greenhouse.io/<slug>`)
-needs `"region": "eu"` on its entry; the US API answers 404 for it.
+is read through the same API as any other board. `"region": "eu"` on its
+entry only sets the host of the links built for embedded boards.
 
 **JavaScript-rendered careers sites** (`career_sites` in `config.json`):
 employers whose careers pages carry no postings in their HTML — plain

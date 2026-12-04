@@ -31,11 +31,13 @@ GH_JOB = {"id": 42, "title": "Director, Substation & Grid Engineering",
           "absolute_url": "https://nscale.com/careers?gh_jid=42"}
 
 
-@pytest.mark.parametrize("region,api,board_host", [
-    ("", "https://boards-api.greenhouse.io/v1/boards/acme/jobs", "job-boards.greenhouse.io"),
-    ("eu", "https://boards-api.eu.greenhouse.io/v1/boards/acme/jobs", "job-boards.eu.greenhouse.io"),
+@pytest.mark.parametrize("region,board_host", [
+    ("", "job-boards.greenhouse.io"),
+    ("eu", "job-boards.eu.greenhouse.io"),
 ])
-def test_greenhouse_reads_the_region_host(monkeypatch, region, api, board_host):
+def test_greenhouse_reads_one_api_and_links_to_the_region_host(monkeypatch, region, board_host):
+    # One API for every region (boards-api.eu.greenhouse.io does not exist).
+    api = "https://boards-api.greenhouse.io/v1/boards/acme/jobs"
     calls = []
 
     def get(url, **kw):
@@ -48,6 +50,15 @@ def test_greenhouse_reads_the_region_host(monkeypatch, region, api, board_host):
     assert job.source == "greenhouse" and job.title.startswith("Director")
     # An embedded-board absolute_url is replaced by the board's own deep link.
     assert job.url == f"https://{board_host}/acme/jobs/42"
+
+
+def test_greenhouse_keeps_a_direct_posting_link(monkeypatch):
+    # What the live EU board returns: the posting's own link on the EU host.
+    link = "https://job-boards.eu.greenhouse.io/acme/jobs/42"
+    monkeypatch.setattr(ats_boards.requests, "get",
+                        lambda url, **kw: Resp({"jobs": [{**GH_JOB, "absolute_url": link}]}))
+    (job,) = ats_boards.fetch_greenhouse("acme", "Acme", region="eu")
+    assert job.url == link
 
 
 def test_fetch_passes_region_only_when_set(monkeypatch):
