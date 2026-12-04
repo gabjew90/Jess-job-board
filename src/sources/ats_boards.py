@@ -6,7 +6,7 @@ company's FULL posting list and relies on the keyword filter to trim.
 
 Finding a company's slug: check their careers page URL or probe
   https://boards-api.greenhouse.io/v1/boards/<slug>/jobs
-  https://boards-api.eu.greenhouse.io/v1/boards/<slug>/jobs  ("region": "eu")
+    (EU boards too; "region": "eu" only sets the host of links built here)
   https://api.lever.co/v0/postings/<slug>?mode=json
   https://api.ashbyhq.com/posting-api/job-board/<slug>
   https://api.rippling.com/platform/api/ats/v1/board/<slug>/jobs
@@ -24,18 +24,23 @@ from ..util import HEADERS, extract_pay, infer_work_mode, strip_html
 log = logging.getLogger(__name__)
 
 
-# Greenhouse hosts EU-data-residency boards (job-boards.eu.greenhouse.io) on
-# a separate API; the US API answers 404 for them. Config "region": "eu".
-GREENHOUSE_HOSTS = {
-    "": ("boards-api.greenhouse.io", "job-boards.greenhouse.io"),
-    "eu": ("boards-api.eu.greenhouse.io", "job-boards.eu.greenhouse.io"),
+# Greenhouse shows EU-data-residency boards at job-boards.eu.greenhouse.io,
+# but one API serves every board: boards-api.eu.greenhouse.io does not exist
+# (no DNS record; it failed every run from 2026-11-29 to 2026-12-03), and
+# boards-api.greenhouse.io answers for an EU board with EU posting links.
+# Config "region": "eu" only picks the board host for the links built here
+# (embedded boards, or a posting with no link); the API's own links are kept.
+GREENHOUSE_API = "boards-api.greenhouse.io"
+GREENHOUSE_BOARD_HOSTS = {
+    "": "job-boards.greenhouse.io",
+    "eu": "job-boards.eu.greenhouse.io",
 }
 
 
 def fetch_greenhouse(board: str, company: str, region: str = "") -> list[Job]:
-    api_host, board_host = GREENHOUSE_HOSTS[region]
+    board_host = GREENHOUSE_BOARD_HOSTS[region]
     resp = requests.get(
-        f"https://{api_host}/v1/boards/{board}/jobs",
+        f"https://{GREENHOUSE_API}/v1/boards/{board}/jobs",
         params={"content": "true"}, headers=HEADERS, timeout=30,
     )
     resp.raise_for_status()
@@ -271,7 +276,7 @@ def fetch(config: dict) -> list[Job]:
             # Only Greenhouse takes a region. A bad one is a config error,
             # not an outage: skip the board without a health record, since
             # a failed board stops expiry for every board of its provider.
-            if provider != "greenhouse" or region not in GREENHOUSE_HOSTS:
+            if provider != "greenhouse" or region not in GREENHOUSE_BOARD_HOSTS:
                 log.warning("CONFIG ERROR %s / %s: unknown region %r; board skipped",
                             provider, board, entry["region"])
                 continue
