@@ -25,7 +25,6 @@
     "Quantum Capital Group",
     "Compass Datacenters",
     "Digital Realty",
-    "EdgeConneX",
     "CloudHQ",
     "Prometheus Hyperscale",
     "TeraWulf",
@@ -256,6 +255,26 @@
       "provider": "greenhouse",
       "board": "hanwhaenergyusa",
       "company": "Hanwha Energy USA"
+    },
+    {
+      "provider": "ashby",
+      "board": "perimetercompute",
+      "company": "Perimeter Compute"
+    },
+    {
+      "provider": "greenhouse",
+      "board": "nebius",
+      "company": "Nebius"
+    },
+    {
+      "provider": "greenhouse",
+      "board": "edgeconnex",
+      "company": "EdgeConneX"
+    },
+    {
+      "provider": "greenhouse",
+      "board": "antora",
+      "company": "Antora Energy"
     }
   ],
   "workday_cache_url": "https://raw.githubusercontent.com/gabjew90/Job-watcher/workday-cache/workday_cache/Jess-job-board.json",

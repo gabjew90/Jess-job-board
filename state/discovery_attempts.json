@@ -47,6 +47,10 @@
   "boards": [],
   "date": "2026-11-14"
  },
+ "antora energy": {
+  "boards": [],
+  "date": "2026-12-10"
+ },
  "arizona public service aps": {
   "boards": [],
   "date": "2026-12-05"
@@ -180,6 +184,14 @@
  "edf": {
   "boards": [],
   "date": "2026-09-29"
+ },
+ "edgeconnex": {
+  "boards": [],
+  "date": "2026-12-10"
+ },
+ "electric hydrogen": {
+  "boards": [],
+  "date": "2026-12-10"
  },
  "enchanted rock": {
   "boards": [],
@@ -341,6 +353,10 @@
   "boards": [],
   "date": "2026-11-26"
  },
+ "nebius": {
+  "boards": [],
+  "date": "2026-12-10"
+ },
  "net power": {
   "boards": [],
   "date": "2026-11-05"
@@ -386,6 +402,12 @@
  "pattern energy": {
   "boards": [],
   "date": "2026-10-24"
+ },
+ "perimeter compute": {
+  "boards": [
+   "ashby:perimetercompute"
+  ],
+  "date": "2026-12-10"
  },
  "pittsburgh career connector": {
   "boards": [],
@@ -461,7 +483,7 @@
  },
  "satoshi energy": {
   "boards": [],
-  "date": "2026-11-10"
+  "date": "2026-12-10"
  },
  "sempra services": {
   "boards": [],
@@ -529,7 +551,7 @@
  },
  "totalenergies": {
   "boards": [],
-  "date": "2026-11-10"
+  "date": "2026-12-10"
  },
  "transalta": {
   "boards": [],
@@ -574,6 +596,12 @@
  "x elio": {
   "boards": [],
   "date": "2026-10-08"
+ },
+ "x energy": {
+  "boards": [
+   "workday:xenergy.wd5.myworkdayjobs.com/x-energyus"
+  ],
+  "date": "2026-12-10"
  },
  "xcel energy": {
   "boards": [
