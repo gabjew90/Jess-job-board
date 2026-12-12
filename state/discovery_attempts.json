@@ -47,6 +47,12 @@
   "boards": [],
   "date": "2026-11-14"
  },
+ "anthropic": {
+  "boards": [
+   "greenhouse:anthropic"
+  ],
+  "date": "2026-12-12"
+ },
  "antora energy": {
   "boards": [],
   "date": "2026-12-10"
@@ -245,6 +251,10 @@
   "boards": [],
   "date": "2026-12-05"
  },
+ "google": {
+  "boards": [],
+  "date": "2026-12-12"
+ },
  "greenkey solar": {
   "boards": [],
   "date": "2026-11-20"
@@ -355,7 +365,7 @@
  },
  "montera": {
   "boards": [],
-  "date": "2026-11-12"
+  "date": "2026-12-12"
  },
  "naes": {
   "boards": [],
