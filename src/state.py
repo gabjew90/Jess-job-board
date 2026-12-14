@@ -71,6 +71,15 @@ def _market_closed(rec: dict) -> bool:
     return not rec.get("active", True) and not rec.get("lowscore") and not suppressed(rec)
 
 
+_WORKDAY_SITE = re.compile(r"^https://([^/]+\.myworkdayjobs\.com)/(?:[a-z]{2}-[A-Z]{2}/)?([^/]+)/job/")
+
+
+def _workday_site(url: str) -> tuple[str, str] | None:
+    """(host, site) of a Workday posting link, lower-cased, or None."""
+    m = _WORKDAY_SITE.match(url or "")
+    return (m.group(1).lower(), m.group(2).lower()) if m else None
+
+
 def _reopen(rec: dict, job: Job) -> bool:
     """A posting closed on an earlier day that an employer's own board lists
     again is open. Never on an aggregator's word: Indeed keeps listing
@@ -85,7 +94,15 @@ def _reopen(rec: dict, job: Job) -> bool:
     # the record takes that site's link, so the site's own probe judges it
     # from then on, and a site that lists what its probe finds gone cannot
     # flap it more than that.
-    trusted = job.source in ATS_PROVIDERS or (job.source in FRONT_ENDS and not rec.get("reopened"))
+    # A Workday posting listed on a different site of the same tenant than
+    # the record's link (Flex's Axiom roles left Careers for AXIOM_Careers,
+    # 2026-12-14) may reopen it once too, on the same terms: the record
+    # takes the new site's link and that site's probe judges it from then.
+    moved = (job.source == "workday" and rec.get("source") == "workday"
+             and bool(_workday_site(job.url)) and bool(_workday_site(rec.get("url", "")))
+             and _workday_site(job.url) != _workday_site(rec.get("url", "")))
+    trusted = job.source in ATS_PROVIDERS or (
+        (job.source in FRONT_ENDS or moved) and not rec.get("reopened"))
     if (not _market_closed(rec) or str(rec.get("closed", ""))[:10] >= _today()
             or not trusted):
         return False

@@ -74,6 +74,13 @@ def posted_date(posted_on: str) -> str:
     return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
 
 
+def board_label(board: dict) -> str:
+    """The board's source-health key. A tenant's second site (Flex's
+    AXIOM_Careers beside Careers) sets "label" so the two do not share one
+    key and hide each other's failures."""
+    return f"workday:{board.get('label') or board['tenant']}"
+
+
 FACET_CAP = 1500   # postings per facet set, a guard against a runaway board
 
 
@@ -124,12 +131,12 @@ def fetch_facets(board: dict) -> list[Job]:
                 if not page or offset >= total:
                     break
                 if offset >= FACET_CAP:
-                    log.warning("workday:%s %s: stopped at %d of %d postings",
-                                board["tenant"], company, FACET_CAP, total)
+                    log.warning("%s %s: stopped at %d of %d postings",
+                                board_label(board), company, FACET_CAP, total)
                     break
                 time.sleep(0.5)
         except Exception as e:  # noqa: BLE001 - one stale facet must not cost the others
-            log.warning("workday:%s facet set %s failed: %s", board["tenant"], fs["facets"], e)
+            log.warning("%s facet set %s failed: %s", board_label(board), fs["facets"], e)
             errors.append(e)
     if errors and len(errors) == len(board["facet_sets"]):
         raise errors[0]
@@ -178,8 +185,8 @@ def _load_cache(config: dict) -> tuple[dict, list[Job]] | None:
     """The published fetch and its postings, or None when there is none to
     use: not configured, unreachable, malformed, or older than
     CACHE_MAX_AGE_HOURS. An unusable cache is recorded as a failed source
-    so the digest shows it. Boards and postings of a tenant no longer in
-    `workday_boards` are left out."""
+    so the digest shows it. Boards no longer in `workday_boards`, and
+    postings of a host no longer in it, are left out."""
     url = config.get("workday_cache_url")
     if not url:
         return None
@@ -193,7 +200,7 @@ def _load_cache(config: dict) -> tuple[dict, list[Job]] | None:
         if age < timedelta(hours=-1):
             raise ValueError(f"dated in the future: {data['fetched_at'][:16]}")
         configured = config.get("workday_boards", [])
-        labels = {f"workday:{b['tenant']}" for b in configured}
+        labels = {board_label(b) for b in configured}
         hosts = {b["host"] for b in configured}
         fields = Job.__dataclass_fields__
         jobs = []
@@ -241,8 +248,8 @@ def fetch(config: dict) -> list[Job]:
         health.record(label, **entry)
     for board in config.get("workday_boards", []):
         # A board added since the cache was built was not searched: say so.
-        if f"workday:{board['tenant']}" not in data["boards"]:
-            health.record(f"workday:{board['tenant']}", ok=False, error="not in the Workday cache")
+        if board_label(board) not in data["boards"]:
+            health.record(board_label(board), ok=False, error="not in the Workday cache")
     if data["age_hours"] > CACHE_LATE_HOURS:
         # Still used, but a day's fetch is missing: the digest must say so.
         health.record("workday-cache", ok=False, count=len(jobs),
@@ -304,7 +311,7 @@ def fetch_direct(config: dict) -> list[Job]:
             errors[i] = e
     out: list[Job] = []
     for i, board in enumerate(boards):
-        label = f"workday:{board['tenant']}"
+        label = board_label(board)
         try:
             if board.get("facet_sets"):
                 got = fetch_facets(board)
