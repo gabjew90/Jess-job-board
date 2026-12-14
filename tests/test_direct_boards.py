@@ -381,7 +381,9 @@ def test_indeed_fetch_moves_aliased_workday_apply_links(monkeypatch):
     import sys
     import types
 
-    import pandas as pd
+    import pytest
+    # The CI test job installs no pandas or jobspy; the daily run does.
+    pd = pytest.importorskip("pandas")
     tail = "/job/USA-Remote/Global-Product-Line-Manager----Modular_WD230494-3"
     frame = pd.DataFrame([{"title": "Global Product Line Manager - Modular",
                            "company": "Axiom Solutions International, Inc.",
