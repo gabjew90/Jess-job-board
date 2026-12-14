@@ -8,7 +8,7 @@ from pathlib import Path
 from . import (dashboard, descriptions, discovery, expiry, feedback, filters,
                health, notify, screen, state as state_mod, triage)
 from .models import Job
-from .util import company_key
+from .util import company_key, workday_public_url
 from .sources import (ats_boards, career_sites, hyperscalers, jobspy_source,
                       successfactors, workday)
 
@@ -41,6 +41,11 @@ def main() -> None:
     log.info("%d postings after relevance filter/exclusions", len(kept))
 
     seen = state_mod.load()
+    # Links stored before a board's "site_aliases" was set are moved too, so
+    # the fix does not wait for Indeed to return the posting again.
+    for rec in seen.values():
+        if rec.get("apply_url"):
+            rec["apply_url"] = workday_public_url(rec["apply_url"], config.get("workday_boards", []))
     # Title screen: model judgment on postings not yet tracked — rescues
     # flat titles at target employers past the keyword gate and drops the
     # obvious misfits it let through. Rejects feed the weekly filter audit.

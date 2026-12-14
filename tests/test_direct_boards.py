@@ -353,3 +353,50 @@ def test_company_key_merges_axiom_with_flex():
     assert company_key("Axiom Solutions International, Inc.") == company_key("Flex (Axiom)")
     assert company_key("Axiom Solutions International, Inc.") == company_key("Flex")
     assert company_key("Axiom Space") != company_key("Flex")
+
+
+def test_workday_public_url_moves_aliased_site_only():
+    from src.util import workday_public_url
+    boards = [{"host": "flextronics.wd1.myworkdayjobs.com", "tenant": "flextronics",
+               "site": "Careers", "site_aliases": ["flextronics"]},
+              {"host": "acme.wd5.myworkdayjobs.com", "tenant": "acme", "site": "External"}]
+    tail = "/job/USA-Remote/Global-Product-Line-Manager----Modular_WD230494-3"
+    assert (workday_public_url("https://flextronics.wd1.myworkdayjobs.com/en-US/flextronics" + tail, boards)
+            == "https://flextronics.wd1.myworkdayjobs.com/en-US/Careers" + tail)
+    # No locale segment, and an apply-flow tail, are kept as they are.
+    assert (workday_public_url("https://flextronics.wd1.myworkdayjobs.com/flextronics" + tail + "/apply", boards)
+            == "https://flextronics.wd1.myworkdayjobs.com/Careers" + tail + "/apply")
+    for same in ("https://flextronics.wd1.myworkdayjobs.com/en-US/Careers" + tail,
+                 "https://flextronics.wd1.myworkdayjobs.com/en-US/Other" + tail,
+                 "https://acme.wd5.myworkdayjobs.com/en-US/acme" + tail,
+                 "https://other.wd1.myworkdayjobs.com/en-US/flextronics" + tail,
+                 "https://www.indeed.com/viewjob?jk=6721a9b030c7a8d4", ""):
+        assert workday_public_url(same, boards) == same
+    # Host and site match without case.
+    assert (workday_public_url("https://Flextronics.wd1.myworkdayjobs.com/en-us/Flextronics" + tail, boards)
+            == "https://Flextronics.wd1.myworkdayjobs.com/en-us/Careers" + tail)
+
+
+def test_indeed_fetch_moves_aliased_workday_apply_links(monkeypatch):
+    import sys
+    import types
+
+    import pandas as pd
+    tail = "/job/USA-Remote/Global-Product-Line-Manager----Modular_WD230494-3"
+    frame = pd.DataFrame([{"title": "Global Product Line Manager - Modular",
+                           "company": "Axiom Solutions International, Inc.",
+                           "location": "Remote, US", "site": "indeed",
+                           "job_url": "https://www.indeed.com/viewjob?jk=6721a9b030c7a8d4",
+                           "job_url_direct": "https://flextronics.wd1.myworkdayjobs.com/en-US/flextronics" + tail,
+                           "description": "", "date_posted": "2026-12-14"}])
+    monkeypatch.setitem(sys.modules, "jobspy", types.SimpleNamespace(scrape_jobs=lambda **kw: frame))
+    monkeypatch.delitem(sys.modules, "src.sources.jobspy_source", raising=False)
+    from src.sources import jobspy_source
+    monkeypatch.setattr(jobspy_source.time, "sleep", lambda s: None)
+    config = {"indeed_company_watch": ["Axiom Solutions International"],
+              "search_terms": ["data center power"], "sites": ["indeed"],
+              "workday_boards": [{"host": "flextronics.wd1.myworkdayjobs.com", "tenant": "flextronics",
+                                  "site": "Careers", "site_aliases": ["flextronics"]}]}
+    jobs = jobspy_source.fetch(config)
+    assert len(jobs) == 2   # one from the company watch, one from the term search
+    assert {j.apply_url for j in jobs} == {"https://flextronics.wd1.myworkdayjobs.com/en-US/Careers" + tail}

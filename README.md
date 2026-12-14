@@ -92,6 +92,8 @@ manager roles are open by direct link but not in that search, and Indeed
 lists them under "Axiom Solutions International". Keep that watch entry
 even while `workday:flextronics` is healthy.
 
+**Workday `site_aliases` (2026-12-14).** Indeed's apply links for Flex and Axiom name the site `flextronics`, which has no public pages ("Page not found"); the same posting opens under `Careers`. A Workday board's `site_aliases` lists such site names, and `util.workday_public_url` moves a link under one to the board's `site`, at fetch and for links already in state. Add an alias only after opening a rewritten link in a browser. Flex's tenant also has an `AXIOM_Careers` site whose search does list Axiom's manager and director roles; it is not wired as a board yet (two boards on one tenant would share the `workday:flextronics` health key).
+
 **Coverage doctrine**: every company worth watching either has a direct
 board entry (`ats_boards` / `workday_boards` / `successfactors_boards` /
 `career_sites`) OR belongs in `indeed_company_watch`, which runs a targeted

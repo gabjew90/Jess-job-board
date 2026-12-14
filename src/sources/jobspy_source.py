@@ -11,7 +11,7 @@ from jobspy import scrape_jobs
 
 from .. import health
 from ..models import Job
-from ..util import extract_pay, infer_work_mode
+from ..util import extract_pay, infer_work_mode, workday_public_url
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +43,7 @@ def _mode(row) -> str:
 
 def fetch(config: dict) -> list[Job]:
     jobs: list[Job] = []
+    boards = config.get("workday_boards", [])
     # Company watch: employers without direct boards (Meta, Tesla...) get
     # burial-proof targeted queries — topic searches take a ranked slice per
     # term and Indeed's ranking routinely buries watched companies' roles.
@@ -70,7 +71,7 @@ def fetch(config: dict) -> list[Job]:
                     date_posted=_s(row.get("date_posted")),
                     pay=_pay(row),
                     work_mode=_mode(row),
-                    apply_url=_s(row.get("job_url_direct")),
+                    apply_url=workday_public_url(_s(row.get("job_url_direct")), boards),
                 ))
             log.info("jobspy company-watch %r: %d results", company, len(df))
             health.record(label, ok=True, count=len(df))
@@ -105,7 +106,7 @@ def fetch(config: dict) -> list[Job]:
                         date_posted=_s(row.get("date_posted")),
                         pay=_pay(row),
                         work_mode=_mode(row),
-                        apply_url=_s(row.get("job_url_direct")),
+                        apply_url=workday_public_url(_s(row.get("job_url_direct")), boards),
                     ))
                 log.info("jobspy %s / %r: %d results", site, term, len(df))
                 health.record(f"jobspy:{site}", ok=True, count=len(df))

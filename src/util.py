@@ -271,6 +271,30 @@ AGGREGATOR_SOURCES = {"indeed", "glassdoor", "zip_recruiter", "google"}
 AGGREGATOR_HOSTS = ("indeed.com", "glassdoor.com", "ziprecruiter.com", "linkedin.com")
 
 
+_WORKDAY_SITE = re.compile(r"^(https://([^/]+\.myworkdayjobs\.com)/(?:[a-z]{2}-[a-z]{2}/)?)"
+                           r"([^/]+)(/job/.+)$", re.I)
+
+
+def workday_public_url(url: str, boards: list[dict]) -> str:
+    """A Workday posting link moved to a site whose pages open in a browser.
+    Indeed's apply links for some tenants name a site with no public pages
+    (Flex and Axiom, 2026-12-14: .../flextronics/job/... answers "Page not
+    found" while .../Careers/job/... shows the posting; the job API answers
+    under both, so liveness checks are unaffected). A board's "site_aliases"
+    lists such site names; a link under one is moved to the board's "site".
+    Host and site are compared without case. Any other link is returned
+    unchanged."""
+    m = _WORKDAY_SITE.match(url or "")
+    if not m:
+        return url
+    prefix, host, site, rest = m.groups()
+    for board in boards:
+        aliases = {a.lower() for a in board.get("site_aliases", ())}
+        if board.get("host", "").lower() == host.lower() and site.lower() in aliases:
+            return f"{prefix}{board['site']}{rest}"
+    return url
+
+
 def best_link(rec: dict) -> str:
     """The link a person should click. An aggregator copy dies on its own
     schedule, so when an aggregator record carries the employer's own apply
