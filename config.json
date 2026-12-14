@@ -469,6 +469,54 @@
       "tenant": "nttglobaldatacenters",
       "site": "External",
       "company": "NTT Global Data Centers Americas, Inc."
+    },
+    {
+      "host": "flextronics.wd1.myworkdayjobs.com",
+      "tenant": "flextronics",
+      "site": "Careers",
+      "company": "Flex",
+      "facet_sets": [
+        {
+          "company": "Flex (Axiom)",
+          "facets": {
+            "Job_Posting_Company_Extended": [
+              "a003e28fa3d81037c00f6520352a0003"
+            ],
+            "Location_Country": [
+              "bc33aa3152ec42d4995f4791a106ed09"
+            ]
+          }
+        },
+        {
+          "company": "Flex (Crown Technical Systems)",
+          "facets": {
+            "Job_Posting_Company_Extended": [
+              "a003e28fa3d81037c00f6520352a0001"
+            ],
+            "Location_Country": [
+              "bc33aa3152ec42d4995f4791a106ed09"
+            ]
+          }
+        },
+        {
+          "company": "Flex (Anord Mardix)",
+          "facets": {
+            "Job_Posting_Company_Extended": [
+              "a003e28fa3d81037c00f6520352a0002"
+            ],
+            "Location_Country": [
+              "bc33aa3152ec42d4995f4791a106ed09"
+            ]
+          }
+        },
+        {
+          "facets": {
+            "Location_Country": [
+              "bc33aa3152ec42d4995f4791a106ed09"
+            ]
+          }
+        }
+      ]
     }
   ],
   "successfactors_boards": [
