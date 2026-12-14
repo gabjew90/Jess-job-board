@@ -521,6 +521,44 @@
           }
         }
       ]
+    },
+    {
+      "host": "flextronics.wd1.myworkdayjobs.com",
+      "tenant": "flextronics",
+      "site": "AXIOM_Careers",
+      "label": "flextronics-axiom",
+      "company": "Flex (Axiom)",
+      "facet_sets": [
+        {
+          "company": "Flex (Crown Technical Systems)",
+          "facets": {
+            "Job_Posting_Company_Extended": [
+              "e8351fceae4a10010ec9fb755c990001"
+            ],
+            "Location_Country": [
+              "bc33aa3152ec42d4995f4791a106ed09"
+            ]
+          }
+        },
+        {
+          "company": "Flex (Anord Mardix)",
+          "facets": {
+            "Job_Posting_Company_Extended": [
+              "e8351fceae4a10010ec9fb755c990002"
+            ],
+            "Location_Country": [
+              "bc33aa3152ec42d4995f4791a106ed09"
+            ]
+          }
+        },
+        {
+          "facets": {
+            "Location_Country": [
+              "bc33aa3152ec42d4995f4791a106ed09"
+            ]
+          }
+        }
+      ]
     }
   ],
   "successfactors_boards": [

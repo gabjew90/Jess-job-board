@@ -86,13 +86,25 @@ answers automated requests with a Cloudflare bot challenge, so most
 those employers are listed in `indeed_company_watch` as well; remove them
 from the watch when their boards answer again.
 
-**Axiom stays on the Indeed watch (2026-12-14).** Flex's Workday search
-lists only shop-floor postings for its Axiom spin-off. Axiom's director and
-manager roles are open by direct link but not in that search, and Indeed
-lists them under "Axiom Solutions International". Keep that watch entry
-even while `workday:flextronics` is healthy.
+**Axiom has its own Workday site (2026-12-14).** Flex's tenant serves two
+careers sites. `Careers` lists Flex's roles and only shop-floor postings for
+the Axiom spin-off; `AXIOM_Careers` lists all of Axiom's, including the
+manager and director roles (442 US postings listed on 2026-12-14, 358 after
+same-title, same-location copies collapse; under the brands
+Axiom, Crown Technical Systems, Anord Mardix, Electrical Power Products and
+JetCool). Both are `workday_boards` entries with facet sets. A tenant's
+second site sets `"label"` (`flextronics-axiom`), which names its
+source-health key `workday:<label>`; without it the two sites would share
+`workday:flextronics` and hide each other's failures. Facet ids differ
+between the two sites: read them from that site's own search response.
+"Axiom Solutions International" stays on the Indeed watch as a second path.
 
-**Workday `site_aliases` (2026-12-14).** Indeed's apply links for Flex and Axiom name the site `flextronics`, which has no public pages ("Page not found"); the same posting opens under `Careers`. A Workday board's `site_aliases` lists such site names, and `util.workday_public_url` moves a link under one to the board's `site`, at fetch and for links already in state. Add an alias only after opening a rewritten link in a browser. Flex's tenant also has an `AXIOM_Careers` site whose search does list Axiom's manager and director roles; it is not wired as a board yet (two boards on one tenant would share the `workday:flextronics` health key).
+**Workday `site_aliases` (2026-12-14).** Indeed's apply links for Flex and
+Axiom name the site `flextronics`, which has no public pages ("Page not
+found"); the same posting opens under `Careers`. A Workday board's
+`site_aliases` lists such site names, and `util.workday_public_url` moves a
+link under one to the board's `site`, at fetch and for links already in
+state. Add an alias only after opening a rewritten link in a browser.
 
 **Coverage doctrine**: every company worth watching either has a direct
 board entry (`ats_boards` / `workday_boards` / `successfactors_boards` /

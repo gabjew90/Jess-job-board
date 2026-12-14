@@ -195,3 +195,17 @@ def test_a_git_failure_other_than_a_missing_branch_stops_the_publish(tmp_path, m
     f.write_text("x")
     with pytest.raises(subprocess.CalledProcessError):
         workday_cache.publish([f])
+
+
+def test_two_sites_of_one_tenant_keep_their_own_cache_health(monkeypatch):
+    boards = [{"tenant": "acme", "host": "acme.wd1.myworkdayjobs.com", "site": "Careers"},
+              {"tenant": "acme", "host": "acme.wd1.myworkdayjobs.com", "site": "Second", "label": "acme-second"}]
+    serve(monkeypatch, cache(boards={"workday:acme": {"ok": True, "count": 1, "error": None},
+                                     "workday:acme-second": {"ok": False, "count": 0, "error": "503"}}))
+    workday.fetch({**CONFIG, "workday_boards": boards})
+    assert health._current["workday:acme"]["ok"] is True
+    assert health._current["workday:acme-second"] == {"ok": False, "count": 0, "error": "503"}
+    serve(monkeypatch, cache())   # a cache built before the second site was added
+    monkeypatch.setattr(health, "_current", {})
+    workday.fetch({**CONFIG, "workday_boards": boards})
+    assert health._current["workday:acme-second"]["error"] == "not in the Workday cache"

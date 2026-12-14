@@ -189,3 +189,54 @@ def test_fetch_reports_a_mostly_refused_board_and_stops_when_blocked(monkeypatch
     monkeypatch.setattr(workday.requests, "post", lambda url, json, **kw: calls.append(1) or _R(429))
     workday.fetch(_boards(*[f"b{i}" for i in range(10)]))
     assert len(calls) <= 30 + workday.BLOCKED_AFTER, "a blocked address is not hammered with retries"
+
+
+def test_two_sites_of_one_tenant_report_health_separately(monkeypatch, quiet):
+    from src import health
+
+    def post(url, json, **kw):
+        if "/Second/" in url:
+            raise RuntimeError("503 Service Unavailable")
+        return _Resp({"total": 1, "jobPostings": [
+            {"title": "Product Manager", "externalPath": "/job/P_1", "locationsText": "USA, Remote"}]})
+
+    monkeypatch.setattr(workday.requests, "post", post)
+    monkeypatch.setattr(workday.time, "sleep", lambda s: None)
+    monkeypatch.setattr(health, "_current", {})
+    sets = [{"facets": {"Country": ["us"]}}]
+    boards = [{"host": "x.wd1.myworkdayjobs.com", "tenant": "x", "site": "Careers",
+               "company": "Flex", "facet_sets": sets},
+              {"host": "x.wd1.myworkdayjobs.com", "tenant": "x", "site": "Second", "label": "x-second",
+               "company": "Flex (Axiom)", "facet_sets": sets}]
+    jobs = workday.fetch_direct({"search_terms": ["t1"], "workday_boards": boards})
+    assert [j.url for j in jobs] == ["https://x.wd1.myworkdayjobs.com/en-US/Careers/job/P_1"]
+    assert health._current["workday:x"]["ok"] and not health._current["workday:x-second"]["ok"]
+    assert workday.board_label(boards[0]) == "workday:x"
+
+
+def test_a_workday_posting_on_another_site_of_the_tenant_reopens_a_closed_record_once():
+    from src import state
+    from src.models import Job
+    old = "https://x.wd1.myworkdayjobs.com/en-US/Careers/job/USA-Remote/Engineering-Product-Manager_WD223680-2"
+    new = "https://x.wd1.myworkdayjobs.com/en-US/AXIOM_Careers/job/USA-Remote/Engineering-Product-Manager_WD223680-2"
+    job = Job(title="Engineering Product Manager", company="Flex (Axiom)", location="USA, Remote",
+              url=new, source="workday")
+    rec = {"active": False, "closed": "2026-11-04", "source": "workday", "url": old}
+    assert state._reopen(rec, job) is True and rec["active"] is True
+    rec.update(active=False, closed="2026-11-20")
+    assert state._reopen(rec, job) is False, "it cannot flap"
+    same_site = {"active": False, "closed": "2026-11-04", "source": "workday", "url": new}
+    assert state._reopen(same_site, job) is False, "the site that closed it does not reopen it"
+    indeed = {"active": False, "closed": "2026-11-04", "source": "indeed",
+              "url": "https://www.indeed.com/viewjob?jk=c987456fab385e7a"}
+    assert state._reopen(indeed, job) is False
+
+
+def test_workday_health_labels_are_unique_in_config():
+    import json
+    from pathlib import Path
+
+    from src.sources import workday
+    boards = json.loads((Path(__file__).parent.parent / "config.json").read_text(encoding="utf-8"))["workday_boards"]
+    labels = [workday.board_label(b) for b in boards]
+    assert len(labels) == len(set(labels)), "a tenant's second site needs its own \"label\""
