@@ -86,6 +86,12 @@ answers automated requests with a Cloudflare bot challenge, so most
 those employers are listed in `indeed_company_watch` as well; remove them
 from the watch when their boards answer again.
 
+**Axiom stays on the Indeed watch (2026-12-14).** Flex's Workday search
+lists only shop-floor postings for its Axiom spin-off. Axiom's director and
+manager roles are open by direct link but not in that search, and Indeed
+lists them under "Axiom Solutions International". Keep that watch entry
+even while `workday:flextronics` is healthy.
+
 **Coverage doctrine**: every company worth watching either has a direct
 board entry (`ats_boards` / `workday_boards` / `successfactors_boards` /
 `career_sites`) OR belongs in `indeed_company_watch`, which runs a targeted

@@ -30,8 +30,8 @@ COMPANY_ALIASES = {
     "appliednova": ("applied digital",),
     # "amd" alone would also match Amdocs; only the spelled-out form maps.
     "amd": ("advanced micro devices",),
-    # Axiom is Flex's spin-off: Indeed names it "Axiom Solutions International",
-    # the Flex Workday board lists the same requisitions as "Flex (Axiom)".
+    # Axiom is Flex's spin-off. Indeed names it "Axiom Solutions International";
+    # the Flex Workday board names its listed postings "Flex (Axiom)".
     "flex": ("flextronics", "flex ltd", "axiom solutions"),
 }
 
