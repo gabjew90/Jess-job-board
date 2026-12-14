@@ -347,3 +347,9 @@ def test_a_few_failed_boards_keep_their_own_lines():
     health += [{"source": f"greenhouse:ok{i}", "status": "ok", "error": None, "last_results": "x"} for i in range(18)]
     body = notify.build_digest([], health_summary=health)
     assert "greenhouse:b2" in body and "boards failed" not in body
+
+def test_company_key_merges_axiom_with_flex():
+    from src.util import company_key
+    assert company_key("Axiom Solutions International, Inc.") == company_key("Flex (Axiom)")
+    assert company_key("Axiom Solutions International, Inc.") == company_key("Flex")
+    assert company_key("Axiom Space") != company_key("Flex")
