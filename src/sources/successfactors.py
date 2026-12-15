@@ -8,6 +8,7 @@ plus jobLocation/jobDate spans in row order. No descriptions in search
 results — filtering is title-based. Boards live in config
 "successfactors_boards": [{"base": ..., "company": ...}].
 """
+import html
 import logging
 import re
 import time
@@ -116,10 +117,37 @@ def backfill_pay(seen: dict, limit: int = 40, tries: int = 3) -> int:
     return filled
 
 
+ROW_RE = re.compile(r'<tr[^>]*class="data-row[^"]*"[^>]*>(.*?)</tr>', re.S)
 TILE_RE = re.compile(
     r'<a[^>]*class="jobTitle-link"[^>]*href="([^"]+)"[^>]*>\s*([^<]+)', re.S)
 LOC_RE = re.compile(r'class="jobLocation"[^>]*>\s*([^<]+)', re.S)
 DATE_RE = re.compile(r'class="jobDate[^"]*"[^>]*>\s*([^<]+)', re.S)
+
+
+def _first(pattern: re.Pattern, text: str) -> str:
+    return next((x.strip() for x in pattern.findall(text) if x.strip()), "")
+
+
+def parse_rows(page: str) -> list[tuple[str, str, str, str]]:
+    """(href, title, location, date) for each result row of a search page.
+
+    Read row by row. The page repeats the location (a phone and a desktop
+    copy) and has a jobLocation span in the table header, so pairing the
+    page's Nth title with its Nth location gave every posting another
+    row's location: the first none, the second the first's, and so on
+    (found 2026-12-14)."""
+    rows = []
+    for body in ROW_RE.findall(page):
+        tile = TILE_RE.search(body)
+        if tile:
+            rows.append((html.unescape(tile.group(1)), html.unescape(tile.group(2)).strip(),
+                         html.unescape(_first(LOC_RE, body)), _first(DATE_RE, body)))
+    if (TILE_RE.search(page) and not rows) or (rows and not any(r[2] for r in rows)):
+        # Postings but no result rows, or rows with no location at all: the
+        # markup changed. Fail the board, so source health shows it, sooner
+        # than store postings with no location or another posting's.
+        raise ValueError("search page layout changed: no result rows, or none with a location")
+    return rows
 
 
 def fetch_board(board: dict, terms: list[str]) -> list[Job]:
@@ -130,13 +158,8 @@ def fetch_board(board: dict, terms: list[str]) -> list[Job]:
                                     "sortDirection": "desc"},
                             headers=HEADERS, timeout=30)
         resp.raise_for_status()
-        tiles = TILE_RE.findall(resp.text)
-        locations = [x.strip() for x in LOC_RE.findall(resp.text)]
-        dates = [x.strip() for x in DATE_RE.findall(resp.text)]
-        for i, (href, title) in enumerate(tiles):
+        for href, title, location, posted in parse_rows(resp.text):
             url = board["base"] + href.split("?")[0]
-            title = title.strip()
-            location = locations[i] if i < len(locations) else ""
             desc = _description(url)
             job = Job(
                 title=title,
@@ -145,7 +168,7 @@ def fetch_board(board: dict, terms: list[str]) -> list[Job]:
                 url=url,
                 source="successfactors",
                 description=desc,
-                date_posted=_iso(dates[i]) if i < len(dates) else "",
+                date_posted=_iso(posted) if posted else "",
                 pay=extract_pay(desc),
                 work_mode=infer_work_mode(title, location, desc),
             )
