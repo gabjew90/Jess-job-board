@@ -4,8 +4,8 @@
   POST https://{host}/wday/cxs/{tenant}/{site}/jobs
        {"searchText": ..., "limit": 20, "offset": 0, "appliedFacets": {}}
 
-Search results carry no descriptions (title-based filtering applies, like
-Microsoft before enrichment). Boards live in config "workday_boards"; find a
+Search results carry no descriptions; src/workday_cache.py adds those of
+postings not yet scored. Boards live in config "workday_boards"; find a
 company's host/tenant/site from its careers URL:
 https://{tenant}.wdN.myworkdayjobs.com/{site}
 """

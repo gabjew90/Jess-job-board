@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from src import expiry, health, workday_cache
+from src.models import Job
 from src.sources import workday
 
 URL = "https://acme.wd1.myworkdayjobs.com/en-US/Careers/job/US-Remote/PM_R1"
@@ -209,3 +210,125 @@ def test_two_sites_of_one_tenant_keep_their_own_cache_health(monkeypatch):
     monkeypatch.setattr(health, "_current", {})
     workday.fetch({**CONFIG, "workday_boards": boards})
     assert health._current["workday:acme-second"]["error"] == "not in the Workday cache"
+
+
+RULES = {"title_keywords": ["energy"], "description_keywords": [], "title_exclusions": ["intern"],
+         "priority_topics": [], "rescue_title_keywords": ["director"], "target_employers": ["Target"]}
+
+
+def job(title, company="Acme", n=1, host="acme"):
+    return Job(title=title, company=company, location="Remote", source="workday",
+               url=f"https://{host}.wd1.myworkdayjobs.com/en-US/Careers/job/US/X_R{n}000")
+
+
+def test_unscored_lists_what_the_daily_run_may_score():
+    rescue, passes = job("Director, Platforms", n=1), job("Energy Manager", n=2)
+    tracked, twin, renamed = job("Energy Lead", n=3), job("Energy Buyer", n=4), job("Energy New Name", n=5)
+    dropped, at_target = job("Energy Clerk", n=6), job("Energy Clerk", "Target", n=7, host="target")
+    relisted = job("Energy Closed", n=8)
+    others = [job("Welder", n=9), job("Energy Intern", n=10)]
+    failed, copy = job("Energy Unscored", n=11), job("Energy Manager", n=12)
+    copy.location = "Austin"
+    rec = lambda j, **kw: {"title": j.title, "company": j.company, "url": j.url, "score": 55, **kw}  # noqa: E731
+    seen = {tracked.job_id: rec(tracked),
+            "other-city": {**rec(twin), "url": "https://indeed.com/viewjob?jk=1"},
+            "old-name": {**rec(renamed), "title": "Energy Old Name"},
+            "owner-closed": {**rec(relisted), "owner_closed": True, "active": False},
+            "same-title": {**rec(relisted), "url": "https://indeed.com/viewjob?jk=2"},
+            failed.job_id: {k: v for k, v in rec(failed).items() if k != "score"}}
+    screened = {dropped.job_id: "2026-12-01", at_target.job_id: "2026-12-01"}
+    got = workday_cache.unscored([rescue, passes, tracked, twin, renamed, dropped, at_target, relisted,
+                                  failed, copy] + others, RULES, seen, screened)
+    assert got == [passes, at_target, relisted, failed]   # the rescue candidate waits for the title screen
+
+
+def test_descriptions_are_reused_capped_and_fill_pay(monkeypatch):
+    monkeypatch.setattr(workday_cache, "PROBE_GAP", 0)
+    monkeypatch.setattr(workday_cache, "DESCRIPTIONS_PER_RUN", 2)
+    monkeypatch.setattr(workday, "_gave_up", set())
+    asked = []
+    monkeypatch.setattr(workday_cache.descriptions, "_workday",
+                        lambda url: asked.append(url) or "Salary range: $150,000 - $180,000 per year")
+    known, a, b, over = (job(t, n=i) for i, t in enumerate(["K", "A", "B", "C"], 1))
+    workday_cache.add_descriptions([known, a, b, over], {known.url: ("kept text", "$1")})
+    assert asked == [a.url, b.url]
+    assert known.description == "kept text" and over.description == ""
+    assert "150,000" in a.pay and "180,000" in a.pay and known.pay == "$1"
+
+
+@pytest.mark.parametrize("text,pay", [
+    ("The salary is $150,000 - $200,000 a year", "$150,000 - $200,000"),
+    ("Pay: $45 - $60 per hour", "$45 - $60 per hour"),
+    ("Pay: $160K - $190K", "$160K - $190K"),
+    ("Pay is based on experience and internal equity. $99,900.00 USD - $137,400.00 USD Annual", "$99,900–$137,400"),
+    ("the pay range is between $98,400.00 and $164,000.00. The", "$98,400–$164,000"),
+    ("contracts between $50,000 and $100,000,000 in value", ""),
+    ("Approve purchases between $10,000 and $50,000. Salary range: $180,000 - $220,000 per year",
+     "$180,000 - $220,000"),
+    ("Sign-on bonus of $10,000 - $20,000. Base salary is $185,000", ""),
+    ("Good pay. A sign-on bonus between $30,000 and $40,000", ""),
+    ("Owns a program of $500,000 to $5 million", ""),
+    ("Awards of $50,000 - $100,000,000", ""),
+    ("Pay starts at $99,900.00", ""),                        # a single figure
+    ("Manages capital projects of $5-10 million", ""),
+    ("A $20 to $40 million budget", ""),
+    ("A $2 to $3 billion portfolio", ""),
+])
+def test_only_a_salary_range_is_stored_as_pay(text, pay):
+    assert workday_cache.salary_range(text).startswith(pay) and bool(workday_cache.salary_range(text)) == bool(pay)
+
+
+def test_pay_at_the_end_of_a_long_description_is_kept_and_work_mode_is_left(monkeypatch):
+    monkeypatch.setattr(workday, "_gave_up", set())
+    monkeypatch.setattr(workday_cache.descriptions, "_workday",
+                        lambda url: "This is a hybrid role. " + "x " * 6000 + "Salary: $140,000 - $160,000")
+    j = job("A")
+    workday_cache.add_descriptions([j], {})
+    assert len(j.description) == workday_cache.DESCRIPTION_CHARS
+    assert "160,000" in j.pay and j.work_mode == ""
+
+
+def test_target_employers_are_asked_first(monkeypatch):
+    monkeypatch.setattr(workday_cache, "PROBE_GAP", 0)
+    monkeypatch.setattr(workday_cache, "DESCRIPTIONS_PER_RUN", 2)
+    monkeypatch.setattr(workday, "_gave_up", set())
+    asked = []
+    monkeypatch.setattr(workday_cache.descriptions, "_workday", lambda url: asked.append(url) or "text")
+    other = job("A", n=1)
+    t1, t2 = (job(t, "Target", n=n, host="target") for t, n in (("B", 2), ("C", 3)))
+    workday_cache.add_descriptions([other, t1, t2], {}, {"target"})
+    assert asked == [t1.url, t2.url]
+
+
+def test_a_tenant_refused_earlier_takes_no_slot(monkeypatch):
+    monkeypatch.setattr(workday_cache, "PROBE_GAP", 0)
+    monkeypatch.setattr(workday_cache, "DESCRIPTIONS_PER_RUN", 1)
+    monkeypatch.setattr(workday, "_gave_up", {"acme.wd1.myworkdayjobs.com"})
+    monkeypatch.setattr(workday_cache.descriptions, "_workday", lambda url: "text")
+    a, b = job("A", n=1), job("B", n=2, host="other")
+    workday_cache.add_descriptions([a, b], {})
+    assert (a.description, b.description) == ("", "text")
+
+
+def test_a_tenant_that_refuses_is_not_asked_again(monkeypatch):
+    monkeypatch.setattr(workday_cache, "PROBE_GAP", 0)
+    gave_up = set()
+    monkeypatch.setattr(workday, "_gave_up", gave_up)
+    asked = []
+
+    def refuse(url):
+        asked.append(url)
+        if "acme" in url:
+            gave_up.add("acme.wd1.myworkdayjobs.com")
+            return ""
+        return "text"
+    monkeypatch.setattr(workday_cache.descriptions, "_workday", refuse)
+    a1, a2, b = job("A", n=1), job("B", n=2), job("C", n=3, host="other")
+    workday_cache.add_descriptions([a1, a2, b], {})
+    assert asked == [a1.url, b.url] and b.description == "text"
+
+
+def test_a_description_failure_still_publishes_the_postings(monkeypatch):
+    monkeypatch.setattr(workday_cache, "_raw", lambda repo, path: {})   # no filter rules: raises
+    monkeypatch.setattr(workday, "fetch_direct", lambda config: [job("Energy Manager")])
+    assert [j["title"] for j in workday_cache.build("owner/repo")["jobs"]] == ["Energy Manager"]
