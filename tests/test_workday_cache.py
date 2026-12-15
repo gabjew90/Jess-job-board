@@ -227,15 +227,19 @@ def test_unscored_lists_what_the_daily_run_may_score():
     dropped, at_target = job("Energy Clerk", n=6), job("Energy Clerk", "Target", n=7, host="target")
     relisted = job("Energy Closed", n=8)
     others = [job("Welder", n=9), job("Energy Intern", n=10)]
-    rec = lambda j, **kw: {"title": j.title, "company": j.company, "url": j.url, **kw}  # noqa: E731
+    failed, copy = job("Energy Unscored", n=11), job("Energy Manager", n=12)
+    copy.location = "Austin"
+    rec = lambda j, **kw: {"title": j.title, "company": j.company, "url": j.url, "score": 55, **kw}  # noqa: E731
     seen = {tracked.job_id: rec(tracked),
             "other-city": {**rec(twin), "url": "https://indeed.com/viewjob?jk=1"},
             "old-name": {**rec(renamed), "title": "Energy Old Name"},
-            "owner-closed": {**rec(relisted), "owner_closed": True}}
+            "owner-closed": {**rec(relisted), "owner_closed": True, "active": False},
+            "same-title": {**rec(relisted), "url": "https://indeed.com/viewjob?jk=2"},
+            failed.job_id: {k: v for k, v in rec(failed).items() if k != "score"}}
     screened = {dropped.job_id: "2026-12-01", at_target.job_id: "2026-12-01"}
-    got = workday_cache.unscored([rescue, passes, tracked, twin, renamed, dropped, at_target, relisted]
-                                 + others, RULES, seen, screened)
-    assert got == [at_target, passes, relisted]   # target employers first; the rescue candidate waits for the title screen
+    got = workday_cache.unscored([rescue, passes, tracked, twin, renamed, dropped, at_target, relisted,
+                                  failed, copy] + others, RULES, seen, screened)
+    assert got == [passes, at_target, relisted, failed]   # the rescue candidate waits for the title screen
 
 
 def test_descriptions_are_reused_capped_and_fill_pay(monkeypatch):
@@ -256,9 +260,15 @@ def test_descriptions_are_reused_capped_and_fill_pay(monkeypatch):
     ("The salary is $150,000 - $200,000 a year", "$150,000 - $200,000"),
     ("Pay: $45 - $60 per hour", "$45 - $60 per hour"),
     ("Pay: $160K - $190K", "$160K - $190K"),
-    ("internal equity. $99,900.00 USD - $137,400.00 USD Annual", "$99,900–$137,400"),
+    ("Pay is based on experience and internal equity. $99,900.00 USD - $137,400.00 USD Annual", "$99,900–$137,400"),
     ("the pay range is between $98,400.00 and $164,000.00. The", "$98,400–$164,000"),
     ("contracts between $50,000 and $100,000,000 in value", ""),
+    ("Approve purchases between $10,000 and $50,000. Salary range: $180,000 - $220,000 per year",
+     "$180,000 - $220,000"),
+    ("Sign-on bonus of $10,000 - $20,000. Base salary is $185,000", ""),
+    ("Good pay. A sign-on bonus between $30,000 and $40,000", ""),
+    ("Owns a program of $500,000 to $5 million", ""),
+    ("Awards of $50,000 - $100,000,000", ""),
     ("Pay starts at $99,900.00", ""),                        # a single figure
     ("Manages capital projects of $5-10 million", ""),
     ("A $20 to $40 million budget", ""),
@@ -276,6 +286,18 @@ def test_pay_at_the_end_of_a_long_description_is_kept_and_work_mode_is_left(monk
     workday_cache.add_descriptions([j], {})
     assert len(j.description) == workday_cache.DESCRIPTION_CHARS
     assert "160,000" in j.pay and j.work_mode == ""
+
+
+def test_target_employers_are_asked_first(monkeypatch):
+    monkeypatch.setattr(workday_cache, "PROBE_GAP", 0)
+    monkeypatch.setattr(workday_cache, "DESCRIPTIONS_PER_RUN", 2)
+    monkeypatch.setattr(workday, "_gave_up", set())
+    asked = []
+    monkeypatch.setattr(workday_cache.descriptions, "_workday", lambda url: asked.append(url) or "text")
+    other = job("A", n=1)
+    t1, t2 = (job(t, "Target", n=n, host="target") for t, n in (("B", 2), ("C", 3)))
+    workday_cache.add_descriptions([other, t1, t2], {}, {"target"})
+    assert asked == [t1.url, t2.url]
 
 
 def test_a_tenant_refused_earlier_takes_no_slot(monkeypatch):

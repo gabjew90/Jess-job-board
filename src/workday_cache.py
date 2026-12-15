@@ -29,6 +29,7 @@ import sys
 import tempfile
 import time
 from datetime import datetime, timezone
+from itertools import chain
 from pathlib import Path
 
 import requests
@@ -37,7 +38,8 @@ from . import descriptions, expiry, filters, health, screen
 from .models import Job
 from .sources import workday
 from .state import has_range
-from .util import HEADERS, company_key, extract_pay, group_key, source_id
+from .util import (HEADERS, company_key, extract_pay, group_key, not_salary, pay_max_yearly,
+                   source_id)
 
 log = logging.getLogger(__name__)
 
@@ -73,15 +75,16 @@ def probe_urls(seen: dict) -> list[str]:
     return [u for u in urls if expiry.WORKDAY_URL.match(u)]
 
 
-def _paced(urls: list[str], skip=lambda url: False):
+def _paced(urls: list[str], skip=lambda url: False, next_ok: dict[str, float] | None = None):
     """The URLs one tenant at a time in turn, so no tenant sees a burst:
     PROBE_GAP seconds pass between the end of one request to a tenant and
     the start of its next. A URL `skip` is true for when its turn comes is
-    passed over without waiting."""
+    passed over without waiting. `next_ok` carries the pacing from one call
+    to the next."""
     by_host: dict[str, list[str]] = {}
     for url in urls:
         by_host.setdefault(url.split("/")[2], []).append(url)
-    next_ok: dict[str, float] = {}
+    next_ok = {} if next_ok is None else next_ok
     for n in range(max((len(v) for v in by_host.values()), default=0)):
         for host, host_urls in by_host.items():
             if n >= len(host_urls) or skip(host_urls[n]):
@@ -110,32 +113,47 @@ def unscored(jobs: list[Job], config: dict, seen: dict, screened: dict) -> list[
     drops, except at a target employer. A posting only the title screen
     could rescue is left out too: a description can pass it through the
     keyword filter, and so into scoring, before the screen has judged it."""
-    # A posting the owner closed does not absorb a relisting (split_new).
-    tracked = [r for r in seen.values() if not r.get("owner_closed")]
-    ids = {(company_key(r.get("company", "")), sid) for r in tracked
-           if (sid := source_id(r.get("url", "")))}
-    groups = {group_key(r.get("company", ""), r.get("title", "")) for r in tracked}
+    # An open record without a score failed to score: the daily run tries it
+    # again (state.unscored_active) and needs the description for that.
+    tracked = {k: r for k, r in seen.items() if "score" in r or not r.get("active", True)}
+    by_sid, groups = {}, {}
+    for r in sorted(tracked.values(), key=lambda r: bool(r.get("active", True))):
+        if sid := source_id(r.get("url", "")):
+            by_sid[(company_key(r.get("company", "")), sid)] = r
+        groups[group_key(r.get("company", ""), r.get("title", ""))] = r
     targets = screen._targets(config)
-    kept = filters.apply_filters(
-        [j for j in jobs
-         if j.job_id not in seen
-         and (company_key(j.company), source_id(j.url)) not in ids
-         and group_key(j.company, j.title) not in groups
-         and (j.job_id not in screened or company_key(j.company) in targets)], config)
-    return sorted(kept, key=lambda j: company_key(j.company) not in targets)
 
+    def is_new(j: Job) -> bool:
+        if j.job_id in tracked or (j.job_id in screened and company_key(j.company) not in targets):
+            return False
+        # The match split_new makes; one the owner closed does not absorb
+        # a relisting.
+        match = (by_sid.get((company_key(j.company), source_id(j.url)))
+                 or groups.get(group_key(j.company, j.title)))
+        return match is None or bool(match.get("owner_closed"))
 
-# A salary, not a project budget: "$5-10 million" comes out of extract_pay
-# as "$5-10", which the pay floor would read as an hourly wage.
-_SALARY = re.compile(r"\d{2,3},\d{3}|\d\s?[kK]\b|/\s?h|\bhour", re.I)
+    # One copy of a role listed in several places: split_new scores the first.
+    first: dict[tuple, Job] = {}
+    for j in filters.apply_filters([j for j in jobs if is_new(j)], config):
+        first.setdefault(group_key(j.company, j.title), j)
+    return list(first.values())
 
 
 def salary_range(text: str) -> str:
-    """The posted salary range in a description, or "". A single figure is
-    left to the scorer: it is often just the bottom of a range, and pay
-    stored here keeps the scorer from filling it in."""
+    """The posted salary range in a description, or "". Pay stored here
+    keeps the scorer from filling it in and feeds the pay floor, so doubt
+    returns "": a single figure (often the bottom of a range), a bonus or a
+    budget ("$5-10 million" comes out of extract_pay as "$5-10"), or an
+    amount no salary has."""
     pay = extract_pay(text)
-    return pay if has_range(pay) and _SALARY.search(pay) else ""
+    if not has_range(pay) or not 30_000 <= (pay_max_yearly(pay) or 0) <= 1_000_000:
+        return ""
+    at = text.find(pay)   # -1 when extract_pay rebuilt it, having checked the context
+    if at >= 0 and (not_salary(text, at)
+                    or re.match(r"\s?(?:million|billion|[MB]\b)", text[at + len(pay):], re.I)
+                    or re.search(r"million|billion", pay, re.I)):
+        return ""
+    return pay
 
 
 def _published_descriptions(config: dict) -> dict[str, tuple[str, str]]:
@@ -152,9 +170,11 @@ def _published_descriptions(config: dict) -> dict[str, tuple[str, str]]:
         return {}
 
 
-def add_descriptions(jobs: list[Job], known: dict[str, tuple[str, str]]) -> None:
+def add_descriptions(jobs: list[Job], known: dict[str, tuple[str, str]],
+                     targets: set[str] = frozenset()) -> None:
     """Fill in description and pay in place, from `known` or else from
-    Workday, at most DESCRIPTIONS_PER_RUN requests. A tenant that refused
+    Workday, at most DESCRIPTIONS_PER_RUN requests, the `targets` (company
+    keys) before anyone else. A tenant that refused
     (429 after the shared retries) is not asked again tonight, and takes no
     slot. Work mode is left to the scorer: state.split_new treats one set
     here as the source's own and would blank it the next day, when the
@@ -164,7 +184,10 @@ def add_descriptions(jobs: list[Job], known: dict[str, tuple[str, str]]) -> None
     found = {u: known[u] for u in by_url if u in known}
     reused, asked = len(found), 0
     ask = [u for u in by_url if u not in known and expiry.WORKDAY_URL.match(u) and not refused(u)]
-    for url in _paced(ask, skip=refused):
+    first = [u for u in ask if company_key(by_url[u].company) in targets]
+    rest = [u for u in ask if company_key(by_url[u].company) not in targets]
+    next_ok: dict[str, float] = {}
+    for url in chain(_paced(first, refused, next_ok), _paced(rest, refused, next_ok)):
         if asked >= DESCRIPTIONS_PER_RUN:
             break
         asked += 1
@@ -204,7 +227,8 @@ def build(repo: str) -> dict:
             if e.response is None or e.response.status_code != 404:
                 raise
             screened = {}   # a new board has none yet
-        add_descriptions(unscored(jobs, config, seen, screened), _published_descriptions(config))
+        add_descriptions(unscored(jobs, config, seen, screened), _published_descriptions(config),
+                         screen._targets(config))
     except Exception as e:  # noqa: BLE001 - the postings are worth publishing without them
         log.warning("%s: descriptions not fetched: %s", repo, e)
     return {"fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
