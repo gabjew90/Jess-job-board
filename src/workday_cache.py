@@ -5,7 +5,9 @@ challenge, so the daily run cannot ask it directly (see
 sources/workday.py). This runs on the owner's own computer, once a day,
 for each repo named: the board searches from that repo's config, a
 liveness verdict for every Workday posting its state still lists as open,
-and the description of each posting the daily run may score as new.
+and the description of each posting whose title passes the keyword filter
+and that is not scored yet. Postings the title screen rescues from outside
+that filter are still scored without one.
 Each repo's result is <repo name>.json, which that repo's config
 "workday_cache_url" points at once it is published.
 
@@ -20,6 +22,7 @@ import argparse
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -34,15 +37,17 @@ from . import descriptions, expiry, filters, health, screen
 from .models import Job
 from .sources import workday
 from .state import has_range
-from .util import HEADERS, company_key, extract_pay, group_key, infer_work_mode, source_id
+from .util import HEADERS, company_key, extract_pay, group_key, source_id
 
 log = logging.getLogger(__name__)
 
 RAW = "https://raw.githubusercontent.com/{repo}/main/{path}"
 PROBE_GAP = 4   # seconds between two single-posting requests to one tenant
 # Descriptions asked for per repo and night. A usual day adds 10 to 30 new
-# Workday postings; a new board's backlog is worked off over a few nights.
-DESCRIPTIONS_PER_RUN = 150
+# Workday postings, a newly added board up to 184 (2026-09-03). The next
+# daily run scores what is left over without one, so target employers are
+# asked first.
+DESCRIPTIONS_PER_RUN = 250
 DESCRIPTION_CHARS = 10000   # kept per posting; the scorer reads an excerpt
 
 
@@ -68,17 +73,18 @@ def probe_urls(seen: dict) -> list[str]:
     return [u for u in urls if expiry.WORKDAY_URL.match(u)]
 
 
-def _paced(urls: list[str]):
+def _paced(urls: list[str], skip=lambda url: False):
     """The URLs one tenant at a time in turn, so no tenant sees a burst:
     PROBE_GAP seconds pass between the end of one request to a tenant and
-    the start of its next."""
+    the start of its next. A URL `skip` is true for when its turn comes is
+    passed over without waiting."""
     by_host: dict[str, list[str]] = {}
     for url in urls:
         by_host.setdefault(url.split("/")[2], []).append(url)
     next_ok: dict[str, float] = {}
     for n in range(max((len(v) for v in by_host.values()), default=0)):
         for host, host_urls in by_host.items():
-            if n >= len(host_urls):
+            if n >= len(host_urls) or skip(host_urls[n]):
                 continue
             wait = next_ok.get(host, 0) - time.monotonic()
             if wait > 0:
@@ -104,58 +110,73 @@ def unscored(jobs: list[Job], config: dict, seen: dict, screened: dict) -> list[
     drops, except at a target employer. A posting only the title screen
     could rescue is left out too: a description can pass it through the
     keyword filter, and so into scoring, before the screen has judged it."""
-    ids = {(company_key(r.get("company", "")), sid) for r in seen.values()
-           if (sid := source_id(r.get("url", "")))}
     # A posting the owner closed does not absorb a relisting (split_new).
-    groups = {group_key(r.get("company", ""), r.get("title", "")) for r in seen.values()
-              if not r.get("owner_closed")}
+    tracked = [r for r in seen.values() if not r.get("owner_closed")]
+    ids = {(company_key(r.get("company", "")), sid) for r in tracked
+           if (sid := source_id(r.get("url", "")))}
+    groups = {group_key(r.get("company", ""), r.get("title", "")) for r in tracked}
     targets = screen._targets(config)
-    return filters.apply_filters(
+    kept = filters.apply_filters(
         [j for j in jobs
          if j.job_id not in seen
          and (company_key(j.company), source_id(j.url)) not in ids
          and group_key(j.company, j.title) not in groups
          and (j.job_id not in screened or company_key(j.company) in targets)], config)
+    return sorted(kept, key=lambda j: company_key(j.company) not in targets)
 
 
-def _published_descriptions(config: dict) -> dict[str, str]:
-    """{url: description} from the last published cache, so a posting still
-    waiting to be scored is not asked for again. Empty when unreadable."""
+# A salary, not a project budget: "$5-10 million" comes out of extract_pay
+# as "$5-10", which the pay floor would read as an hourly wage.
+_SALARY = re.compile(r"\d{2,3},\d{3}|\d\s?[kK]\b|/\s?h|\bhour", re.I)
+
+
+def salary_range(text: str) -> str:
+    """The posted salary range in a description, or "". A single figure is
+    left to the scorer: it is often just the bottom of a range, and pay
+    stored here keeps the scorer from filling it in."""
+    pay = extract_pay(text)
+    return pay if has_range(pay) and _SALARY.search(pay) else ""
+
+
+def _published_descriptions(config: dict) -> dict[str, tuple[str, str]]:
+    """{url: (description, pay)} from the last published cache, so a posting
+    still waiting to be scored is not asked for again. Empty when
+    unreadable."""
     try:
         resp = requests.get(config["workday_cache_url"], headers=HEADERS, timeout=60)
         resp.raise_for_status()
-        return {j["url"]: j["description"] for j in resp.json()["jobs"] if j.get("description")}
+        return {j["url"]: (j["description"], j.get("pay") or "")
+                for j in resp.json()["jobs"] if j.get("description")}
     except Exception as e:  # noqa: BLE001 - only costs a repeat request
         log.info("last published descriptions not read: %s", e)
         return {}
 
 
-def add_descriptions(jobs: list[Job], known: dict[str, str]) -> None:
-    """Fill in description, pay and work mode in place, from `known` or else
-    from Workday, at most DESCRIPTIONS_PER_RUN requests. A tenant that
-    refuses (429 after the shared retries) is not asked again tonight."""
+def add_descriptions(jobs: list[Job], known: dict[str, tuple[str, str]]) -> None:
+    """Fill in description and pay in place, from `known` or else from
+    Workday, at most DESCRIPTIONS_PER_RUN requests. A tenant that refused
+    (429 after the shared retries) is not asked again tonight, and takes no
+    slot. Work mode is left to the scorer: state.split_new treats one set
+    here as the source's own and would blank it the next day, when the
+    tracked posting comes without its description."""
+    refused = lambda url: url.split("/")[2] in workday._gave_up  # noqa: E731
     by_url = {j.url: j for j in jobs}
-    ask = [u for u in by_url if u not in known and expiry.WORKDAY_URL.match(u)]
-    texts = {u: known[u] for u in by_url if u in known}
-    reused = len(texts)
-    asked = 0
-    for url in _paced(ask[:DESCRIPTIONS_PER_RUN]):
-        if url.split("/")[2] in workday._gave_up:
-            continue
+    found = {u: known[u] for u in by_url if u in known}
+    reused, asked = len(found), 0
+    ask = [u for u in by_url if u not in known and expiry.WORKDAY_URL.match(u) and not refused(u)]
+    for url in _paced(ask, skip=refused):
+        if asked >= DESCRIPTIONS_PER_RUN:
+            break
         asked += 1
         if text := descriptions._workday(url):
-            texts[url] = text[:DESCRIPTION_CHARS]
-    for url, text in texts.items():
+            # Pay first: it often stands at the very end.
+            found[url] = (text[:DESCRIPTION_CHARS], salary_range(text))
+    for url, (text, pay) in found.items():
         job = by_url[url]
-        job.description = text
-        # A range only: pay stored here keeps the scorer from filling it in,
-        # and a single figure is often just the bottom of a range.
-        if not job.pay and has_range(pay := extract_pay(text)):
-            job.pay = pay
-        job.work_mode = job.work_mode or infer_work_mode(job.title, job.location, text)
+        job.description, job.pay = text, job.pay or pay
     log.info("descriptions: %d postings wanted; %d reused, %d of %d requests answered, "
-             "%d left without one", len(by_url), reused, len(texts) - reused, asked,
-             len(by_url) - len(texts))
+             "%d left without one", len(by_url), reused, len(found) - reused, asked,
+             len(by_url) - len(found))
 
 
 def build(repo: str) -> dict:
@@ -179,8 +200,10 @@ def build(repo: str) -> dict:
     try:
         try:
             screened = _raw(repo, "state/screened_out.json")
-        except requests.HTTPError:   # a new board has none yet
-            screened = {}
+        except requests.HTTPError as e:
+            if e.response is None or e.response.status_code != 404:
+                raise
+            screened = {}   # a new board has none yet
         add_descriptions(unscored(jobs, config, seen, screened), _published_descriptions(config))
     except Exception as e:  # noqa: BLE001 - the postings are worth publishing without them
         log.warning("%s: descriptions not fetched: %s", repo, e)

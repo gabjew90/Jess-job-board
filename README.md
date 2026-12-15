@@ -75,8 +75,8 @@ Job-watcher clone, once a day:
     python -m src.workday_cache --repo gabjew90/Job-watcher --repo gabjew90/Jess-job-board --publish
 
 It runs the Workday searches and closure checks for both boards, reads the
-description of each posting not yet scored (up to 150 a night per board),
-and pushes the result to Job-watcher's `workday-cache` branch; each repo's
+description of each new posting whose title passes the keyword filter (up
+to 250 a night per board, target employers first), and pushes the result to Job-watcher's `workday-cache` branch; each repo's
 `workday_cache_url` points at its file there. A cache older than 48 hours
 is ignored: the run then asks Workday directly, and the digest lists
 `workday-cache` as a failed source.

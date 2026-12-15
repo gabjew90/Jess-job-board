@@ -231,11 +231,11 @@ def test_unscored_lists_what_the_daily_run_may_score():
     seen = {tracked.job_id: rec(tracked),
             "other-city": {**rec(twin), "url": "https://indeed.com/viewjob?jk=1"},
             "old-name": {**rec(renamed), "title": "Energy Old Name"},
-            "owner-closed": {**rec(relisted), "url": "", "owner_closed": True}}
+            "owner-closed": {**rec(relisted), "owner_closed": True}}
     screened = {dropped.job_id: "2026-12-01", at_target.job_id: "2026-12-01"}
     got = workday_cache.unscored([rescue, passes, tracked, twin, renamed, dropped, at_target, relisted]
                                  + others, RULES, seen, screened)
-    assert got == [passes, at_target, relisted]   # the rescue candidate waits for the title screen
+    assert got == [at_target, passes, relisted]   # target employers first; the rescue candidate waits for the title screen
 
 
 def test_descriptions_are_reused_capped_and_fill_pay(monkeypatch):
@@ -246,17 +246,43 @@ def test_descriptions_are_reused_capped_and_fill_pay(monkeypatch):
     monkeypatch.setattr(workday_cache.descriptions, "_workday",
                         lambda url: asked.append(url) or "Salary range: $150,000 - $180,000 per year")
     known, a, b, over = (job(t, n=i) for i, t in enumerate(["K", "A", "B", "C"], 1))
-    workday_cache.add_descriptions([known, a, b, over], {known.url: "kept text"})
+    workday_cache.add_descriptions([known, a, b, over], {known.url: ("kept text", "$1")})
     assert asked == [a.url, b.url]
     assert known.description == "kept text" and over.description == ""
-    assert "150,000" in a.pay and "180,000" in a.pay
+    assert "150,000" in a.pay and "180,000" in a.pay and known.pay == "$1"
 
 
-def test_a_single_pay_figure_is_left_to_the_scorer(monkeypatch):
-    monkeypatch.setattr(workday_cache, "extract_pay", lambda text: "$99,900.00")
+@pytest.mark.parametrize("text,pay", [
+    ("The salary is $150,000 - $200,000 a year", "$150,000 - $200,000"),
+    ("Pay: $45 - $60 per hour", "$45 - $60 per hour"),
+    ("Pay: $160K - $190K", "$160K - $190K"),
+    ("Pay starts at $99,900.00", ""),                        # a single figure
+    ("Manages capital projects of $5-10 million", ""),
+    ("A $20 to $40 million budget", ""),
+    ("A $2 to $3 billion portfolio", ""),
+])
+def test_only_a_salary_range_is_stored_as_pay(text, pay):
+    assert workday_cache.salary_range(text).startswith(pay) and bool(workday_cache.salary_range(text)) == bool(pay)
+
+
+def test_pay_at_the_end_of_a_long_description_is_kept_and_work_mode_is_left(monkeypatch):
+    monkeypatch.setattr(workday, "_gave_up", set())
+    monkeypatch.setattr(workday_cache.descriptions, "_workday",
+                        lambda url: "This is a hybrid role. " + "x " * 6000 + "Salary: $140,000 - $160,000")
     j = job("A")
-    workday_cache.add_descriptions([j], {j.url: "text"})
-    assert j.description == "text" and j.pay == ""
+    workday_cache.add_descriptions([j], {})
+    assert len(j.description) == workday_cache.DESCRIPTION_CHARS
+    assert "160,000" in j.pay and j.work_mode == ""
+
+
+def test_a_tenant_refused_earlier_takes_no_slot(monkeypatch):
+    monkeypatch.setattr(workday_cache, "PROBE_GAP", 0)
+    monkeypatch.setattr(workday_cache, "DESCRIPTIONS_PER_RUN", 1)
+    monkeypatch.setattr(workday, "_gave_up", {"acme.wd1.myworkdayjobs.com"})
+    monkeypatch.setattr(workday_cache.descriptions, "_workday", lambda url: "text")
+    a, b = job("A", n=1), job("B", n=2, host="other")
+    workday_cache.add_descriptions([a, b], {})
+    assert (a.description, b.description) == ("", "text")
 
 
 def test_a_tenant_that_refuses_is_not_asked_again(monkeypatch):
