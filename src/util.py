@@ -141,6 +141,12 @@ def extract_pay(text: str) -> str:
         lo, hi = (re.sub(r"\.00$", "", g) for g in m.groups())
         hourly = re.match(r"\s*(?:per hour|/\s?h(?:ou)?r|hourly)", text[m.end():m.end() + 20], re.I)
         return f"${lo}–${hi}" + ("/hr" if hourly else "")
+    # "$99,900.00 USD - $137,400.00 USD" (Flex) and "between $98,400.00 and
+    # $164,000.00" (GE Vernova), salary-sized figures only.
+    m = (re.search(r"\$\s?(\d{2,3},\d{3})(?:\.\d+)?\s?USD\s?(?:[-–—]|to)\s?\$\s?(\d{2,3},\d{3})", text)
+         or re.search(r"\bbetween\s+\$\s?(\d{2,3},\d{3})(?:\.\d+)?\s+and\s+\$\s?(\d{2,3},\d{3})", text, re.I))
+    if m and not re.match(r",\d|\.?\d*\s?(?:million|billion)", text[m.end():], re.I):
+        return f"${m.group(1)}–${m.group(2)}"
     m = re.search(
         r"(?:USD\s?)?\$\s?\d[\d,.]*\s?[kK]?\s?(?:[-–—]|to)\s?"
         r"(?:USD\s?)?\$?\s?\d[\d,.]*\s?[kK]?(?:\s?(?:per|/)\s?\w+)?",

@@ -256,6 +256,9 @@ def test_descriptions_are_reused_capped_and_fill_pay(monkeypatch):
     ("The salary is $150,000 - $200,000 a year", "$150,000 - $200,000"),
     ("Pay: $45 - $60 per hour", "$45 - $60 per hour"),
     ("Pay: $160K - $190K", "$160K - $190K"),
+    ("internal equity. $99,900.00 USD - $137,400.00 USD Annual", "$99,900–$137,400"),
+    ("the pay range is between $98,400.00 and $164,000.00. The", "$98,400–$164,000"),
+    ("contracts between $50,000 and $100,000,000 in value", ""),
     ("Pay starts at $99,900.00", ""),                        # a single figure
     ("Manages capital projects of $5-10 million", ""),
     ("A $20 to $40 million budget", ""),
