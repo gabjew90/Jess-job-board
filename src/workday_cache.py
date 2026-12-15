@@ -3,8 +3,9 @@
 Workday answers cloud networks, GitHub's runners included, with a bot
 challenge, so the daily run cannot ask it directly (see
 sources/workday.py). This runs on the owner's own computer, once a day,
-for each repo named: the board searches from that repo's config, and a
-liveness verdict for every Workday posting its state still lists as open.
+for each repo named: the board searches from that repo's config, a
+liveness verdict for every Workday posting its state still lists as open,
+and the description of each posting the daily run may score as new.
 Each repo's result is <repo name>.json, which that repo's config
 "workday_cache_url" points at once it is published.
 
@@ -29,14 +30,20 @@ from pathlib import Path
 
 import requests
 
-from . import expiry, health
+from . import descriptions, expiry, filters, health, screen
+from .models import Job
 from .sources import workday
-from .util import HEADERS
+from .state import has_range
+from .util import HEADERS, company_key, extract_pay, group_key, infer_work_mode, source_id
 
 log = logging.getLogger(__name__)
 
 RAW = "https://raw.githubusercontent.com/{repo}/main/{path}"
-PROBE_GAP = 4   # seconds between two liveness probes of one tenant
+PROBE_GAP = 4   # seconds between two single-posting requests to one tenant
+# Descriptions asked for per repo and night. A usual day adds 10 to 30 new
+# Workday postings; a new board's backlog is worked off over a few nights.
+DESCRIPTIONS_PER_RUN = 150
+DESCRIPTION_CHARS = 10000   # kept per posting; the scorer reads an excerpt
 
 
 def _raw(repo: str, path: str):
@@ -61,13 +68,13 @@ def probe_urls(seen: dict) -> list[str]:
     return [u for u in urls if expiry.WORKDAY_URL.match(u)]
 
 
-def probe(urls: list[str]) -> dict[str, bool]:
-    """{url: alive} for the URLs that got a definite answer, asked one
-    tenant at a time in turn so no tenant sees a burst."""
+def _paced(urls: list[str]):
+    """The URLs one tenant at a time in turn, so no tenant sees a burst:
+    PROBE_GAP seconds pass between the end of one request to a tenant and
+    the start of its next."""
     by_host: dict[str, list[str]] = {}
     for url in urls:
         by_host.setdefault(url.split("/")[2], []).append(url)
-    out: dict[str, bool] = {}
     next_ok: dict[str, float] = {}
     for n in range(max((len(v) for v in by_host.values()), default=0)):
         for host, host_urls in by_host.items():
@@ -76,11 +83,79 @@ def probe(urls: list[str]) -> dict[str, bool]:
             wait = next_ok.get(host, 0) - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
-            verdict = expiry._workday_alive(host_urls[n])
+            yield host_urls[n]
             next_ok[host] = time.monotonic() + PROBE_GAP
-            if verdict is not None:
-                out[host_urls[n]] = verdict
+
+
+def probe(urls: list[str]) -> dict[str, bool]:
+    """{url: alive} for the URLs that got a definite answer."""
+    out: dict[str, bool] = {}
+    for url in _paced(urls):
+        verdict = expiry._workday_alive(url)
+        if verdict is not None:
+            out[url] = verdict
     return out
+
+
+def unscored(jobs: list[Job], config: dict, seen: dict, screened: dict) -> list[Job]:
+    """The postings the daily run may score as new: those the keyword
+    filter passes on title. Left out: postings already tracked under any of
+    the identities state.split_new matches on, and remembered title-screen
+    drops, except at a target employer. A posting only the title screen
+    could rescue is left out too: a description can pass it through the
+    keyword filter, and so into scoring, before the screen has judged it."""
+    ids = {(company_key(r.get("company", "")), sid) for r in seen.values()
+           if (sid := source_id(r.get("url", "")))}
+    # A posting the owner closed does not absorb a relisting (split_new).
+    groups = {group_key(r.get("company", ""), r.get("title", "")) for r in seen.values()
+              if not r.get("owner_closed")}
+    targets = screen._targets(config)
+    return filters.apply_filters(
+        [j for j in jobs
+         if j.job_id not in seen
+         and (company_key(j.company), source_id(j.url)) not in ids
+         and group_key(j.company, j.title) not in groups
+         and (j.job_id not in screened or company_key(j.company) in targets)], config)
+
+
+def _published_descriptions(config: dict) -> dict[str, str]:
+    """{url: description} from the last published cache, so a posting still
+    waiting to be scored is not asked for again. Empty when unreadable."""
+    try:
+        resp = requests.get(config["workday_cache_url"], headers=HEADERS, timeout=60)
+        resp.raise_for_status()
+        return {j["url"]: j["description"] for j in resp.json()["jobs"] if j.get("description")}
+    except Exception as e:  # noqa: BLE001 - only costs a repeat request
+        log.info("last published descriptions not read: %s", e)
+        return {}
+
+
+def add_descriptions(jobs: list[Job], known: dict[str, str]) -> None:
+    """Fill in description, pay and work mode in place, from `known` or else
+    from Workday, at most DESCRIPTIONS_PER_RUN requests. A tenant that
+    refuses (429 after the shared retries) is not asked again tonight."""
+    by_url = {j.url: j for j in jobs}
+    ask = [u for u in by_url if u not in known and expiry.WORKDAY_URL.match(u)]
+    texts = {u: known[u] for u in by_url if u in known}
+    reused = len(texts)
+    asked = 0
+    for url in _paced(ask[:DESCRIPTIONS_PER_RUN]):
+        if url.split("/")[2] in workday._gave_up:
+            continue
+        asked += 1
+        if text := descriptions._workday(url):
+            texts[url] = text[:DESCRIPTION_CHARS]
+    for url, text in texts.items():
+        job = by_url[url]
+        job.description = text
+        # A range only: pay stored here keeps the scorer from filling it in,
+        # and a single figure is often just the bottom of a range.
+        if not job.pay and has_range(pay := extract_pay(text)):
+            job.pay = pay
+        job.work_mode = job.work_mode or infer_work_mode(job.title, job.location, text)
+    log.info("descriptions: %d postings wanted; %d reused, %d of %d requests answered, "
+             "%d left without one", len(by_url), reused, len(texts) - reused, asked,
+             len(by_url) - len(texts))
 
 
 def build(repo: str) -> dict:
@@ -101,6 +176,14 @@ def build(repo: str) -> dict:
     log.info("%s: %d postings from %d of %d boards; %d of %d liveness answers (%d gone)",
              repo, len(jobs), answered, len(boards),
              len(alive), len(urls), sum(1 for v in alive.values() if not v))
+    try:
+        try:
+            screened = _raw(repo, "state/screened_out.json")
+        except requests.HTTPError:   # a new board has none yet
+            screened = {}
+        add_descriptions(unscored(jobs, config, seen, screened), _published_descriptions(config))
+    except Exception as e:  # noqa: BLE001 - the postings are worth publishing without them
+        log.warning("%s: descriptions not fetched: %s", repo, e)
     return {"fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "boards": boards, "jobs": [j.to_dict() for j in jobs], "alive": alive}
 

@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from src import expiry, health, workday_cache
+from src.models import Job
 from src.sources import workday
 
 URL = "https://acme.wd1.myworkdayjobs.com/en-US/Careers/job/US-Remote/PM_R1"
@@ -209,3 +210,74 @@ def test_two_sites_of_one_tenant_keep_their_own_cache_health(monkeypatch):
     monkeypatch.setattr(health, "_current", {})
     workday.fetch({**CONFIG, "workday_boards": boards})
     assert health._current["workday:acme-second"]["error"] == "not in the Workday cache"
+
+
+RULES = {"title_keywords": ["energy"], "description_keywords": [], "title_exclusions": ["intern"],
+         "priority_topics": [], "rescue_title_keywords": ["director"], "target_employers": ["Target"]}
+
+
+def job(title, company="Acme", n=1, host="acme"):
+    return Job(title=title, company=company, location="Remote", source="workday",
+               url=f"https://{host}.wd1.myworkdayjobs.com/en-US/Careers/job/US/X_R{n}000")
+
+
+def test_unscored_lists_what_the_daily_run_may_score():
+    rescue, passes = job("Director, Platforms", n=1), job("Energy Manager", n=2)
+    tracked, twin, renamed = job("Energy Lead", n=3), job("Energy Buyer", n=4), job("Energy New Name", n=5)
+    dropped, at_target = job("Energy Clerk", n=6), job("Energy Clerk", "Target", n=7, host="target")
+    relisted = job("Energy Closed", n=8)
+    others = [job("Welder", n=9), job("Energy Intern", n=10)]
+    rec = lambda j, **kw: {"title": j.title, "company": j.company, "url": j.url, **kw}  # noqa: E731
+    seen = {tracked.job_id: rec(tracked),
+            "other-city": {**rec(twin), "url": "https://indeed.com/viewjob?jk=1"},
+            "old-name": {**rec(renamed), "title": "Energy Old Name"},
+            "owner-closed": {**rec(relisted), "url": "", "owner_closed": True}}
+    screened = {dropped.job_id: "2026-12-01", at_target.job_id: "2026-12-01"}
+    got = workday_cache.unscored([rescue, passes, tracked, twin, renamed, dropped, at_target, relisted]
+                                 + others, RULES, seen, screened)
+    assert got == [passes, at_target, relisted]   # the rescue candidate waits for the title screen
+
+
+def test_descriptions_are_reused_capped_and_fill_pay(monkeypatch):
+    monkeypatch.setattr(workday_cache, "PROBE_GAP", 0)
+    monkeypatch.setattr(workday_cache, "DESCRIPTIONS_PER_RUN", 2)
+    monkeypatch.setattr(workday, "_gave_up", set())
+    asked = []
+    monkeypatch.setattr(workday_cache.descriptions, "_workday",
+                        lambda url: asked.append(url) or "Salary range: $150,000 - $180,000 per year")
+    known, a, b, over = (job(t, n=i) for i, t in enumerate(["K", "A", "B", "C"], 1))
+    workday_cache.add_descriptions([known, a, b, over], {known.url: "kept text"})
+    assert asked == [a.url, b.url]
+    assert known.description == "kept text" and over.description == ""
+    assert "150,000" in a.pay and "180,000" in a.pay
+
+
+def test_a_single_pay_figure_is_left_to_the_scorer(monkeypatch):
+    monkeypatch.setattr(workday_cache, "extract_pay", lambda text: "$99,900.00")
+    j = job("A")
+    workday_cache.add_descriptions([j], {j.url: "text"})
+    assert j.description == "text" and j.pay == ""
+
+
+def test_a_tenant_that_refuses_is_not_asked_again(monkeypatch):
+    monkeypatch.setattr(workday_cache, "PROBE_GAP", 0)
+    gave_up = set()
+    monkeypatch.setattr(workday, "_gave_up", gave_up)
+    asked = []
+
+    def refuse(url):
+        asked.append(url)
+        if "acme" in url:
+            gave_up.add("acme.wd1.myworkdayjobs.com")
+            return ""
+        return "text"
+    monkeypatch.setattr(workday_cache.descriptions, "_workday", refuse)
+    a1, a2, b = job("A", n=1), job("B", n=2), job("C", n=3, host="other")
+    workday_cache.add_descriptions([a1, a2, b], {})
+    assert asked == [a1.url, b.url] and b.description == "text"
+
+
+def test_a_description_failure_still_publishes_the_postings(monkeypatch):
+    monkeypatch.setattr(workday_cache, "_raw", lambda repo, path: {})   # no filter rules: raises
+    monkeypatch.setattr(workday, "fetch_direct", lambda config: [job("Energy Manager")])
+    assert [j["title"] for j in workday_cache.build("owner/repo")["jobs"]] == ["Energy Manager"]
