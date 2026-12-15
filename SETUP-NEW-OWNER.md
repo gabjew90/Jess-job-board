@@ -150,6 +150,9 @@ Keep the file's structure; replace the targeting. With the owner:
 
 - `search_terms` — 5 to 8 phrases they'd type into a job site. These
   drive the Indeed search and are the main source on day one.
+- `indeed_search_terms` — optional extra phrases for the Indeed search
+  only (not sent to employer boards). Replace or delete the previous
+  owner's.
 - `title_keywords`, `description_keywords` — domain words that mark a
   posting as relevant.
 - `rescue_title_keywords` — seniority and function words ("director",

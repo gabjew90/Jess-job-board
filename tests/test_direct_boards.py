@@ -377,10 +377,23 @@ def test_workday_public_url_moves_aliased_site_only():
             == "https://Flextronics.wd1.myworkdayjobs.com/en-us/Careers" + tail)
 
 
-def test_indeed_fetch_moves_aliased_workday_apply_links(monkeypatch):
+def _jobspy_source(monkeypatch, scrape_jobs):
+    """The Indeed source with its search call replaced. The CI test job
+    installs no jobspy, so a stand-in package lets the module import; the
+    search function is then patched on the module itself, which monkeypatch
+    restores, so the tests pass in any order."""
+    import importlib
     import sys
     import types
+    if "src.sources.jobspy_source" not in sys.modules:
+        monkeypatch.setitem(sys.modules, "jobspy", types.SimpleNamespace(scrape_jobs=None))
+    module = importlib.import_module("src.sources.jobspy_source")
+    monkeypatch.setattr(module, "scrape_jobs", scrape_jobs)
+    monkeypatch.setattr(module.time, "sleep", lambda s: None)
+    return module
 
+
+def test_indeed_fetch_moves_aliased_workday_apply_links(monkeypatch):
     import pytest
     # The CI test job installs no pandas or jobspy; the daily run does.
     pd = pytest.importorskip("pandas")
@@ -391,10 +404,7 @@ def test_indeed_fetch_moves_aliased_workday_apply_links(monkeypatch):
                            "job_url": "https://www.indeed.com/viewjob?jk=6721a9b030c7a8d4",
                            "job_url_direct": "https://flextronics.wd1.myworkdayjobs.com/en-US/flextronics" + tail,
                            "description": "", "date_posted": "2026-12-14"}])
-    monkeypatch.setitem(sys.modules, "jobspy", types.SimpleNamespace(scrape_jobs=lambda **kw: frame))
-    monkeypatch.delitem(sys.modules, "src.sources.jobspy_source", raising=False)
-    from src.sources import jobspy_source
-    monkeypatch.setattr(jobspy_source.time, "sleep", lambda s: None)
+    jobspy_source = _jobspy_source(monkeypatch, lambda **kw: frame)
     config = {"indeed_company_watch": ["Axiom Solutions International"],
               "search_terms": ["data center power"], "sites": ["indeed"],
               "workday_boards": [{"host": "flextronics.wd1.myworkdayjobs.com", "tenant": "flextronics",
@@ -402,3 +412,34 @@ def test_indeed_fetch_moves_aliased_workday_apply_links(monkeypatch):
     jobs = jobspy_source.fetch(config)
     assert len(jobs) == 2   # one from the company watch, one from the term search
     assert {j.apply_url for j in jobs} == {"https://flextronics.wd1.myworkdayjobs.com/en-US/Careers" + tail}
+
+
+def test_indeed_search_terms_add_job_board_searches_only(monkeypatch):
+    import pytest
+    pd = pytest.importorskip("pandas")
+    asked = []
+
+    def scrape_jobs(**kw):
+        asked.append((kw["site_name"][0], kw["search_term"]))
+        return pd.DataFrame([])
+
+    jobspy_source = _jobspy_source(monkeypatch, scrape_jobs)
+    from src import health
+    monkeypatch.setattr(health, "_current", {})
+    config = {"search_terms": ["data center power", "data center energy"],
+              "sites": ["indeed", "google"],
+              "indeed_search_terms": ["modular data center", " Data Center Power "]}
+    jobspy_source.fetch(config)
+    # Shared phrases go to every site; an extra phrase goes to Indeed once,
+    # and a phrase already in the shared list is not searched again.
+    assert asked == [("indeed", "data center power"), ("google", "data center power"),
+                     ("indeed", "data center energy"), ("google", "data center energy"),
+                     ("indeed", "modular data center")]
+    assert config["search_terms"] == ["data center power", "data center energy"]
+    # The extra phrase reports its own health; the shared ones share a key.
+    assert set(health._current) == {"jobspy:indeed", "jobspy:google", "jobspy:indeed:modular data center"}
+    asked.clear()
+    for bad in (None, "modular data center"):
+        jobspy_source.fetch({**config, "sites": ["indeed"], "indeed_search_terms": bad})
+    assert [t for _, t in asked] == ["data center power", "data center energy",
+                                     "data center power", "data center energy", "modular data center"]

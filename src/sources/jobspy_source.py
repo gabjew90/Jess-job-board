@@ -80,8 +80,28 @@ def fetch(config: dict) -> list[Job]:
             health.record(label, ok=False, error=e)
         time.sleep(1)
 
-    for term in config["search_terms"]:
+    # "indeed_search_terms" are extra phrases for the Indeed search only.
+    # "search_terms" is also sent to every Workday, SuccessFactors,
+    # career-site and hyperscaler board, so a phrase added there costs one
+    # request per board per run.
+    extra = config.get("indeed_search_terms") or []
+    if isinstance(extra, str):
+        extra = [extra]
+    shared = {t.strip().casefold() for t in config["search_terms"]}
+    by_key: dict[str, str] = {}
+    for t in [*config["search_terms"], *extra]:
+        if t and t.strip():
+            by_key.setdefault(t.strip().casefold(), t.strip())  # first spelling wins
+    terms = list(by_key.values())
+    for term in terms:
+        indeed_only = term.casefold() not in shared
         for site in config["sites"]:
+            if indeed_only and site != "indeed":
+                continue
+            # An extra phrase reports under its own key: jobspy returns an
+            # empty frame when Indeed blocks a request, and the shared key
+            # would hide a phrase that never returns anything.
+            label = f"jobspy:{site}:{term}" if indeed_only else f"jobspy:{site}"
             try:
                 df = scrape_jobs(
                     site_name=[site],
@@ -109,9 +129,9 @@ def fetch(config: dict) -> list[Job]:
                         apply_url=workday_public_url(_s(row.get("job_url_direct")), boards),
                     ))
                 log.info("jobspy %s / %r: %d results", site, term, len(df))
-                health.record(f"jobspy:{site}", ok=True, count=len(df))
+                health.record(label, ok=True, count=len(df))
             except Exception as e:  # noqa: BLE001 - per-source isolation by design
                 log.warning("SOURCE FAILURE jobspy %s / %r: %s", site, term, e)
-                health.record(f"jobspy:{site}", ok=False, error=e)
+                health.record(label, ok=False, error=e)
             time.sleep(1)
     return jobs
