@@ -214,7 +214,8 @@ def _load_cache(config: dict) -> tuple[dict, list[Job]] | None:
         for label, e in data["boards"].items():
             if label in labels:
                 boards[label] = {"ok": bool(e.get("ok")), "count": int(e.get("count") or 0),
-                                 "error": e.get("error")}
+                                 "error": e.get("error"), "tried": int(e.get("tried") or 1),
+                                 "failed": int(e["failed"]) if "failed" in e else None}
         if not all(isinstance(v, bool) for v in data["alive"].values()):
             raise ValueError("malformed liveness verdicts")
         data["boards"] = boards
@@ -331,7 +332,9 @@ def fetch_direct(config: dict) -> list[Job]:
                                 len(terms_of[i]), errors.get(i))
             out.extend(got)
             log.info("%s: %d postings", label, len(got))
-            health.record(label, ok=True, count=len(got))
+            missed = 0 if board.get("facet_sets") else len(terms_of[i]) - done[i]
+            health.record(label, ok=True, count=len(got), error=errors.get(i) if missed else None,
+                          tried=1 if board.get("facet_sets") else len(terms_of[i]), failed=missed)
         except Exception as e:  # noqa: BLE001 - per-source isolation by design
             log.warning("SOURCE FAILURE %s: %s", label, e)
             health.record(label, ok=False, error=e)

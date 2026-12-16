@@ -16,10 +16,18 @@ MAX_RUNS = 120  # ~4 months of daily history
 _current: dict[str, dict] = {}
 
 
-def record(source: str, ok: bool, count: int = 0, error: str | None = None) -> None:
-    entry = _current.setdefault(source, {"ok": False, "count": 0, "error": None})
-    entry["ok"] = entry["ok"] or ok  # healthy if any attempt for it succeeded
+def record(source: str, ok: bool, count: int = 0, error: str | None = None,
+           tried: int = 1, failed: int | None = None) -> None:
+    """One attempt, or `tried` of them at once, `failed` of which failed.
+    "ok" means some attempt worked; summary() calls a source that also had
+    failures "partial" (Microsoft refused some searches in 21 of 30 runs to
+    2026-12-15 and showed as healthy every time)."""
+    entry = _current.setdefault(source, {"ok": False, "count": 0, "error": None,
+                                         "tried": 0, "failed": 0})
+    entry["ok"] = entry["ok"] or ok
     entry["count"] += count
+    entry["tried"] += tried
+    entry["failed"] += (0 if ok else tried) if failed is None else failed
     if error and entry["error"] is None:
         entry["error"] = str(error)[:200]
 
@@ -34,7 +42,11 @@ def save_run() -> None:
     runs = _load_runs()
     runs.append({
         "date": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
-        "sources": _current,
+        # The attempt counts only where something failed: the file is
+        # committed every run and most entries would say "1 of 1".
+        "sources": {k: e if e.get("failed") else
+                    {x: v for x, v in e.items() if x not in ("tried", "failed")}
+                    for k, e in _current.items()},
     })
     FILE.parent.mkdir(parents=True, exist_ok=True)
     FILE.write_text(json.dumps({"runs": runs[-MAX_RUNS:]}, indent=1) + "\n")
@@ -48,9 +60,13 @@ def summary() -> list[dict]:
 
     Company-watch entries are rolled up: most watched employers legitimately
     have no matching openings on a given day, so per-company "empty" would
-    drown the digest. The roster reports unhealthy only when EVERY watched
-    company came back empty or failed — the signature of a block, not of a
-    quiet hiring week. Per-company detail stays in the raw history file.
+    drown the digest. The roster reports failed or empty only when EVERY
+    watched company did — the signature of a block, not of a quiet hiring
+    week — and partial when some errored. Per-company detail stays in the
+    raw history file.
+
+    Statuses: ok, empty (answered, no results), partial (some attempts
+    failed), failed (all did).
     """
     runs = _load_runs()
     if not runs:
@@ -72,7 +88,8 @@ def summary() -> list[dict]:
             "source": f"indeed-watch ({producing}/{len(watch)} producing)",
             # An exception is never routine — surface it even when other
             # companies produced. Emptiness is only alarming roster-wide.
-            "status": "failed" if failed else ("ok" if total > 0 else "empty"),
+            "status": ("failed" if len(failed) == len(watch) else "partial" if failed
+                       else "ok" if total > 0 else "empty"),
             "count": total,
             "error": (f"{len(failed)} companies errored: "
                       f"{', '.join(k.split(':', 1)[1] for k in failed[:5])}"
@@ -87,13 +104,15 @@ def summary() -> list[dict]:
              if r["sources"].get(source, {}).get("count", 0) > 0),
             None,
         )
-        status = "ok" if entry["ok"] and entry["count"] > 0 else (
-            "empty" if entry["ok"] else "failed")
+        part = entry["ok"] and entry.get("failed", 0)
+        status = ("failed" if not entry["ok"] else "partial" if part
+                  else "ok" if entry["count"] > 0 else "empty")
         out.append({
             "source": source,
             "status": status,
             "count": entry["count"],
-            "error": entry.get("error"),
+            "error": (f"{part} of {entry['tried']} searches failed: {entry.get('error')}"
+                      if part else entry.get("error")),
             "last_results": last_results,
         })
     return out

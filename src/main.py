@@ -284,7 +284,9 @@ def main() -> None:
     if last and hours < DIGEST_GAP_HOURS:
         log.info("Last digest %dh ago (%s); %d postings and %d closures wait "
                  "for the next one", hours, last, len(window), len(closed_list))
-    elif window or closed_list:
+    # On a day with nothing new, only a main feed being down is worth a
+    # mail: silence would look the same as a quiet market.
+    elif window or closed_list or notify.outages(health.summary()):
         # Digest floor never sits below the archive floor.
         digest_floor = max(config.get("digest_min_score", 40), archive_floor)
         # Weekly (Mondays): sample archived records for hand-grading — the
