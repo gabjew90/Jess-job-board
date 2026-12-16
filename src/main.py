@@ -266,7 +266,7 @@ def main() -> None:
                    or (r.get("digest_unrated") and r.get("band"))
                    # A good fit that reopened: an earlier digest may have
                    # called it closed.
-                   or (r.get("reopened_at", "") > since and r.get("band") in ("top", "strong")))]
+                   or (r.get("reopened_at") and r.get("band") in ("top", "strong")))]
     closed_since = (since[:10] if last else today)
     # Reported per closure date, so a posting that reopens and closes again
     # is reported again.
@@ -310,6 +310,7 @@ def main() -> None:
             for r in closed_list:
                 r["closed_notified"] = str(r.get("closed", ""))[:10]
             for r in window:
+                r.pop("reopened_at", None)   # announced
                 if r.get("band"):
                     r.pop("digest_unrated", None)
                 else:

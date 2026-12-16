@@ -88,8 +88,8 @@ def _quiet_board(s: dict) -> bool:
 
 
 def _reopened(r: dict) -> bool:
-    """In this digest because it reopened, not because it is new."""
-    return bool(r.get("reopened_at")) and r["reopened_at"] > r.get("first_seen_at", "")
+    """Reopened since the last digest it was in (main clears the mark)."""
+    return bool(r.get("reopened_at"))
 
 
 def _closed_worth(r: dict) -> bool:
@@ -233,7 +233,7 @@ def build_digest(records: list[dict],
         lines.append("\n## 🔗 New careers pages tracked\n")
         lines.append("These companies kept showing up through job sites, so the "
                      "watcher now reads their own careers pages: direct links, "
-                     "full descriptions, and closures spotted the same day.")
+                     "full descriptions, and closures spotted within a day or two.")
         lines += [f"- **{d['company']}** ({str(d['provider']).title()})"
                   for d in discovered]
     # Each company is probed once per 30 days, so this is its only mention.
@@ -289,7 +289,7 @@ def digest_title(records: list[dict], closed_recs: list[dict] | None = None,
     """The issue title, which is also the notification email's subject, so
     it leads with the best role (owner, 2026-10-02): "⚡ Top fit: Senior
     Product Manager at Google (+2 top, 5 strong)". The role named is the
-    first row of the digest's best section. The tally comes last: a phone
+    first row of the digest's best section, new roles before reopened ones. The tally comes last: a phone
     inbox may cut it, and the role matters more. GitHub adds the repo name
     and issue number around the title."""
     th = themes.get(theme)
@@ -302,11 +302,14 @@ def digest_title(records: list[dict], closed_recs: list[dict] | None = None,
     band = next((b for b in ("top", "strong", "possible")
                  if any((r.get("title") or "").strip() for r in groups.get(b, []))), None)
     if band:
-        best = next(r for r in sorted(groups[band], key=_spot_first)
+        # A new role before one that only reopened.
+        best = next(r for r in sorted(groups[band], key=lambda r: (_reopened(r), _spot_first(r)))
                     if (r.get("title") or "").strip())
         role = _short(best["title"], 45)
         if (best.get("company") or "").strip():
             role += f" at {_short(best['company'], 25)}"
+        if _reopened(best):
+            role += " (open again)"
         label = {"top": "Top fit", "strong": "Strong fit"}.get(band, "Possible fit")
         others = [f"{len(groups.get(b, [])) - (b == band)} {b}" for b in ("top", "strong")
                   if len(groups.get(b, [])) - (b == band) > 0]

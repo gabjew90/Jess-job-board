@@ -451,3 +451,5 @@ def test_a_reopened_good_fit_is_marked_in_the_digest():
          "location": "Denver, CO", "first_seen_at": "2026-11-01T00:00:00Z", "reopened_at": "2026-12-06T01:00:00Z"}
     assert "open again" in notify.build_digest([r], health_summary=[])
     assert "open again" not in notify.build_digest([{**r, "reopened_at": ""}], health_summary=[])
+    new = {**r, "title": "New Role", "reopened_at": "", "date_posted": "2026-01-01"}
+    assert "New Role" in notify.digest_title([r, new]) and "open again" in notify.digest_title([r])

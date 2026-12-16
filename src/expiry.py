@@ -46,6 +46,7 @@ Closed records stay in state for dedupe; they never re-alert.
 import logging
 import re
 import time
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
@@ -101,16 +102,34 @@ def _today() -> str:
 def _close(rec: dict) -> None:
     rec["active"] = False
     rec["closed"] = _today()
-    rec.pop("missing_since", None)
+    _seen_again(rec)
+    rec.pop("reopened_at", None)
 
 
 def _confirmed(rec: dict, observed: datetime, hours: int) -> bool:
-    """Record that a posting was found gone at `observed`; True once it was
-    also found gone at least `hours` earlier, with nothing seen of it in
-    between. One bad answer must not close a live role."""
+    """Record that a posting was found gone at `observed`; True once its
+    source also said so at least `hours` earlier, with nothing seen of it in
+    between. One bad answer must not close a live role. A record that moved
+    to another source since starts over, and a longer wait once set stays."""
+    if rec.get("missing_source") != rec.get("source"):
+        _seen_again(rec)
     since = rec.setdefault("missing_since", observed.strftime(STAMP))
+    rec["missing_source"] = rec.get("source")
+    rec["missing_hours"] = max(hours, rec.get("missing_hours", 0))
     first = datetime.strptime(since, STAMP).replace(tzinfo=timezone.utc)
-    return observed - first >= timedelta(hours=hours)
+    return observed - first >= timedelta(hours=rec["missing_hours"])
+
+
+def _seen_again(rec: dict) -> None:
+    for k in ("missing_since", "missing_source", "missing_hours"):
+        rec.pop(k, None)
+
+
+def _mostly_gone(newly: int, pending: int, total: int, floor: int) -> bool:
+    """Whether a source lost too many postings at once to be believed. Those
+    already waiting for a second look count neither way: a few ordinary
+    closures a day must not add up to an alarm."""
+    return newly >= floor and newly / max(1, total - pending) > SUSPECT_DEAD_SHARE
 
 
 def _ats_boards(config: dict) -> dict[tuple[str, str], list[str]]:
@@ -457,14 +476,16 @@ PROBES = {
 }
 
 
-def probe_dead(records: dict[str, dict]) -> dict[str, set[str]]:
+def probe_dead(records: dict[str, dict], alive: set[str] | None = None) -> dict[str, set[str]]:
     """{source: job_ids found dead} for the given active records, using the
-    Indeed batch API and the per-posting probes. Records from sources with
+    Indeed batch API and the per-posting probes. Those found alive are added
+    to `alive`; the rest got no clear answer. Records from sources with
     no probe are left alone and named in the log."""
     by_source: dict[str, dict[str, dict]] = {}
     for job_id, rec in records.items():
         by_source.setdefault(rec.get("source", ""), {})[job_id] = rec
 
+    alive = set() if alive is None else alive
     dead: dict[str, set[str]] = {}
     if "indeed" in by_source:
         keyed = {jid: INDEED_KEY.search(rec.get("url", "")) for jid, rec in by_source["indeed"].items()}
@@ -473,6 +494,7 @@ def probe_dead(records: dict[str, dict]) -> dict[str, set[str]]:
         if verdict is not None:
             dead["indeed"] = {jid for jid, key in keyed.items()
                               if key not in verdict or verdict[key]}
+            alive |= keyed.keys() - dead["indeed"]
     for source, recs in by_source.items():
         probe = PROBES.get(source)
         if source == "indeed" or source in ATS_PROVIDERS:
@@ -484,8 +506,11 @@ def probe_dead(records: dict[str, dict]) -> dict[str, set[str]]:
         found = set()
         for jid, rec in recs.items():
             time.sleep(0.3)
-            if probe(rec) is False:
+            verdict = probe(rec)
+            if verdict is False:
                 found.add(jid)
+            elif verdict:
+                alive.add(jid)
         dead[source] = found
 
     # Indeed copies whose employer page is gone (see APPLY_LINKS), grouped
@@ -504,11 +529,13 @@ def probe_dead(records: dict[str, dict]) -> dict[str, set[str]]:
             verdicts[url] = PROBES[source]({"url": url})
         key = f"indeed via {source}"
         dead[key] = {jid for jid, url in links.items() if verdicts[url] is False}
+        alive -= {jid for jid, url in links.items() if not verdicts[url]}
         totals[key] = (len(links), APPLY_SUSPECT_MIN)
 
     for source, found in list(dead.items()):
         total, floor = totals[source]
-        if len(found) >= floor and len(found) / total > SUSPECT_DEAD_SHARE:
+        pending = sum(1 for jid in found if records[jid].get("missing_since"))
+        if _mostly_gone(len(found) - pending, pending, total, floor):
             log.warning("PROBE SUSPECT %s: %d of %d reported dead; closing none this run",
                         source, len(found), total)
             dead[source] = set()
@@ -518,13 +545,16 @@ def probe_dead(records: dict[str, dict]) -> dict[str, set[str]]:
 def _missing_from_boards(seen: dict, raw_jobs: list[Job], config: dict) -> dict[str, int]:
     """{job_id: hours the absence must last} for the open full-list records
     their board no longer lists. Records it lists again are cleared."""
-    present = {j.job_id for j in raw_jobs}
-    present_groups = {group_key(j.company, j.title) for j in raw_jobs}
+    # Only the record's own kind of board counts: Indeed keeps listing
+    # postings the employer removed.
+    present = {(j.source, j.job_id) for j in raw_jobs}
+    present_groups = {(j.source, group_key(j.company, j.title)) for j in raw_jobs}
     # By the board's own posting id too: an employer renames a role ("Head
     # of PMO" became "VP of Programs") and state.split_new records the new
     # title only after this sweep. 25 of 36 roles that closed and came back
     # in the first half of 2026-12 were renamed.
-    present_ids = {(company_key(j.company), sid) for j in raw_jobs if (sid := source_id(j.url))}
+    present_ids = {(j.source, company_key(j.company), sid) for j in raw_jobs
+                   if (sid := source_id(j.url))}
     boards = _ats_boards(config)
     tracked: dict[tuple[str, str], int] = {}
     missing: dict[tuple[str, str], list[str]] = {}
@@ -540,17 +570,19 @@ def _missing_from_boards(seen: dict, raw_jobs: list[Job], config: dict) -> dict[
         counts[board] = count
         tracked[board] = tracked.get(board, 0) + 1
         sid = source_id(rec.get("url", ""))
-        if (job_id in present or (sid and (ck, sid) in present_ids)
-                or group_key(rec.get("company", ""), rec.get("title", "")) in present_groups):
-            rec.pop("missing_since", None)
+        if ((rec["source"], job_id) in present or (sid and (*board, sid) in present_ids)
+                or (rec["source"], group_key(rec.get("company", ""), rec.get("title", "")))
+                in present_groups):
+            _seen_again(rec)
         else:
             missing.setdefault(board, []).append(job_id)
     out: dict[str, int] = {}
     for board, ids in missing.items():
         # An empty board, or one that lost most of what it listed, may be a
         # fault on the employer's side that still answers 200.
-        doubtful = counts[board] == 0 or (
-            len(ids) >= BOARD_SUSPECT_MIN and len(ids) / tracked[board] > SUSPECT_DEAD_SHARE)
+        pending = sum(1 for i in ids if seen[i].get("missing_since"))
+        doubtful = counts[board] == 0 or _mostly_gone(
+            len(ids) - pending, pending, tracked[board], BOARD_SUSPECT_MIN)
         if doubtful:
             log.warning("EXPIRY SUSPECT %s %s: %d of %d tracked postings missing, %d listed; "
                         "closing only after %d days", *board, len(ids), tracked[board],
@@ -563,28 +595,32 @@ def sweep(seen: dict, raw_jobs: list[Job], config: dict) -> list[dict]:
     """Mark closed postings inactive in-place. Returns the records closed."""
     closed: list[dict] = []
     now = datetime.now(timezone.utc)
+    for rec in seen.values():   # archived while waiting: a restored record starts over
+        if not rec.get("active", True):
+            _seen_again(rec)
     for job_id, hours in _missing_from_boards(seen, raw_jobs, config).items():
         if _confirmed(seen[job_id], now, hours):
             _close(seen[job_id])
             closed.append(seen[job_id])
 
-    to_probe = {job_id: rec for job_id, rec in seen.items()
-                if rec.get("active", True) and rec.get("source") not in ATS_PROVIDERS}
-    dead = probe_dead(to_probe)
+    alive: set[str] = set()
+    dead = probe_dead({job_id: rec for job_id, rec in seen.items()
+                       if rec.get("active", True) and rec.get("source") not in ATS_PROVIDERS}, alive)
     for source, ids in dead.items():
         # The laptop's cache answers for Workday, and two runs can read the
         # same one: its answer is as old as the fetch, not the run.
-        observed = workday_cache_time() or now if source.endswith("workday") else now
+        observed = (workday_cache_time() or now) if source.endswith("workday") else now
         for job_id in ids:
             if _confirmed(seen[job_id], observed, CONFIRM_HOURS):
                 _close(seen[job_id])
                 closed.append(seen[job_id])
-    gone = {job_id for ids in dead.values() for job_id in ids}
-    for job_id in to_probe.keys() - gone:
-        to_probe[job_id].pop("missing_since", None)
+    for job_id in alive:   # no answer clears nothing: it is neither look
+        _seen_again(seen[job_id])
 
-    waiting = sum(1 for r in seen.values() if r.get("active", True) and r.get("missing_since"))
+    waiting = [r for r in seen.values() if r.get("active", True) and r.get("missing_since")]
     if closed or waiting:
-        log.info("Expiry sweep: closed %d postings; %d more found gone once, waiting for a "
-                 "second look", len(closed), waiting)
+        by_source = lambda recs: ", ".join(  # noqa: E731
+            f"{s} {n}" for s, n in sorted(Counter(r.get("source", "") for r in recs).items())) or "none"
+        log.info("Expiry sweep: closed %d postings (%s); %d waiting for a second look (%s)",
+                 len(closed), by_source(closed), len(waiting), by_source(waiting))
     return closed

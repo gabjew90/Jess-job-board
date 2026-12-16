@@ -169,8 +169,8 @@ def fetch_rippling(board: str, company: str) -> list[Job]:
             # New postings are screened and scored once, on their first
             # text. A detail endpoint that is down would have them judged
             # on the title alone for good, and a hung one stalls the run.
-            # Fail the board instead: nothing new is stored and, with the
-            # provider unhealthy, nothing tracked is closed this run.
+            # Fail the board instead: nothing new is stored and
+            # nothing tracked from it is closed this run.
             if streak >= RIPPLING_MAX_STREAK:
                 raise RuntimeError(f"rippling: {streak} detail calls failed in a row") from e
         jobs.append(Job(
