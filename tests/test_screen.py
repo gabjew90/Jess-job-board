@@ -250,3 +250,78 @@ def test_only_titles_whose_verdict_matters_are_judged_passes_first(memory, monke
     assert {j.job_id for j in kept} == {passes.job_id, target.job_id, rescue.job_id}
     assert rejected == [hopeless] and stats["rescued"] == 1
     assert hopeless.job_id not in screen.load()
+
+
+def nebius(location, **rec):
+    """A posting on the employer's board, and the record stored for it
+    under another location (so another job id)."""
+    url = "https://job-boards.greenhouse.io/nebius/jobs/4937231101"
+    stored = Job(title="Due Diligence Manager", company="Nebius", location="Remote - Europe",
+                 url=url, source="greenhouse", description="")
+    now = Job(title="Due Diligence Manager", company="Nebius", location=location,
+              url=url, source="greenhouse", description="")
+    record = {"title": stored.title, "company": "Nebius", "location": stored.location,
+              "url": url, "source": "greenhouse", "band": "strong", "score": 75,
+              "first_seen": "2026-12-11", **rec}
+    return now, {stored.job_id: record}
+
+
+def no_judging(jobs):
+    assert not jobs, "judged a tracked posting (a paid model call)"
+    return {}
+
+
+@pytest.mark.parametrize("passes_keywords", [True, False])
+def test_a_remembered_drop_does_not_stop_a_closed_role_reopening(memory, monkeypatch, passes_keywords):
+    from src import state
+    j, seen = nebius("Singapore", active=False, closed="2026-12-15")
+    screen.save({j.job_id: "2099-01-01"})
+    monkeypatch.setattr(screen, "judge", no_judging)
+    kept, _, stats = screen.apply([j], [j] if passes_keywords else [], seen, CONFIG)
+    assert [k.job_id for k in kept] == [j.job_id] and stats["held"] == 0
+    assert state.split_new(kept, seen) == []          # not new, so never scored again
+    (rec,) = seen.values()
+    assert rec["active"] and rec["reopened"] and rec["band"] == "strong"
+
+
+def test_a_tracked_posting_under_a_new_location_is_not_judged_again(memory, monkeypatch):
+    j, seen = nebius("Singapore")
+    monkeypatch.setattr(screen, "judge", no_judging)
+    kept, _, _ = screen.apply([j], [j], seen, CONFIG)
+    assert [k.job_id for k in kept] == [j.job_id] and screen.load() == {}
+
+
+def test_a_dropped_posting_never_takes_over_an_open_roles_link(memory, monkeypatch):
+    from dataclasses import replace
+    from src import state
+    j, seen = nebius("Singapore")
+    other = replace(j, url="https://job-boards.greenhouse.io/nebius/jobs/5999999101")
+    screen.save({other.job_id: "2099-01-01"})
+    monkeypatch.setattr(screen, "judge", no_judging)
+    kept, _, stats = screen.apply([other], [other], seen, CONFIG)
+    assert kept == [] and stats["held"] == 1
+
+
+def test_a_copy_of_a_hidden_role_is_neither_judged_nor_passed_on(memory, monkeypatch):
+    j, seen = nebius("Singapore", active=False, closed="2026-12-01", hidden=True)
+    monkeypatch.setattr(screen, "judge", no_judging)
+    kept, _, _ = screen.apply([j], [j], seen, CONFIG)
+    assert kept == []
+
+
+def test_a_remembered_drop_holds_a_relisting_of_a_role_the_owner_closed(memory, monkeypatch):
+    j, seen = nebius("Singapore", active=False, closed="2026-12-01", owner_closed=True)
+    screen.save({j.job_id: "2099-01-01"})
+    monkeypatch.setattr(screen, "judge", no_judging)
+    kept, _, stats = screen.apply([j], [j], seen, CONFIG)
+    assert kept == [] and stats["held"] == 1
+
+
+def test_the_owners_verdicts_are_applied_before_the_title_screen():
+    """The screen reads `owner_closed` and `hidden`, so a verdict filed since
+    the last run must already be on the record. (Read as text: importing
+    src.main needs packages the test job does not install.)"""
+    from pathlib import Path
+    main = Path("src/main.py").read_text(encoding="utf-8")
+    assert (main.index("feedback.sweep_state(") < main.index("feedback.apply_verdicts(")
+            < main.index("screen.apply(") < main.index("expiry.sweep(") < main.index("split_new("))
