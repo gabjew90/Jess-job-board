@@ -74,6 +74,7 @@ def fetch(config: dict) -> list[Job]:
                     apply_url=workday_public_url(_s(row.get("job_url_direct")), boards),
                 ))
             log.info("jobspy company-watch %r: %d results", company, len(df))
+            health.searched(label, query, len(df), None, limit=depth)   # Indeed gives no total
             health.record(label, ok=True, count=len(df))
         except Exception as e:  # noqa: BLE001 - per-source isolation by design
             log.warning("SOURCE FAILURE company-watch %r: %s", company, e)
@@ -129,6 +130,7 @@ def fetch(config: dict) -> list[Job]:
                         apply_url=workday_public_url(_s(row.get("job_url_direct")), boards),
                     ))
                 log.info("jobspy %s / %r: %d results", site, term, len(df))
+                health.searched(label, term, len(df), None, limit=depth)
                 health.record(label, ok=True, count=len(df))
             except Exception as e:  # noqa: BLE001 - per-source isolation by design
                 log.warning("SOURCE FAILURE jobspy %s / %r: %s", site, term, e)

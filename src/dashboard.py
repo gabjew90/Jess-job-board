@@ -218,7 +218,7 @@ _PAGE = """<!DOCTYPE html>
 <h2>Source health</h2>
 <div class="tablewrap">
 <table>
-<thead><tr><th>Source</th><th>Status</th><th>Results</th><th>Last results</th><th>Error</th></tr></thead>
+<thead><tr><th>Source</th><th>Status</th><th>Results</th><th>Last results</th><th>Left unread</th><th>Error</th></tr></thead>
 <tbody>
 {health_rows}
 </tbody>
@@ -586,7 +586,7 @@ def _row(rec: dict, theme: dict | None = None, fresh: str = "") -> str:
     )
 
 
-_STATUS_ICON = {"ok": "✅", "empty": "⚠️", "partial": "🟡", "failed": "❌"}
+_STATUS_ICON = {"ok": "✅", "empty": "⚠️", "truncated": "✂️", "partial": "🟡", "failed": "❌"}
 
 
 def _health_row(s: dict) -> str:
@@ -595,7 +595,7 @@ def _health_row(s: dict) -> str:
         f'<tr><td>{e(s["source"])}</td>'
         f'<td>{_STATUS_ICON.get(s["status"], "?")} {e(s["status"])}</td>'
         f'<td>{s["count"]}</td><td>{e(s["last_results"] or "never")}</td>'
-        f'<td>{e(s["error"])}</td></tr>'
+        f'<td>{e(s.get("unread"))}</td><td>{e(s["error"])}</td></tr>'
     )
 
 

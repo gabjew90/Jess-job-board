@@ -193,9 +193,13 @@ of 2026-08 are noted there — e.g. Microsoft moved from
   JavaScript widget from an internal API — they appear in no fetchable
   text (search API, page HTML, or per-job JSON). Amazon rows show blank
   pay by design; check the posting page.
-- Source health: `ok`, `empty` (answered, nothing found), `partial` (some
-  searches failed) or `failed`, on the board and, unless `ok`, in the
-  digest. A day with no new or closed postings sends no digest unless a main
+- Source health: `ok`, `empty` (answered, nothing found), `truncated` (every
+  search answered, but some had more results than were read), `partial`
+  (some searches failed) or `failed`, on the board and, unless `ok` or
+  `truncated`, in the digest. The board's "Left unread" column compares
+  results read with the site's own totals; searches overlap and most unread
+  results are irrelevant, so it is not a count of missed roles. The run log
+  names each cut search (`UNREAD`); for Workday that is the laptop task's log. A day with no new or closed postings sends no digest unless a main
   feed is down (Indeed, the Workday cache, a hyperscaler, or most boards of
   one provider).
 - Posting liveness: a posting closes only when its source says it is gone on

@@ -73,7 +73,10 @@ def fetch_microsoft(term: str) -> list[Job]:
                             params=params)
     resp.raise_for_status()
     jobs = []
-    for pos in resp.json()["data"]["positions"]:
+    data = resp.json()["data"]
+    # It serves ten whatever "num" asks for.
+    health.searched("microsoft", term, len(data["positions"]), data.get("count"), limit=10)
+    for pos in data["positions"]:
         locations = pos.get("locations") or [""]
         # positionUrl comes back as a relative path (/careers/job/<id>)
         url = pos.get("positionUrl") or f"/careers/job/{pos['id']}"
@@ -115,7 +118,10 @@ def fetch_amazon(term: str) -> list[Job]:
     })
     resp.raise_for_status()
     jobs = []
-    for j in resp.json().get("jobs") or []:
+    data = resp.json()
+    results = data.get("jobs") or []
+    health.searched("amazon", term, len(results), data.get("hits"), limit=RESULTS_PER_TERM)
+    for j in results:
         desc = strip_html(
             (j.get("description") or j.get("description_short") or "")
             + " " + (j.get("basic_qualifications") or "")
@@ -145,6 +151,7 @@ def fetch_google(term: str) -> list[Job]:
     # Job list lives in the AF_initDataCallback blob keyed 'ds:1'. Each entry:
     # [id, title, apply_url, [_, responsibilities_html], [_, quals_html],
     #  _, _, company, _, [[location, ...], ...], ...]
+    # The blob is [entries, _, total, page size].
     jobs = []
     for blob in re.findall(r"AF_initDataCallback\((\{.*?\})\);", resp.text, re.S):
         if "'ds:1'" not in blob and '"ds:1"' not in blob:
@@ -152,7 +159,10 @@ def fetch_google(term: str) -> list[Job]:
         m = re.search(r"data:(\[.*\]), sideChannel", blob, re.S)
         if not m:
             continue
-        for entry in json.loads(m.group(1))[0] or []:
+        data = json.loads(m.group(1))
+        health.searched("google", term, len(data[0] or []),
+                        data[2] if len(data) > 2 else None, limit=20)
+        for entry in data[0] or []:
             try:
                 locations = ", ".join(loc[0] for loc in (entry[9] or [])[:3])
                 desc = strip_html(str((entry[3] or [None, ""])[1]) + " " + str((entry[4] or [None, ""])[1]))

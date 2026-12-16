@@ -124,6 +124,11 @@ LOC_RE = re.compile(r'class="jobLocation"[^>]*>\s*([^<]+)', re.S)
 DATE_RE = re.compile(r'class="jobDate[^"]*"[^>]*>\s*([^<]+)', re.S)
 
 
+# "Results <b>1 – 25</b> of <b>103</b>"
+TOTAL_RE = re.compile(r'class="paginationLabel"[^>]*>(?:(?!</span>).)*?<b>[^<]*</b>[^<]*<b>([\d.,\s]+)</b>', re.S)
+PAGE = 25
+
+
 def _first(pattern: re.Pattern, text: str) -> str:
     return next((x.strip() for x in pattern.findall(text) if x.strip()), "")
 
@@ -150,6 +155,10 @@ def parse_rows(page: str) -> list[tuple[str, str, str, str]]:
     return rows
 
 
+def label(board: dict) -> str:
+    return f"successfactors:{board['company']}"
+
+
 def fetch_board(board: dict, terms: list[str]) -> list[Job]:
     jobs: dict[str, Job] = {}
     for term in terms:
@@ -158,7 +167,11 @@ def fetch_board(board: dict, terms: list[str]) -> list[Job]:
                                     "sortDirection": "desc"},
                             headers=HEADERS, timeout=30)
         resp.raise_for_status()
-        for href, title, location, posted in parse_rows(resp.text):
+        rows = parse_rows(resp.text)
+        total = TOTAL_RE.search(resp.text)
+        health.searched(label(board), term, len(rows),
+                        int(re.sub(r"\D", "", total.group(1)) or 0) if total else None, limit=PAGE)
+        for href, title, location, posted in rows:
             url = board["base"] + href.split("?")[0]
             desc = _description(url)
             job = Job(
@@ -190,13 +203,13 @@ def _iso(text: str) -> str:
 def fetch(config: dict) -> list[Job]:
     out: list[Job] = []
     for board in config.get("successfactors_boards", []):
-        label = f"successfactors:{board['company']}"
+        name = label(board)
         try:
             got = fetch_board(board, config["search_terms"])
             out.extend(got)
-            log.info("%s: %d postings", label, len(got))
-            health.record(label, ok=True, count=len(got))
+            log.info("%s: %d postings", name, len(got))
+            health.record(name, ok=True, count=len(got))
         except Exception as e:  # noqa: BLE001 - per-source isolation by design
-            log.warning("SOURCE FAILURE %s: %s", label, e)
-            health.record(label, ok=False, error=e)
+            log.warning("SOURCE FAILURE %s: %s", name, e)
+            health.record(name, ok=False, error=e)
     return out
