@@ -91,17 +91,18 @@ def test_the_watch_names_the_companies_that_errored():
 
 def test_an_outage_mail_goes_once_a_day_and_does_not_hold_back_the_next_digest(tmp_path, monkeypatch):
     from datetime import datetime, timedelta, timezone
-    from src import main, state
+    from src import state
     monkeypatch.setattr(state, "DIGEST_FILE", tmp_path / "digest.json")
     now = datetime(2026, 12, 16, 6, tzinfo=timezone.utc)
     state.mark_digest("2026-12-15T05:00:00Z")
-    assert not main.outage_due(now)
+    due = lambda at: notify.outage_due(health.summary(), at, 12)  # noqa: E731
+    assert not due(now)
     health.record("jobspy:indeed", ok=True, count=0)
     health.save_run()
-    assert main.outage_due(now)
+    assert due(now)
     state.mark_outage("2026-12-16T06:00:00Z")
     assert state.last_digest() == "2026-12-15T05:00:00Z"
-    assert not main.outage_due(now + timedelta(hours=2)) and main.outage_due(now + timedelta(hours=20))
+    assert not due(now + timedelta(hours=2)) and due(now + timedelta(hours=20))
 
 
 def test_a_failed_facet_set_makes_the_board_partial(monkeypatch):

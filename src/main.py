@@ -23,17 +23,6 @@ DESCRIPTION_CAP = 2000  # chars kept per job for the triage step
 # days' runs, 18 or more.
 DIGEST_GAP_HOURS = 12
 
-
-def outage_due(now: datetime) -> bool:
-    """On a day with nothing new, only a main feed being down is worth a
-    mail: silence would look the same as a quiet market. Once a day."""
-    if not notify.outages(health.summary()):
-        return False
-    last = state_mod.last_outage()
-    return not last or now - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ").replace(
-        tzinfo=timezone.utc) >= timedelta(hours=DIGEST_GAP_HOURS)
-
-
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     config = json.loads(Path("config.json").read_text())
@@ -295,7 +284,8 @@ def main() -> None:
     if last and hours < DIGEST_GAP_HOURS:
         log.info("Last digest %dh ago (%s); %d postings and %d closures wait "
                  "for the next one", hours, last, len(window), len(closed_list))
-    elif window or closed_list or outage_due(now):
+    elif window or closed_list or notify.outage_due(
+            health.summary(), now, DIGEST_GAP_HOURS):
         # Digest floor never sits below the archive floor.
         digest_floor = max(config.get("digest_min_score", 40), archive_floor)
         # Weekly (Mondays): sample archived records for hand-grading — the

@@ -6,12 +6,12 @@ the digest is just printed.
 import logging
 import re
 import os
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 import requests
 
 from .models import Job
-from . import themes
+from . import state, themes
 from .util import best_link
 from .dashboard import BAND_SCORE, GROUP_NAMES, _band, _reason, place_summary
 
@@ -354,6 +354,16 @@ def outages(health_summary: list[dict] | None) -> list[str]:
     if "workday" in down and "workday-cache" in down:   # one cause
         down.remove("workday-cache")
     return down
+
+
+def outage_due(health_summary: list[dict] | None, now: datetime, gap_hours: int) -> bool:
+    """On a day with nothing new, only a main feed being down is worth a
+    mail: silence would look the same as a quiet market. Once a day."""
+    if not outages(health_summary):
+        return False
+    last = state.last_outage()
+    return not last or now - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ").replace(
+        tzinfo=timezone.utc) >= timedelta(hours=gap_hours)
 
 
 def _outage_flag(health_summary: list[dict] | None) -> str:
