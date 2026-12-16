@@ -2,7 +2,7 @@
 so a one-time re-score (config `rescore_scored_before`) reads the real
 text. Older postings drop out of keyword searches, and without this they
 keep a band scored under an outdated profile. Indeed answers in one
-GraphQL batch; Workday answers per posting through its CxS job endpoint.
+GraphQL batch; Workday and Microsoft answer per posting.
 """
 import logging
 import time
@@ -10,11 +10,12 @@ import time
 import requests
 
 from . import expiry
+from .sources import hyperscalers
 from .util import HEADERS, strip_html
 
 log = logging.getLogger(__name__)
 
-SOURCES = ("indeed", "workday")
+SOURCES = ("indeed", "workday", "microsoft")
 INDEED_QUERY = ("query Descriptions($keys: [ID!]!) { jobData(input: {jobKeys: $keys})"
                 " { results { job { key expired description { html } } } } }")
 
@@ -34,9 +35,30 @@ def fetch(records: dict[str, dict]) -> dict[str, str]:
             text = _workday(r.get("url", ""))
             if text:
                 out[jid] = text
+        elif r.get("source") == "microsoft" and not hyperscalers.microsoft_refusing:
+            time.sleep(hyperscalers.MICROSOFT_PAUSE)
+            text = _microsoft(r.get("url", ""))
+            if text:
+                out[jid] = text
     if records:
         log.info("Descriptions: fetched %d of %d for re-scoring", len(out), len(records))
     return out
+
+
+def _microsoft(url: str) -> str:
+    # Its job API answers for closed roles too.
+    if expiry._microsoft_alive(url) is not True:
+        return ""
+    pid = url.split("?")[0].rstrip("/").split("/")[-1]
+    try:
+        resp = requests.get(hyperscalers.MICROSOFT_JOB_URL.format(pid=pid), timeout=20,
+                            params={"domain": "microsoft.com"}, headers=HEADERS)
+        if resp.status_code in (403, 429):
+            hyperscalers.microsoft_refusing = True
+        return strip_html(resp.json().get("job_description", "")) if resp.status_code == 200 else ""
+    except Exception as e:  # noqa: BLE001
+        log.debug("microsoft description fetch failed for %s: %s", url, e)
+        return ""
 
 
 def _indeed(keys: list[str]) -> dict[str, str]:

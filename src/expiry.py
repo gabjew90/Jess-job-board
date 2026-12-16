@@ -54,7 +54,7 @@ import requests
 
 from . import health
 from .models import Job
-from .sources import successfactors
+from .sources import hyperscalers, successfactors
 from .sources.workday import cache_loaded as workday_cache_loaded
 from .sources.workday import cache_time as workday_cache_time
 from .sources.workday import cached_alive as workday_cached_alive
@@ -180,12 +180,19 @@ def _google_alive(url: str, title: str) -> bool | None:
 
 
 def _microsoft_alive(url: str) -> bool | None:
-    """True/False when determinable, None on any doubt."""
+    """True/False when determinable, None on any doubt. A refusal is no
+    answer, and after the fetch was refused for good nothing is asked."""
+    if hyperscalers.microsoft_refusing:
+        return None
     try:
         pid = url.rstrip("/").split("/")[-1]
-        job = requests.get(MS_JOB_API.format(pid=pid),
-                           params={"domain": "microsoft.com"},
-                           headers=HEADERS, timeout=20).json()
+        resp = requests.get(MS_JOB_API.format(pid=pid),
+                            params={"domain": "microsoft.com"},
+                            headers=HEADERS, timeout=20)
+        if resp.status_code in (403, 429):
+            hyperscalers.microsoft_refusing = True
+            return None
+        job = resp.json()
         display_id = str(job.get("display_job_id") or "")
         if not display_id:
             return None
@@ -193,8 +200,11 @@ def _microsoft_alive(url: str) -> bool | None:
         found = requests.get(MS_SEARCH_API,
                              params={"domain": "microsoft.com",
                                      "query": display_id, "num": 5},
-                             headers=HEADERS, timeout=20).json()
-        positions = found.get("data", {}).get("positions", [])
+                             headers=HEADERS, timeout=20)
+        if found.status_code != 200:
+            hyperscalers.microsoft_refusing = found.status_code in (403, 429)
+            return None
+        positions = found.json()["data"]["positions"]
         return any(str(p.get("displayJobId")) == display_id for p in positions)
     except Exception as e:  # noqa: BLE001
         log.debug("microsoft liveness check failed for %s: %s", url, e)
