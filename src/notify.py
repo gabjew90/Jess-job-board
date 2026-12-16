@@ -249,7 +249,8 @@ def build_digest(records: list[dict],
                      "again every 30 days.")
         for u in sorted(unresolved, key=lambda u: -(u.get("score") or 0)):
             lines.append(f"- **{_esc(u['company'])}** ({_esc(u.get('title', ''), 55)})")
-    unhealthy = [s for s in health_summary or [] if s["status"] != "ok"
+    # "truncated" is on the board only: it is most sources, every day.
+    unhealthy = [s for s in health_summary or [] if s["status"] not in ("ok", "truncated")
                  and not (s["status"] == "empty" and _quiet_board(s))]
     if unhealthy:
         lines.append("\n## ⚠️ Source issues\n")

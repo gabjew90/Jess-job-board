@@ -82,6 +82,10 @@ def _range_from_text(text: str) -> str:
     return _range(lo, hi, "hr" if hi < 2000 else "yr")
 
 
+def label(entry: dict) -> str:
+    return f"{entry.get('provider')}:{entry.get('company')}"
+
+
 def fetch_radancy(entry: dict, terms: list[str]) -> list[Job]:
     """Full list. `tenant` is the uuid in the site's companyName parameter
     (`companies/<uuid>`), visible in the search page's API calls.
@@ -244,7 +248,10 @@ def fetch_jibe(entry: dict, terms: list[str]) -> list[Job]:
                                     "sortBy": "relevance", "descending": "false",
                                     "internal": "false"}, timeout=30)
         resp.raise_for_status()
-        for j in resp.json().get("jobs") or []:
+        payload = resp.json()
+        results = payload.get("jobs") or []
+        health.searched(label(entry), term, len(results), payload.get("totalCount"), limit=PAGE)
+        for j in results:
             d = j.get("data") or {}
             desc = strip_html(d.get("description", ""))
             for extra in ("responsibilities", "qualifications"):
@@ -326,7 +333,10 @@ def fetch_smartrecruiters(entry: dict, terms: list[str]) -> list[Job]:
     for term in terms:
         resp = requests.get(base, params={"q": term, "limit": 100}, headers=HEADERS, timeout=30)
         resp.raise_for_status()
-        for p in resp.json().get("content", []):
+        payload = resp.json()
+        results = payload.get("content", [])
+        health.searched(label(entry), term, len(results), payload.get("totalFound"), limit=100)
+        for p in results:
             pid = p.get("id")
             if not pid or pid in jobs:
                 continue
@@ -479,17 +489,21 @@ def fetch_eightfold(entry: dict, terms: list[str]) -> list[Job]:
     country = entry.get("location", "United States")
     found: dict[str, dict] = {}
     for term in terms:
+        read = 0
         for page in range(PAGES_PER_TERM):
             resp = requests.get(f"{base}/api/pcsx/search", headers=HEADERS, timeout=30,
                                 params={"domain": domain, "query": term, "start": page * 10,
                                         "location": country})
             resp.raise_for_status()
-            positions = resp.json()["data"]["positions"]
+            data = resp.json()["data"]
+            positions = data["positions"]
+            read += len(positions)
             for pos in positions:
                 found.setdefault(str(pos["id"]), pos)
             time.sleep(0.5)
             if len(positions) < 10:
                 break
+        health.searched(label(entry), term, read, data.get("count"), limit=PAGES_PER_TERM * 10)
     jobs: dict[str, Job] = {}
     describe = True
     for pid, pos in found.items():
@@ -533,7 +547,7 @@ def fetch_paradox(entry: dict, terms: list[str]) -> list[Job]:
     base, country = entry["base"].rstrip("/"), entry.get("country")
     jobs: dict[str, Job] = {}
     for term in terms:
-        kept = 0
+        kept = read = 0
         # The site ranks worldwide, so a country's share of a page can be
         # small: read on, within PARADOX_MAX_PAGES, until the term has as
         # many in-country results as an unfiltered search would give.
@@ -543,6 +557,7 @@ def fetch_paradox(entry: dict, terms: list[str]) -> list[Job]:
             resp.raise_for_status()
             search = _embedded_json(resp.text, "window.__PRELOAD_STATE__")["jobSearch"]
             results = search["jobs"]
+            read += len(results)
             for j in results:
                 locs = j.get("locations") or []
                 if country and not any(loc.get("countryAbbr") == country for loc in locs):
@@ -560,6 +575,7 @@ def fetch_paradox(entry: dict, terms: list[str]) -> list[Job]:
             # so the site's own total decides when to stop.
             if page * 10 >= (search.get("totalJob") or 0) or kept >= PAGES_PER_TERM * 10:
                 break
+        health.searched(label(entry), term, read, search.get("totalJob"), limit=10)
     return list(jobs.values())
 
 
@@ -571,6 +587,7 @@ def fetch_phenom(entry: dict, terms: list[str]) -> list[Job]:
     base, country = entry["base"].rstrip("/"), entry.get("country")
     jobs: dict[str, Job] = {}
     for term in terms:
+        read = 0
         for page in range(PAGES_PER_TERM):
             resp = requests.get(f"{base}/search-results", headers=HEADERS, timeout=30,
                                 params={"keywords": term, "from": page * 10})
@@ -580,6 +597,7 @@ def fetch_phenom(entry: dict, terms: list[str]) -> list[Job]:
             if search.get("status") != 200 or "data" not in search:
                 raise ValueError(f"phenom search answered status {search.get('status')}")
             results = (search["data"] or {}).get("jobs") or []
+            read += len(results)
             for j in results:
                 title = j.get("title", "")
                 # Each place ends with its country when there are several;
@@ -603,6 +621,7 @@ def fetch_phenom(entry: dict, terms: list[str]) -> list[Job]:
             time.sleep(0.5)
             if len(results) < 10:
                 break
+        health.searched(label(entry), term, read, search.get("totalHits"), limit=PAGES_PER_TERM * 10)
     return list(jobs.values())
 
 
@@ -624,14 +643,14 @@ PROVIDERS = {
 def fetch(config: dict) -> list[Job]:
     out: list[Job] = []
     for entry in config.get("career_sites", []):
-        label = f"{entry['provider']}:{entry['company']}"
+        name = label(entry)
         try:
             got = PROVIDERS[entry["provider"]](entry, entry.get("terms") or config["search_terms"])
             out.extend(got)
-            log.info("%s: %d postings", label, len(got))
-            health.record(label, ok=True, count=len(got))
+            log.info("%s: %d postings", name, len(got))
+            health.record(name, ok=True, count=len(got))
         except Exception as e:  # noqa: BLE001 - per-source isolation by design
-            log.warning("SOURCE FAILURE %s: %s", label, e)
-            health.record(label, ok=False, error=e)
+            log.warning("SOURCE FAILURE %s: %s", name, e)
+            health.record(name, ok=False, error=e)
         time.sleep(1)
     return out

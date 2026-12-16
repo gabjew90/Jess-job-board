@@ -33,7 +33,7 @@ def main() -> None:
     log.info("Fetched %d raw postings", len(raw))
     health.save_run()
     for s in health.summary():
-        if s["status"] != "ok":
+        if s["status"] not in ("ok", "truncated"):   # the UNREAD lines cover those
             log.warning("SOURCE HEALTH %s: %s (last results: %s)",
                         s["source"], s["status"], s["last_results"] or "never")
 

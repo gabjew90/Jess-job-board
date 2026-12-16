@@ -114,7 +114,7 @@ def fetch_facets(board: dict, errors: list[Exception] | None = None) -> list[Job
     errors = [] if errors is None else errors
     for fs in board["facet_sets"]:
         company = fs.get("company") or board["company"]
-        offset, total = 0, None
+        offset, total, read = 0, None, 0
         try:
             while True:
                 resp = request("POST", url, headers={**HEADERS, "Accept": "application/json"},
@@ -124,6 +124,7 @@ def fetch_facets(board: dict, errors: list[Exception] | None = None) -> list[Job
                 resp.raise_for_status()
                 data = resp.json()
                 page = data.get("jobPostings", [])
+                read += len(page)
                 for p in page:
                     by_path.setdefault(p.get("externalPath", ""), _job(board, p, company))
                 if total is None:   # Workday reports the total on the first page only
@@ -136,6 +137,7 @@ def fetch_facets(board: dict, errors: list[Exception] | None = None) -> list[Job
                                 board_label(board), company, FACET_CAP, total)
                     break
                 time.sleep(0.5)
+            health.searched(board_label(board), company, read, total, limit=RESULTS_PER_TERM)
         except Exception as e:  # noqa: BLE001 - one stale facet must not cost the others
             log.warning("%s facet set %s failed: %s", board_label(board), fs["facets"], e)
             errors.append(e)
@@ -216,7 +218,8 @@ def _load_cache(config: dict) -> tuple[dict, list[Job]] | None:
             if label in labels:
                 boards[label] = {"ok": bool(e.get("ok")), "count": int(e.get("count") or 0),
                                  "error": e.get("error"), "tried": int(e.get("tried") or 1),
-                                 "failed": int(e["failed"]) if "failed" in e else None}
+                                 "failed": int(e["failed"]) if "failed" in e else None,
+                                 "coverage": {k: int(e[k]) for k in health.COVERAGE if k in e}}
         if not all(isinstance(v, bool) for v in data["alive"].values()):
             raise ValueError("malformed liveness verdicts")
         data["boards"] = boards
@@ -311,7 +314,11 @@ def fetch_direct(config: dict) -> list[Job]:
             resp.raise_for_status()
             refused_run = 0
             done[i] += 1
-            for p in resp.json().get("jobPostings", []):
+            data = resp.json()
+            page = data.get("jobPostings", [])
+            health.searched(board_label(board), term, len(page), data.get("total"),
+                            limit=RESULTS_PER_TERM)
+            for p in page:
                 job = _job(board, p, board["company"])
                 found[i][job.job_id] = job
         except Exception as e:  # noqa: BLE001 - per-source isolation by design
