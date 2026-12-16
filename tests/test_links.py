@@ -46,3 +46,15 @@ def test_new_strong_posting_is_not_buried_under_old_numeric_scores():
     shown, _, _ = dashboard._select_rows({**old, **new}, max_rows=3)
     assert shown[0] is new["n"], "same band, so the newer posting ranks first"
     assert 'data-s="75"' in dashboard._row(old["o0"]), "an old 82 sorts as strong"
+
+
+def test_good_fits_always_show_and_take_no_slot():
+    from datetime import datetime, timezone
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    rec = lambda band, day: {"band": band, "first_seen": day, "active": True}  # noqa: E731
+    good = {f"g{i}": rec(b, "2026-01-01") for i, b in enumerate(["top", "strong", "strong"])}
+    weak = {f"w{i}": rec("weak", today) for i in range(5)}
+    old = {"p": rec("possible", "2026-01-01")}
+    shown, active, _ = dashboard._select_rows({**weak, **old, **good}, max_rows=2)
+    assert all(r in shown for r in good.values()) and len(shown) == 5
+    assert active == 9, "the count on the page is still every active posting"

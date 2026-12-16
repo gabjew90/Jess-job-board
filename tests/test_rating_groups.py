@@ -55,7 +55,7 @@ def test_board_rows_carry_rating_not_star(tmp_path, monkeypatch):
     mine = rec("Moved", "top", scoring_fingerprint={"owner": "2026-10-01"})
     dashboard.generate({"1": rec("Plain", "strong"), "2": mine}, [], theme="gas",
                        title="Jess")
-    page = (tmp_path / "index.html").read_text()
+    page = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert "⭐" not in page and 'class="priority"' not in page
     assert page.count("✓ your rating") == 1
     groups = json.loads(page.split("const GROUPS = ", 1)[1].split(";", 1)[0])
@@ -84,7 +84,7 @@ def test_phone_cards_target_named_cells(tmp_path, monkeypatch):
     import re
     monkeypatch.setattr(dashboard, "OUT", tmp_path / "index.html")
     dashboard.generate({"1": rec("Role", "top")}, [], theme="battery")
-    page = (tmp_path / "index.html").read_text()
+    page = (tmp_path / "index.html").read_text(encoding="utf-8")
     row = re.search(r"<tr[^>]* data-id=.*?</tr>", page, re.S).group(0)
     assert re.findall(r'<td class="(c-[a-z]+)"', row) == [
         "c-title", "c-co", "c-loc", "c-mode", "c-pay", "c-posted", "c-fit"]
@@ -127,7 +127,7 @@ def test_recent_finds_carry_the_new_badge(tmp_path, monkeypatch):
     monkeypatch.setattr(dashboard, "OUT", tmp_path / "index.html")
     dashboard.generate({"1": rec("Fresh", "top", day(1)), "2": rec("Older", "top", day(2)),
                         "3": rec("Gone", "top", day(0), active=False, closed=day(0))}, [])
-    page = (tmp_path / "index.html").read_text()
+    page = (tmp_path / "index.html").read_text(encoding="utf-8")
     classes = dict((t, c) for c, t in re.findall(
         r'<tr(?: class="([^"]*)")? data-id=[^>]*>.*?_blank">([^<]+)</a>', page, re.S))
     assert classes == {"Fresh": "new", "Older": "", "Gone": "closed"}
@@ -305,13 +305,13 @@ def test_any_multi_place_posting_is_searchable_by_every_place(tmp_path, monkeypa
     monkeypatch.setattr(dashboard, "OUT", tmp_path / "index.html")
     one = rec("Role", "top", locations=["Dallas, TX", "Austin, TX"])
     dashboard.generate({"1": one}, [])
-    assert 'data-places="Dallas, TX; Austin, TX"' in (tmp_path / "index.html").read_text()
+    assert 'data-places="Dallas, TX; Austin, TX"' in (tmp_path / "index.html").read_text(encoding="utf-8")
 
 
 def test_owner_verdict_notes_show_in_the_fit_tooltip(tmp_path, monkeypatch):
     monkeypatch.setattr(dashboard, "OUT", tmp_path / "index.html")
     dashboard.generate({"1": rec("Role", "top", owner_notes=["#31: Too junior for a U.S. role"])}, [])
-    assert "Your verdicts: #31: Too junior for a U.S. role." in (tmp_path / "index.html").read_text()
+    assert "Your verdicts: #31: Too junior for a U.S. role." in (tmp_path / "index.html").read_text(encoding="utf-8")
 
 
 def test_closed_list_names_only_good_fits_and_applications():
