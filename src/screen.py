@@ -24,6 +24,9 @@ keyword pass at a target employer is never dropped.
 import json
 import logging
 import os
+import random
+import re
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -40,6 +43,7 @@ CHUNK = 120
 # so a backlog (a newly added 2,000-posting board; the first run judged
 # 4,641 titles in 89 minutes) is worked off across runs, not in one.
 MAX_JUDGED_PER_RUN = 600
+AUDIT_PASSED_OVER = 3   # titles turned away unjudged that join the weekly audit's pool
 SCREEN_MODEL = os.environ.get("JOBWATCH_SCREEN_MODEL", "claude-haiku-4-5-20251001")
 
 PROMPT = """You are screening job postings for a candidate, using ONLY each posting's
@@ -91,8 +95,10 @@ leadership scope.
 
 Return ONLY a JSON array, no prose, with exactly {count} objects: one for
 every posting, in order, the drops as well as the keeps. job_id is the
-number the posting's line starts with:
-[{{"job_id": 1, "keep": true}}, {{"job_id": 2, "keep": false}}, ...]
+number the posting's line starts with, title the first three words of that
+posting's title, copied exactly:
+[{{"job_id": 1, "title": "Director, Power Infrastructure", "keep": true}},
+ {{"job_id": 2, "title": "Field Service Technician", "keep": false}}, ...]
 
 Postings (number | title | company | location):
 {postings}"""
@@ -126,51 +132,66 @@ def save(screened: dict) -> None:
     FILE.write_text(json.dumps(screened, indent=0, sort_keys=True) + "\n")
 
 
-def _ask(chunk: list[Job], profile: str) -> dict[str, bool]:
-    """One model call: {job_id: keep} for the postings it answered.
-    Postings go by line number: the model miscopied 16-character ids, and
-    sometimes listed only the keeps (2026-12-15: 35 answers for 120
-    titles, all keeps), which numbers and a stated count cured in six
-    batches of six. Anything but true or false, a number not on the list
-    and a number answered both ways count as unanswered."""
-    postings = "\n".join(
-        f"{n} | {j.title[:90]} | {j.company[:40]} | {j.location[:40]}"
-        for n, j in enumerate(chunk, 1))
-    raw = triage._run_claude(
-        PROMPT.format(profile=profile, count=len(chunk), postings=postings), SCREEN_MODEL)
-    by_number = {str(n): j.job_id for n, j in enumerate(chunk, 1)}
+def _letters(text) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(text or "").lower())
+
+
+def _read(raw: str, chunk: list[Job]) -> dict[str, bool]:
+    """{job_id: keep} for the postings a reply answered. Postings go by line
+    number: the model miscopied 16-character ids, and sometimes listed only
+    the keeps (2026-12-15: 35 answers for 120 titles, all keeps). Each
+    answer repeats the start of its title, so one that slipped a line is
+    caught. Unanswered: anything but true or false, a title that does not
+    match its number, and a number answered both ways."""
+    by_number = {str(n): j for n, j in enumerate(chunk, 1)}
     said: dict[str, set] = {}
     for item in triage._parse_json(raw):
-        if (job_id := by_number.get(str(item["job_id"]).strip())) and isinstance(item.get("keep"), bool):
-            said.setdefault(job_id, set()).add(item["keep"])
+        j = by_number.get(str(item["job_id"]).strip())
+        start = _letters(item.get("title"))
+        if (j and isinstance(item.get("keep"), bool)
+                and _letters(j.title).startswith(start) and (start or not _letters(j.title))):
+            said.setdefault(j.job_id, set()).add(item["keep"])
     return {job_id: keeps.pop() for job_id, keeps in said.items() if len(keeps) == 1}
 
 
 def judge(jobs: list[Job]) -> dict[str, bool]:
     """{job_id: keep}. Postings a reply left out are asked about once more;
-    those still without a verdict are simply absent, fall back to the
-    keyword decision and are judged on the next run."""
+    those of a call that failed or timed out are not, so a stalled model
+    cannot double the wait. One still without a verdict is absent: `apply`
+    then scores a keyword pass unscreened, and leaves a keyword reject for
+    the next run."""
     if not jobs or not triage.available():
         return {}
     profile = triage.PROFILE.read_text()
     verdicts: dict[str, bool] = {}
 
-    def ask_all(batch: list[Job]) -> None:
+    def ask(batch: list[Job]) -> list[Job]:
+        """Returns the postings a reply arrived for but did not answer."""
+        left_out = []
         for i in range(0, len(batch), CHUNK):
             chunk = batch[i:i + CHUNK]
+            postings = "\n".join(
+                f"{n} | {j.title[:90]} | {j.company[:40]} | {j.location[:40]}"
+                for n, j in enumerate(chunk, 1))
             try:
-                verdicts.update(_ask(chunk, profile))
+                raw = triage._run_claude(PROMPT.format(
+                    profile=profile, count=len(chunk), postings=postings), SCREEN_MODEL)
             except Exception as e:  # noqa: BLE001 - keyword filter stands for this chunk
                 log.warning("SCREEN FAILURE on chunk %d-%d: %s", i + 1, i + len(chunk), e)
+                continue
+            try:
+                verdicts.update(_read(raw, chunk))
+            except Exception as e:  # noqa: BLE001 - asked again below
+                log.warning("Title screen: unreadable reply for chunk %d-%d: %s",
+                            i + 1, i + len(chunk), e)
+            left_out += [j for j in chunk if j.job_id not in verdicts]
+        return left_out
 
-    ask_all(jobs)
-    missing = [j for j in jobs if j.job_id not in verdicts]
-    if missing and verdicts:   # no verdicts at all: the CLI is down, not the reply short
-        log.info("Title screen: asking again about %d titles the replies left out", len(missing))
-        ask_all(missing)
-        missing = [j for j in jobs if j.job_id not in verdicts]
-    if missing:
-        log.warning("Title screen: no verdict for %d of %d titles", len(missing), len(jobs))
+    if left_out := ask(jobs):
+        log.info("Title screen: asking again about %d titles the replies left out", len(left_out))
+        ask(left_out)
+    if missing := sum(1 for j in jobs if j.job_id not in verdicts):
+        log.warning("Title screen: no verdict for %d of %d titles", missing, len(jobs))
     return verdicts
 
 
@@ -180,8 +201,8 @@ def apply(raw: list[Job], kept: list[Job], seen: dict, config: dict
     postings not yet tracked; tracked postings pass through so split_new
     refreshes their records. Returns (kept, rejected, stats); `rejected`
     is what was turned away before scoring this run (screen drops, or the
-    keyword rejects when the screen is unavailable, and the titles with no
-    chance of a rescue) for the weekly audit.
+    keyword rejects when the screen is unavailable, and a few of the titles
+    with no chance of a rescue) for the weekly audit.
     """
     screened = load()
     # Target employers (config "target_employers"): the title screen never
@@ -190,7 +211,16 @@ def apply(raw: list[Job], kept: list[Job], seen: dict, config: dict
     # only; at Anthropic it dropped "Data Center Power Generation and
     # Microgrids Engineer" (2026-10-30), a role the owner applied to.
     targets = _targets(config)
-    at_target = lambda j: company_key(j.company) in targets  # noqa: E731
+
+    def at_target(j: Job) -> bool:
+        # A Workday posting must pass on its title. Its description is there
+        # only because the laptop fetched it for a possible rescue, and
+        # boilerplate passes most: "Senior Vice President, Legal" at a data
+        # center company would skip the screen.
+        return company_key(j.company) in targets and (
+            j.source != "workday" or not j.description
+            or bool(filters.apply_filters([replace(j, description="")], config)))
+
     # A remembered verdict is binding. Skipping these in `candidates` below
     # only stops them being re-judged; until this filter they stayed in the
     # keyword filter's `kept` list and walked into state as new on the next
@@ -252,6 +282,12 @@ def apply(raw: list[Job], kept: list[Job], seen: dict, config: dict
     verdicts = judge(unseen)
     stats = {"screened": len(verdicts), "rescued": 0, "dropped": 0,
              "held": len(held), "available": bool(verdicts) or not unseen}
+    # A few for the weekly audit; all of them would crowd out the drops.
+    passed_over = random.sample(passed_over, min(AUDIT_PASSED_OVER, len(passed_over)))
+    if not unseen:
+        log.info("Title screen: nothing to judge, %d held out by a remembered verdict",
+                 stats["held"])
+        return kept, passed_over, stats
     if not verdicts:
         # A remembered drop still stands when the screen is unavailable.
         log.info("Title screen unavailable: %d held out by a remembered verdict",

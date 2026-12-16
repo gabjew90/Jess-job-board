@@ -171,7 +171,9 @@ def test_a_capped_record_is_restored_when_the_floor_no_longer_applies():
 
 
 def reply(*items):
-    return json.dumps([{"job_id": n, "keep": k} for n, k in items])
+    """Answers (number, keep[, title]); every test title here starts "Director"."""
+    return json.dumps([{"job_id": i[0], "keep": i[1], "title": i[2] if len(i) > 2 else "Director"}
+                       for i in items])
 
 
 @pytest.fixture
@@ -208,10 +210,33 @@ def test_malformed_verdicts_count_as_missing_and_are_logged(model, caplog):
     assert "no verdict for 4 of 5 titles" in caplog.text
 
 
-def test_an_unavailable_model_is_not_asked_twice(model):
+def test_an_answer_for_another_title_counts_as_missing(model):
+    """The model skips line 2 and keeps counting: line 2 gets line 3's drop."""
+    _, replies = model
+    a, b, c = job("Director, Grid"), job("VP, Power"), job("Welder")
+    replies += [reply((1, True, "Director, Grid"), (2, False, "Welder")),
+                reply((1, True, "VP, Power"), (2, False, "Welder"))]
+    assert screen.judge([a, b, c]) == {a.job_id: True, b.job_id: True, c.job_id: False}
+
+
+def test_a_failed_call_is_not_repeated_but_an_unreadable_reply_is(model, monkeypatch):
     prompts, replies = model
-    replies += [RuntimeError("down")]
-    assert screen.judge([job()]) == {} and len(prompts) == 1
+    monkeypatch.setattr(screen, "CHUNK", 1)
+    a, b = job("Director A"), job("Director B")
+    replies += [RuntimeError("timed out"), "[cut off", reply((1, True))]
+    assert screen.judge([a, b]) == {b.job_id: True}
+    assert len(prompts) == 3 and "Director B" in prompts[2]
+
+
+def test_a_workday_description_does_not_exempt_a_target_role_from_the_screen(memory, monkeypatch):
+    cfg = {**CONFIG, "target_employers": ["Acme"], "title_keywords": ["power"],
+           "description_keywords": ["energy storage"]}
+    legal, power = job("Director, Legal"), job("Power Director")
+    for j in (legal, power):
+        j.source, j.description = "workday", "We build energy storage"
+    monkeypatch.setattr(screen, "judge", lambda jobs: {j.job_id: False for j in jobs})
+    kept, rejected, _ = screen.apply([legal, power], [legal, power], {}, cfg)
+    assert kept == [power] and rejected == [legal]
 
 
 def test_only_titles_whose_verdict_matters_are_judged_passes_first(memory, monkeypatch):

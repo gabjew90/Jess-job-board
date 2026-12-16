@@ -104,10 +104,10 @@ def probe(urls: list[str]) -> dict[str, bool]:
     return out
 
 
-def unscored(jobs: list[Job], config: dict, seen: dict, screened: dict) -> list[Job]:
+def unscored(jobs: list[Job], config: dict, seen: dict, screened: dict) -> list[list[Job]]:
     """The postings the daily run may score as new: those the keyword
-    filter passes on title, then those the title screen could rescue. Left
-    out: postings already tracked under any of the identities
+    filter passes on title, then those the title screen could rescue, each
+    with target employers first, as four lists. Left out: postings already tracked under any of the identities
     state.split_new matches on, and remembered title-screen drops, except a
     keyword pass at a target employer, which no drop holds back."""
     # An open record without a score failed to score: the daily run tries it
@@ -140,7 +140,11 @@ def unscored(jobs: list[Job], config: dict, seen: dict, screened: dict) -> list[
                  and not filters.is_excluded(j, config["title_exclusions"])]
     for j in kept + rescuable:
         first.setdefault(group_key(j.company, j.title), j)
-    return list(first.values())
+    groups_out: list[list[Job]] = [[], [], [], []]
+    for j in first.values():
+        groups_out[2 * (j.job_id not in kept_ids)
+                   + (company_key(j.company) not in targets)].append(j)
+    return groups_out
 
 
 def salary_range(text: str) -> str:
@@ -174,24 +178,22 @@ def _published_descriptions(config: dict) -> dict[str, tuple[str, str]]:
         return {}
 
 
-def add_descriptions(jobs: list[Job], known: dict[str, tuple[str, str]],
-                     targets: set[str] = frozenset()) -> None:
+def add_descriptions(groups: list[list[Job]], known: dict[str, tuple[str, str]]) -> None:
     """Fill in description and pay in place, from `known` or else from
-    Workday, at most DESCRIPTIONS_PER_RUN requests, the `targets` (company
-    keys) before anyone else. A tenant that refused
+    Workday, at most DESCRIPTIONS_PER_RUN requests, each group before the
+    next. A tenant that refused
     (429 after the shared retries) is not asked again tonight, and takes no
     slot. Work mode is left to the scorer: state.split_new treats one set
     here as the source's own and would blank it the next day, when the
     tracked posting comes without its description."""
     refused = lambda url: url.split("/")[2] in workday._gave_up  # noqa: E731
-    by_url = {j.url: j for j in jobs}
+    by_url = {j.url: j for group in groups for j in group}
     found = {u: known[u] for u in by_url if u in known}
     reused, asked = len(found), 0
-    ask = [u for u in by_url if u not in known and expiry.WORKDAY_URL.match(u) and not refused(u)]
-    first = [u for u in ask if company_key(by_url[u].company) in targets]
-    rest = [u for u in ask if company_key(by_url[u].company) not in targets]
     next_ok: dict[str, float] = {}
-    for url in chain(_paced(first, refused, next_ok), _paced(rest, refused, next_ok)):
+    for url in chain.from_iterable(
+            _paced([j.url for j in group if j.url not in known and expiry.WORKDAY_URL.match(j.url)],
+                   refused, next_ok) for group in groups):
         if asked >= DESCRIPTIONS_PER_RUN:
             break
         asked += 1
@@ -231,8 +233,7 @@ def build(repo: str) -> dict:
             if e.response is None or e.response.status_code != 404:
                 raise
             screened = {}   # a new board has none yet
-        add_descriptions(unscored(jobs, config, seen, screened), _published_descriptions(config),
-                         screen._targets(config))
+        add_descriptions(unscored(jobs, config, seen, screened), _published_descriptions(config))
     except Exception as e:  # noqa: BLE001 - the postings are worth publishing without them
         log.warning("%s: descriptions not fetched: %s", repo, e)
     return {"fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
