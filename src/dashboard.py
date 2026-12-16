@@ -600,11 +600,12 @@ def _health_row(s: dict) -> str:
 
 
 def _select_rows(state: dict, max_rows: int) -> tuple[list[dict], int, int]:
-    """Every active top and strong fit, plus up to `max_rows` others: fresh
-    ones (last 7 days) first, then by band. Good fits take no slot: new weak
-    ones used to push older strong ones off the page, where its search could
-    not find them (45 on Jess-job-board, 2026-12-15). If fresh rows alone
-    exceed the cap, they rank by band too. The
+    """Every active top and strong fit, plus up to `max_rows` others. Good
+    fits take no slot: new weak ones used to push older strong ones off the
+    page, where its search could not find them (45 on Jess-job-board,
+    2026-12-15). The slots go to fresh rows (last 7 days), whatever their
+    band, then to older ones by band. If fresh rows alone exceed the cap,
+    they rank by band too, unrated ones first. The
     closed toggle shows only genuine market closures (100 most recent):
     auto-archived misfits, feedback-hidden, and duplicate records stay in
     state for dedupe but are not listed."""
@@ -618,17 +619,13 @@ def _select_rows(state: dict, max_rows: int) -> tuple[list[dict], int, int]:
               and not (r.get("lowscore") or (suppressed(r) and not r.get("owner_closed")))]
     fresh_cutoff = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
     def rank(r):
-        # Band, then newest: a raw score would let pre-band numbers (82,
-        # 85) outrank every current strong posting.
-        return (BAND_SCORE.get(_band(r), -1), r.get("first_seen", ""))
-    fresh = [r for r in active if r.get("first_seen", "") > fresh_cutoff]
-    backlog = sorted((r for r in active if r.get("first_seen", "") <= fresh_cutoff),
-                     key=rank, reverse=True)
-    if len(fresh) > max_rows:  # a flood week: even fresh rows rank by band
-        fresh = sorted(fresh, key=rank, reverse=True)[:max_rows]
-    shown = fresh + backlog[:max(0, max_rows - len(fresh))]
+        # Band, then newest: a raw score would let pre-band numbers (60,
+        # 64) outrank every current posting of the same band. An unrated
+        # posting (its scoring failed) could be anything, so it goes first.
+        return (BAND_SCORE.get(_band(r), 100), r.get("first_seen", ""))
+    ranked = sorted(active, key=rank, reverse=True)
+    shown = sorted(ranked, key=lambda r: r.get("first_seen", "") <= fresh_cutoff)[:max_rows]
     closed_shown = sorted(closed, key=lambda r: str(r.get("closed", "")), reverse=True)[:100]
-    good.sort(key=rank, reverse=True)
     return applied + good + shown + closed_shown, len(every), len(closed)
 
 

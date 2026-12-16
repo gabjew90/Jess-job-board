@@ -144,8 +144,8 @@ def build_digest(records: list[dict],
         counts += f"{' · ' if counts else ''}⏳ **{len(groups[''])}** not yet rated"
     since = f"in the last {window_hours}h" if window_hours <= 24 else "since the last digest"
     lines.append(f"{counts or 'Nothing above the floor'} {since}. "
-                 f"**[Open the full board]({dashboard_url()})** for every posting "
-                 "and one-tap feedback.\n")
+                 f"**[Open the full board]({dashboard_url()})** for every top and strong "
+                 "fit, recent others and one-tap feedback.\n")
     # Top and strong roles get a full row with the rationale, lower ones a
     # line each. Rated weak and misfit roles sit below the digest floor and
     # only count toward `omitted`; their sections catch legacy records that
@@ -266,7 +266,7 @@ def build_digest(records: list[dict],
                          f"last results {s['last_results'] or 'never'}")
     # Not a bare URL in _italics_: mail apps autolinked the plain-text part
     # with the closing "_" attached, a 404. docs/404.html catches the rest.
-    lines.append(f"\n---\n[Full board with every posting and its history]({dashboard_url()})")
+    lines.append(f"\n---\n[Full board: every top and strong fit, plus recent others]({dashboard_url()})")
     return "\n".join(lines)
 
 
