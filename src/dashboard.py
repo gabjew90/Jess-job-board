@@ -600,31 +600,33 @@ def _health_row(s: dict) -> str:
 
 
 def _select_rows(state: dict, max_rows: int) -> tuple[list[dict], int, int]:
-    """Top-N active by band. Fresh rows (last 7 days) always show unless
-    they alone exceed the cap — then even fresh rows rank by band. The
+    """Every active top and strong fit, plus up to `max_rows` others. Good
+    fits take no slot: new weak ones used to push older strong ones off the
+    page, where its search could not find them (45 on Jess-job-board,
+    2026-12-15). The slots go to fresh rows (last 7 days), whatever their
+    band, then to older ones by band. If fresh rows alone exceed the cap,
+    they rank by band too, unrated ones first. The
     closed toggle shows only genuine market closures (100 most recent):
     auto-archived misfits, feedback-hidden, and duplicate records stay in
     state for dedupe but are not listed."""
     every = [r for r in state.values() if r.get("active", True)]
     # Applied roles always show (their own section), and take no slot.
     applied = [r for r in every if r.get("applied")]
-    active = [r for r in every if not r.get("applied")]
+    good = [r for r in every if not r.get("applied") and _band(r) in ("top", "strong")]
+    active = [r for r in every if not r.get("applied") and _band(r) not in ("top", "strong")]
     closed = [r for r in state.values() if not r.get("active", True)
               # The owner's 🚫 closed is a market closure too.
               and not (r.get("lowscore") or (suppressed(r) and not r.get("owner_closed")))]
     fresh_cutoff = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
     def rank(r):
-        # Band, then newest: a raw score would let pre-band numbers (82,
-        # 85) outrank every current strong posting.
-        return (BAND_SCORE.get(_band(r), -1), r.get("first_seen", ""))
-    fresh = [r for r in active if r.get("first_seen", "") > fresh_cutoff]
-    backlog = sorted((r for r in active if r.get("first_seen", "") <= fresh_cutoff),
-                     key=rank, reverse=True)
-    if len(fresh) > max_rows:  # a flood week: even fresh rows rank by band
-        fresh = sorted(fresh, key=rank, reverse=True)[:max_rows]
-    shown = fresh + backlog[:max(0, max_rows - len(fresh))]
+        # Band, then newest: a raw score would let pre-band numbers (60,
+        # 64) outrank every current posting of the same band. An unrated
+        # posting (its scoring failed) could be anything, so it goes first.
+        return (BAND_SCORE.get(_band(r), 100), r.get("first_seen", ""))
+    ranked = sorted(active, key=rank, reverse=True)
+    shown = sorted(ranked, key=lambda r: r.get("first_seen", "") <= fresh_cutoff)[:max_rows]
     closed_shown = sorted(closed, key=lambda r: str(r.get("closed", "")), reverse=True)[:100]
-    return applied + shown + closed_shown, len(every), len(closed)
+    return applied + good + shown + closed_shown, len(every), len(closed)
 
 
 def generate(state: dict, health_summary: list[dict] | None = None,
@@ -642,7 +644,7 @@ def generate(state: dict, health_summary: list[dict] | None = None,
     fresh = (now - timedelta(days=1)).strftime("%Y-%m-%d")  # NEW: today or yesterday
     live = [r for r in state.values() if r.get("active", True)]
     # The banner the digest shows at its top, served from Pages next to the page.
-    (OUT.parent / "banner.svg").write_text(themes.banner_svg(theme, html.escape(title)))
+    (OUT.parent / "banner.svg").write_text(themes.banner_svg(theme, html.escape(title)), encoding="utf-8")
     OUT.write_text(_PAGE.format(
         title=html.escape(title), theme_css=themes.css_vars(theme), art=theme["art"],
         verdict_js=_verdict_js(),
@@ -660,4 +662,4 @@ def generate(state: dict, health_summary: list[dict] | None = None,
         generated_iso=now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         rows="\n".join(_row(r, theme, fresh) for r in records),
         health_rows="\n".join(_health_row(s) for s in health_summary or []),
-    ))
+    ), encoding="utf-8")
