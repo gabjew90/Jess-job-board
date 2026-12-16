@@ -45,6 +45,7 @@ import requests
 from .. import health
 from ..models import Job
 from ..util import HEADERS, extract_pay, infer_work_mode, strip_html
+from .searches import each_term
 
 log = logging.getLogger(__name__)
 
@@ -242,7 +243,8 @@ def fetch_jibe(entry: dict, terms: list[str]) -> list[Job]:
     careers host; postings deep-link to /careers-home/jobs/<req_id>."""
     base = entry["base"].rstrip("/")
     jobs: dict[str, Job] = {}
-    for term in terms:
+
+    def search(term: str) -> None:
         resp = requests.get(f"{base}/api/jobs", headers={**HEADERS, "Accept": "application/json"},
                             params={"keywords": term, "page": 1, "limit": PAGE,
                                     "sortBy": "relevance", "descending": "false",
@@ -250,7 +252,6 @@ def fetch_jibe(entry: dict, terms: list[str]) -> list[Job]:
         resp.raise_for_status()
         payload = resp.json()
         results = payload.get("jobs") or []
-        health.searched(label(entry), term, len(results), payload.get("totalCount"), limit=PAGE)
         for j in results:
             d = j.get("data") or {}
             desc = strip_html(d.get("description", ""))
@@ -272,7 +273,10 @@ def fetch_jibe(entry: dict, terms: list[str]) -> list[Job]:
                 work_mode=infer_work_mode(title, location, desc),
             )
             jobs[job.job_id] = job
+        health.searched(label(entry), term, len(results), payload.get("totalCount"), limit=PAGE)
         time.sleep(1)
+
+    each_term(label(entry), terms, search, jobs)
     return list(jobs.values())
 
 
@@ -330,12 +334,12 @@ def fetch_smartrecruiters(entry: dict, terms: list[str]) -> list[Job]:
     is age-based."""
     base = f"https://api.smartrecruiters.com/v1/companies/{entry['company_id']}/postings"
     jobs: dict[str, Job] = {}
-    for term in terms:
+
+    def search(term: str) -> None:
         resp = requests.get(base, params={"q": term, "limit": 100}, headers=HEADERS, timeout=30)
         resp.raise_for_status()
         payload = resp.json()
         results = payload.get("content", [])
-        health.searched(label(entry), term, len(results), payload.get("totalFound"), limit=100)
         for p in results:
             pid = p.get("id")
             if not pid or pid in jobs:
@@ -358,7 +362,10 @@ def fetch_smartrecruiters(entry: dict, terms: list[str]) -> list[Job]:
                 date_posted=(p.get("releasedDate") or "")[:10], pay=extract_pay(desc),
                 work_mode=_mode((loc.get("remote") and "remote") or "", title, location, desc),
             )
+        health.searched(label(entry), term, len(results), payload.get("totalFound"), limit=100)
         time.sleep(1)
+
+    each_term(label(entry), terms, search, jobs)
     return list(jobs.values())
 
 
@@ -488,7 +495,8 @@ def fetch_eightfold(entry: dict, terms: list[str]) -> list[Job]:
     base, domain = entry["base"].rstrip("/"), entry["domain"]
     country = entry.get("location", "United States")
     found: dict[str, dict] = {}
-    for term in terms:
+
+    def search(term: str) -> None:
         read = 0
         for page in range(PAGES_PER_TERM):
             resp = requests.get(f"{base}/api/pcsx/search", headers=HEADERS, timeout=30,
@@ -504,8 +512,10 @@ def fetch_eightfold(entry: dict, terms: list[str]) -> list[Job]:
             if len(positions) < 10:
                 break
         health.searched(label(entry), term, read, data.get("count"), limit=PAGES_PER_TERM * 10)
+
+    refused = each_term(label(entry), terms, search, found)
     jobs: dict[str, Job] = {}
-    describe = True
+    describe = not refused
     for pid, pos in found.items():
         desc = ""
         if describe:
@@ -546,7 +556,8 @@ def fetch_paradox(entry: dict, terms: list[str]) -> list[Job]:
     jobs, and the locations, in that country."""
     base, country = entry["base"].rstrip("/"), entry.get("country")
     jobs: dict[str, Job] = {}
-    for term in terms:
+
+    def search(term: str) -> None:
         kept = read = 0
         # The site ranks worldwide, so a country's share of a page can be
         # small: read on, within PARADOX_MAX_PAGES, until the term has as
@@ -576,6 +587,8 @@ def fetch_paradox(entry: dict, terms: list[str]) -> list[Job]:
             if page * 10 >= (search.get("totalJob") or 0) or kept >= PAGES_PER_TERM * 10:
                 break
         health.searched(label(entry), term, read, search.get("totalJob"), limit=10)
+
+    each_term(label(entry), terms, search, jobs)
     return list(jobs.values())
 
 
@@ -586,7 +599,8 @@ def fetch_phenom(entry: dict, terms: list[str]) -> list[Job]:
     America") keeps only the jobs, and the locations, in that country."""
     base, country = entry["base"].rstrip("/"), entry.get("country")
     jobs: dict[str, Job] = {}
-    for term in terms:
+
+    def search(term: str) -> None:
         read = 0
         for page in range(PAGES_PER_TERM):
             resp = requests.get(f"{base}/search-results", headers=HEADERS, timeout=30,
@@ -622,6 +636,8 @@ def fetch_phenom(entry: dict, terms: list[str]) -> list[Job]:
             if len(results) < 10:
                 break
         health.searched(label(entry), term, read, search.get("totalHits"), limit=PAGES_PER_TERM * 10)
+
+    each_term(label(entry), terms, search, jobs)
     return list(jobs.values())
 
 
@@ -648,7 +664,7 @@ def fetch(config: dict) -> list[Job]:
             got = PROVIDERS[entry["provider"]](entry, entry.get("terms") or config["search_terms"])
             out.extend(got)
             log.info("%s: %d postings", name, len(got))
-            health.record(name, ok=True, count=len(got))
+            health.finished(name, len(got))
         except Exception as e:  # noqa: BLE001 - per-source isolation by design
             log.warning("SOURCE FAILURE %s: %s", name, e)
             health.record(name, ok=False, error=e)

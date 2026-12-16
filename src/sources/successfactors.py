@@ -18,6 +18,7 @@ import requests
 from .. import health
 from ..models import Job
 from ..util import HEADERS, extract_pay, infer_work_mode, strip_html
+from .searches import each_term
 
 log = logging.getLogger(__name__)
 
@@ -161,7 +162,8 @@ def label(board: dict) -> str:
 
 def fetch_board(board: dict, terms: list[str]) -> list[Job]:
     jobs: dict[str, Job] = {}
-    for term in terms:
+
+    def search(term: str) -> None:
         resp = requests.get(f"{board['base']}/search/",
                             params={"q": term, "sortColumn": "referencedate",
                                     "sortDirection": "desc"},
@@ -169,8 +171,6 @@ def fetch_board(board: dict, terms: list[str]) -> list[Job]:
         resp.raise_for_status()
         rows = parse_rows(resp.text)
         total = TOTAL_RE.search(resp.text)
-        health.searched(label(board), term, len(rows),
-                        int(re.sub(r"\D", "", total.group(1)) or 0) if total else None, limit=PAGE)
         for href, title, location, posted in rows:
             url = board["base"] + href.split("?")[0]
             desc = _description(url)
@@ -186,7 +186,11 @@ def fetch_board(board: dict, terms: list[str]) -> list[Job]:
                 work_mode=infer_work_mode(title, location, desc),
             )
             jobs[job.job_id] = job
+        health.searched(label(board), term, len(rows),
+                        int(re.sub(r"\D", "", total.group(1)) or 0) if total else None, limit=PAGE)
         time.sleep(1)
+
+    each_term(label(board), terms, search, jobs)
     return list(jobs.values())
 
 
@@ -208,7 +212,7 @@ def fetch(config: dict) -> list[Job]:
             got = fetch_board(board, config["search_terms"])
             out.extend(got)
             log.info("%s: %d postings", name, len(got))
-            health.record(name, ok=True, count=len(got))
+            health.finished(name, len(got))
         except Exception as e:  # noqa: BLE001 - per-source isolation by design
             log.warning("SOURCE FAILURE %s: %s", name, e)
             health.record(name, ok=False, error=e)

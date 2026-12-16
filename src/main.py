@@ -107,6 +107,13 @@ def main() -> None:
         log.warning("Rescuing %d previously unscored records (failed chunks)",
                     len(rescue_jobs))
 
+    # Records flagged for another scoring (state.note_scored).
+    flagged_ids = state_mod.rescore_due(seen, new_ids | {j.job_id for j in rescue_jobs}, description_for)
+    flagged_jobs = [from_record(jid) for jid in flagged_ids]
+    flagged_bands = {jid: seen[jid].get("band") for jid in flagged_ids}
+    if flagged_jobs:
+        log.info("Re-scoring %d records flagged for it", len(flagged_jobs))
+
     # One-time re-scoring after a rubric or fetcher change: records scored
     # before `rescore_scored_before` are scored again when they banded in
     # `rescore_bands` (default top and strong), or come from a source in
@@ -120,7 +127,7 @@ def main() -> None:
     rescore_jobs = []
     cutoff = config.get("rescore_scored_before")
     if cutoff:
-        taken = new_ids | {j.job_id for j in rescue_jobs}
+        taken = new_ids | {j.job_id for j in rescue_jobs} | set(flagged_ids)
         sources = set(config.get("rescore_sources", []))
         bands = set(config.get("rescore_bands", ["top", "strong"]))
         unknown = bands - set(triage.BAND_ORDER)
@@ -156,12 +163,13 @@ def main() -> None:
             log.info("Re-scoring %d of %d records scored before %s",
                      len(rescore_jobs), total, cutoff)
 
-    to_score = new_jobs + rescue_jobs + rescore_jobs
+    to_score = new_jobs + rescue_jobs + flagged_jobs + rescore_jobs
     scores = triage.score(to_score, fb["text"])
     # A re-score that drops a top, strong or possible record two or more
     # bands is checked once more (triage.confirm_drops).
-    triage.confirm_drops(rescore_jobs, scores,
-                         {j.job_id: seen[state_key[j.job_id]] for j in rescore_jobs}, fb["text"])
+    again = flagged_jobs + rescore_jobs
+    triage.confirm_drops(again, scores,
+                         {j.job_id: seen[state_key[j.job_id]] for j in again}, fb["text"])
     fingerprint = triage.scoring_fingerprint(fb["text"])
     # Clear misfits (score < 25) are auto-archived: they stay in state for
     # dedupe but never occupy the dashboard or future attention.
@@ -176,6 +184,7 @@ def main() -> None:
                                           "seniority_match")})
             rec.pop("pay_capped", None)
             rec["scoring_fingerprint"] = fingerprint
+            state_mod.note_scored(rec, bool(job.description))
             if s["score"] < archive_floor:
                 rec["active"] = False
                 rec["closed"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -208,6 +217,7 @@ def main() -> None:
                  if r.get("active", True) or r.get("pay_capped"))
     if capped:
         log.info("Pay floor $%s: %d records capped at possible", f"{floor:,.0f}", capped)
+    state_mod.announce_raised(seen, flagged_bands)
     # Best matches (owner, 2026-11-26): top roles whose title matches config
     # "spotlight" sort first on the board and lead the digest.
     try:

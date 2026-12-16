@@ -195,7 +195,8 @@ of 2026-08 are noted there — e.g. Microsoft moved from
   pay by design; check the posting page.
 - Source health: `ok`, `empty` (answered, nothing found), `truncated` (every
   search answered, but some had more results than were read), `partial`
-  (some searches failed) or `failed`, on the board and, unless `ok` or
+  (some searches failed; what the others found is kept, and a careers
+  site that refuses one gets no more searches that run) or `failed`, on the board and, unless `ok` or
   `truncated`, in the digest. The board's "Left unread" column compares
   results read with the site's own totals; searches overlap and most unread
   results are irrelevant, so it is not a count of missed roles. The run log
