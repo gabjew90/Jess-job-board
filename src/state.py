@@ -42,6 +42,21 @@ def mark_digest(at: str) -> None:
     DIGEST_FILE.write_text(json.dumps({"last_posted_at": at}) + "\n")
 
 
+def last_outage() -> str:
+    """When the last outage-only digest went out since the last full one."""
+    try:
+        return json.loads(DIGEST_FILE.read_text()).get("outage_posted_at", "")
+    except (OSError, ValueError):
+        return ""
+
+
+def mark_outage(at: str) -> None:
+    """Kept apart from the digest's own time: an outage mail must not make
+    the day's next run hold back the roles it finds."""
+    DIGEST_FILE.parent.mkdir(parents=True, exist_ok=True)
+    DIGEST_FILE.write_text(json.dumps({"last_posted_at": last_digest(), "outage_posted_at": at}) + "\n")
+
+
 def prune(state: dict, retention_days: int) -> dict:
     """Drop records closed (or, lacking a date, first seen) before the
     cutoff. Open postings stay however old: dropping one would bring it

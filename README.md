@@ -193,6 +193,11 @@ of 2026-08 are noted there — e.g. Microsoft moved from
   JavaScript widget from an internal API — they appear in no fetchable
   text (search API, page HTML, or per-job JSON). Amazon rows show blank
   pay by design; check the posting page.
+- Source health: `ok`, `empty` (answered, nothing found), `partial` (some
+  searches failed) or `failed`, on the board and, unless `ok`, in the
+  digest. A day with no new or closed postings sends no digest unless a main
+  feed is down (Indeed, the Workday cache, a hyperscaler, or most boards of
+  one provider).
 - Posting liveness: a posting closes only when its source says it is gone on
   two looks at least 12 hours apart, never on a timer. A board that fails
   to answer proves nothing, and one that suddenly lists nothing or loses

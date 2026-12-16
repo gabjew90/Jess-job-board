@@ -586,7 +586,7 @@ def _row(rec: dict, theme: dict | None = None, fresh: str = "") -> str:
     )
 
 
-_STATUS_ICON = {"ok": "✅", "empty": "⚠️", "failed": "❌"}
+_STATUS_ICON = {"ok": "✅", "empty": "⚠️", "partial": "🟡", "failed": "❌"}
 
 
 def _health_row(s: dict) -> str:

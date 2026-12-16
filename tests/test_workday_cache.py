@@ -57,7 +57,7 @@ def test_fresh_cache_supplies_postings_and_board_health(monkeypatch):
     serve(monkeypatch, cache())
     jobs = workday.fetch(CONFIG)
     assert [(j.title, j.url, j.date_posted) for j in jobs] == [("Product Manager", URL, "2026-11-27")]
-    assert health._current["workday:acme"] == {"ok": True, "count": 1, "error": None}
+    assert health._current["workday:acme"] == {"ok": True, "count": 1, "error": None, "tried": 1, "failed": 0}
     assert health._current["workday:down"]["ok"] is False
     assert health._current["workday-cache"]["ok"] is True
 
@@ -205,7 +205,7 @@ def test_two_sites_of_one_tenant_keep_their_own_cache_health(monkeypatch):
                                      "workday:acme-second": {"ok": False, "count": 0, "error": "503"}}))
     workday.fetch({**CONFIG, "workday_boards": boards})
     assert health._current["workday:acme"]["ok"] is True
-    assert health._current["workday:acme-second"] == {"ok": False, "count": 0, "error": "503"}
+    assert health._current["workday:acme-second"] == {"ok": False, "count": 0, "error": "503", "tried": 1, "failed": 1}
     serve(monkeypatch, cache())   # a cache built before the second site was added
     monkeypatch.setattr(health, "_current", {})
     workday.fetch({**CONFIG, "workday_boards": boards})
@@ -333,3 +333,10 @@ def test_a_description_failure_still_publishes_the_postings(monkeypatch):
     monkeypatch.setattr(workday_cache, "_raw", lambda repo, path: {})   # no filter rules: raises
     monkeypatch.setattr(workday, "fetch_direct", lambda config: [job("Energy Manager")])
     assert [j["title"] for j in workday_cache.build("owner/repo")["jobs"]] == ["Energy Manager"]
+
+
+def test_a_board_with_refused_searches_stays_partial_through_the_cache(monkeypatch):
+    part = {"ok": True, "count": 1, "error": "429", "tried": 7, "failed": 2}
+    serve(monkeypatch, cache(boards={"workday:acme": part}))
+    workday.fetch(CONFIG)
+    assert health._current["workday:acme"] == part

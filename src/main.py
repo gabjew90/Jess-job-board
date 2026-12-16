@@ -284,7 +284,8 @@ def main() -> None:
     if last and hours < DIGEST_GAP_HOURS:
         log.info("Last digest %dh ago (%s); %d postings and %d closures wait "
                  "for the next one", hours, last, len(window), len(closed_list))
-    elif window or closed_list:
+    elif window or closed_list or notify.outage_due(
+            health.summary(), now, DIGEST_GAP_HOURS):
         # Digest floor never sits below the archive floor.
         digest_floor = max(config.get("digest_min_score", 40), archive_floor)
         # Weekly (Mondays): sample archived records for hand-grading — the
@@ -317,7 +318,8 @@ def main() -> None:
                 else:
                     r["digest_unrated"] = True
             state_mod.save(seen)
-            state_mod.mark_digest(now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+            mark = state_mod.mark_digest if window or closed_list else state_mod.mark_outage
+            mark(now.strftime("%Y-%m-%dT%H:%M:%SZ"))
     else:
         log.info("No new or closed postings since the last digest; skipping notification.")
 

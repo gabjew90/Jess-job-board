@@ -6,12 +6,12 @@ the digest is just printed.
 import logging
 import re
 import os
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 import requests
 
 from .models import Job
-from . import themes
+from . import state, themes
 from .util import best_link
 from .dashboard import BAND_SCORE, GROUP_NAMES, _band, _reason, place_summary
 
@@ -272,10 +272,19 @@ def build_digest(records: list[dict],
             lines.append(f"- **`{provider}`: {len(group)} of {total} boards failed** ({error}). "
                          f"New postings from them are not arriving; last results {last}")
             unhealthy = [s for s in unhealthy if s not in group]
+        # Still delivering, so one line for all of them, after the rest.
+        partial = [s for s in unhealthy if s["status"] == "partial"]
+        unhealthy = [s for s in unhealthy if s not in partial]
         for s in unhealthy:
             detail = s["error"] or "returned 0 results"
             lines.append(f"- `{s['source']}`: {s['status']} ({detail[:120]}) — "
                          f"last results {s['last_results'] or 'never'}")
+        if partial:
+            # "3 of 7 searches failed" is enough; the watch names companies.
+            brief = lambda s: ((s["error"] or "")[:120] if s["source"].startswith("indeed-watch")  # noqa: E731
+                               else (s["error"] or "").split(": ")[0])
+            lines.append("- Partly checked: "
+                         + ", ".join(f"`{s['source']}` ({brief(s)})" for s in partial))
     # Not a bare URL in _italics_: mail apps autolinked the plain-text part
     # with the closing "_" attached, a 404. docs/404.html catches the rest.
     lines.append(f"\n---\n[Full board: every top and strong fit, plus recent others]({dashboard_url()})")
@@ -330,14 +339,37 @@ def digest_title(records: list[dict], closed_recs: list[dict] | None = None,
     return title
 
 
-def _outage_flag(health_summary: list[dict] | None) -> str:
-    """' · ⚠️ workday down' for the subject line when most of a provider's
-    boards failed: the one source issue that must not sit unread."""
+def outages(health_summary: list[dict] | None) -> list[str]:
+    """The sources whose loss hides a large part of the market: a main feed
+    that failed or returned nothing at all, and a provider most of whose
+    boards failed. One employer's board is not one of them."""
+    down = [s["source"].split(" (")[0].replace("jobspy:", "") for s in health_summary or []
+            if s["status"] in ("failed", "empty") and not s.get("count")   # a late cache still delivers
+            and (":" not in s["source"] or s["source"] == "jobspy:indeed")]
     by: dict[str, list[bool]] = {}
     for s in health_summary or []:
         if ":" in s["source"]:
             by.setdefault(s["source"].split(":", 1)[0], []).append(s["status"] == "failed")
-    down = [p for p, fails in by.items() if len(fails) >= 4 and sum(fails) > len(fails) / 2]
+    down += [p for p, fails in by.items() if len(fails) >= 4 and sum(fails) > len(fails) / 2]
+    if "workday" in down and "workday-cache" in down:   # one cause
+        down.remove("workday-cache")
+    return down
+
+
+def outage_due(health_summary: list[dict] | None, now: datetime, gap_hours: int) -> bool:
+    """On a day with nothing new, only a main feed being down is worth a
+    mail: silence would look the same as a quiet market. Once a day."""
+    if not outages(health_summary):
+        return False
+    last = state.last_outage()
+    return not last or now - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ").replace(
+        tzinfo=timezone.utc) >= timedelta(hours=gap_hours)
+
+
+def _outage_flag(health_summary: list[dict] | None) -> str:
+    """' · ⚠️ workday down' for the subject line: the one kind of source
+    issue that must not sit unread."""
+    down = outages(health_summary)
     return f" · ⚠️ {', '.join(down)} down" if down else ""
 
 
