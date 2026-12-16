@@ -82,6 +82,14 @@ def record(source: str, ok: bool, count: int = 0, error: str | None = None,
         entry["error"] = str(error)[:200]
 
 
+def finished(source: str, count: int) -> None:
+    """A fetch that produced results, however many searches it took: those
+    searched() saw answered, and the failed ones are recorded already."""
+    entry = _entry(source)
+    answered = entry.get("searches", 0) - (entry["tried"] - entry["failed"])
+    record(source, ok=True, count=count, tried=answered or (0 if entry["failed"] else 1))
+
+
 def _load_runs() -> list[dict]:
     if FILE.exists():
         return json.loads(FILE.read_text()).get("runs", [])
