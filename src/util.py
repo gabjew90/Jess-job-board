@@ -114,7 +114,8 @@ def group_key(company: str, title: str) -> tuple:
 
 def strip_html(text: str) -> str:
     text = html.unescape(text or "")
-    text = re.sub(r"<[^>]+>", " ", text)
+    # Again after the tags: Greenhouse escapes its HTML, entities included.
+    text = html.unescape(re.sub(r"<[^>]+>", " ", text))
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -268,23 +269,87 @@ ROLE_MARKERS = (
 )
 
 
-def role_excerpt(description: str, limit: int) -> str:
+_PIECE = re.compile(r"(?<=[.!?:;])\s+|\s+[•·●▪*-]\s+")   # sentence ends and bullets
+
+
+def _pieces(text: str):
+    """(start, end) of each sentence or bullet."""
+    at = 0
+    for m in _PIECE.finditer(text):
+        if m.start() > at:
+            yield at, m.start()
+        at = m.end()
+    if at < len(text):
+        yield at, len(text)
+
+
+def _piece_key(text: str) -> str:
+    return re.sub(r"\W", "", text.lower())[:160]
+
+
+_LEVEL = re.compile(r"\b(?:senior|sr|junior|jr|staff|principal|lead|associate|i{1,3}|iv|v|\d+)\b\.?")
+
+
+def _role_family(title: str) -> str:
+    """'Sr. Solar Tech II - Austin, TX' and 'Solar Tech (Night)' are one."""
+    base = re.split(r"\s[-–—|]\s|[,(/]", title.lower())[0]
+    return re.sub(r"\W", "", _LEVEL.sub("", base)) or _piece_key(title)
+
+
+def shared_text(jobs) -> dict[str, set[str]]:
+    """Per company, the sentences that say nothing about one job: those found
+    under at least four of its role titles and 15% of them (company
+    introductions, benefits, legal notices). One role posted for several
+    cities or levels counts once, since its duties repeat too. The share
+    matters for SpaceX, whose many technician roles have duties in common."""
+    titles: dict[str, set] = {}
+    where: dict[str, dict[str, set]] = {}
+    for j in jobs:
+        if not j.description:
+            continue
+        company, title = company_key(j.company), _role_family(j.title)
+        titles.setdefault(company, set()).add(title)
+        found = where.setdefault(company, {})
+        for a, b in _pieces(j.description):
+            key = _piece_key(j.description[a:b])
+            if len(key) > 20:
+                found.setdefault(key, set()).add(title)
+    return {c: {k for k, t in found.items() if len(t) >= max(4, 0.15 * len(titles[c]))}
+            for c, found in where.items()}
+
+
+def role_excerpt(description: str, limit: int, shared: set[str] | frozenset = frozenset()) -> str:
     """Excerpt the part of a posting that describes the ROLE.
 
     Many postings open with company boilerplate ("About X…") long enough to
     consume the whole prompt budget, starving the scorer of actual scope —
     which then reads as "scope unclear" and depresses the band. When a
     role-content marker appears after leading boilerplate, start there.
+
+    A marker can also sit in the closing text: 113 of Fluidstack's 212
+    postings were scored on "You will receive a confirmation email..."
+    (2026-12-16). So the excerpt never starts too late to fill `limit`, and
+    when less than half as much of it is about this job as of the best
+    passage, going by the company's `shared` text (shared_text), it starts
+    at that passage instead.
     """
     if not description or len(description) <= limit:
         return description or ""
-    low = description.lower()
+    low, last = description.lower(), len(description) - limit
     starts = [low.find(m) for m in ROLE_MARKERS]
     hits = [i for i in starts if i > 150]
-    if hits:
-        start = max(0, min(hits) - 100)
-        return description[start:start + limit]
-    return description[:limit]
+    start = min(max(0, min(hits) - 100), last) if hits else 0
+    if shared:
+        own = [(a, b) for a, b in _pieces(description)
+               if len(key := _piece_key(description[a:b])) > 20 and key not in shared]
+
+        def about_the_job(s: int) -> int:
+            return sum(max(0, min(b, s + limit) - max(a, s)) for a, b in own)
+
+        best = max((min(a, last) for a, _ in own), key=lambda s: (about_the_job(s), -s), default=start)
+        if about_the_job(start) < 0.5 * about_the_job(best):
+            start = best
+    return description[start:start + limit]
 
 
 # Sources whose links die on their own schedule, independent of the

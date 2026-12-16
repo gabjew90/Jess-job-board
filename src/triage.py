@@ -20,7 +20,7 @@ import subprocess
 from pathlib import Path
 
 from .models import Job
-from .util import role_excerpt
+from .util import company_key, role_excerpt
 
 log = logging.getLogger(__name__)
 
@@ -133,9 +133,10 @@ def _parse_json(text: str) -> list[dict]:
 # main.py, so the eval grades what production serves — while the cap was
 # in main.py the eval graded an intermediate band no record ever carried.
 # Bump POLICY_VERSION when this policy changes, so scoring_fingerprint
-# distinguishes records scored under it.
+# distinguishes records scored under it. 2: the excerpt follows the job, not
+# the first marker (2026-12-16).
 SENIORITY_CAP = "weak"
-POLICY_VERSION = 1
+POLICY_VERSION = 2
 
 
 def pay_cap(rec: dict, floor: float) -> bool:
@@ -252,10 +253,19 @@ def confirm_drops(jobs: list[Job], scores: dict[str, dict], prior: dict[str, dic
     return len(dropped)
 
 
+# Each company's boilerplate, from this run's postings (util.shared_text).
+# main.py fills it; empty, excerpts rely on the role markers alone.
+SHARED: dict[str, set[str]] = {}
+
+
+def _excerpt(job: Job) -> str:
+    return role_excerpt(job.description, 1500, SHARED.get(company_key(job.company), frozenset()))
+
+
 def _score_chunk(chunk: list[Job], profile: str, feedback: str) -> dict[str, dict]:
     postings = "\n\n".join(
         f"job_id: {j.job_id}\ntitle: {j.title}\ncompany: {j.company}\n"
-        f"location: {j.location}\ndescription: {role_excerpt(j.description, 1500)}"
+        f"location: {j.location}\ndescription: {_excerpt(j)}"
         for j in chunk
     )
     raw = _run_claude(SCORE_PROMPT.format(profile=profile, feedback=feedback,
