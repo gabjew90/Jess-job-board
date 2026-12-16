@@ -263,7 +263,10 @@ def main() -> None:
               if r.get("active", True) and not r.get("applied")
               and ((r["first_seen_at"] > since if r.get("first_seen_at")
                     else r.get("first_seen") == today)
-                   or (r.get("digest_unrated") and r.get("band")))]
+                   or (r.get("digest_unrated") and r.get("band"))
+                   # A good fit that reopened: an earlier digest may have
+                   # called it closed.
+                   or (r.get("reopened_at") and r.get("band") in ("top", "strong")))]
     closed_since = (since[:10] if last else today)
     # Reported per closure date, so a posting that reopens and closes again
     # is reported again.
@@ -306,6 +309,8 @@ def main() -> None:
                              window_hours=hours):
             for r in closed_list:
                 r["closed_notified"] = str(r.get("closed", ""))[:10]
+            for r in seen.values():   # announced, or not worth a line
+                r.pop("reopened_at", None)
             for r in window:
                 if r.get("band"):
                     r.pop("digest_unrated", None)

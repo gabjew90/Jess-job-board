@@ -193,8 +193,12 @@ of 2026-08 are noted there — e.g. Microsoft moved from
   JavaScript widget from an internal API — they appear in no fetchable
   text (search API, page HTML, or per-job JSON). Amazon rows show blank
   pay by design; check the posting page.
-- Posting liveness: a posting closes only when its source says it is gone,
-  never on a timer. Full-list sources (ATS boards; Radancy/HiBob/ADP/Breezy
+- Posting liveness: a posting closes only when its source says it is gone on
+  two looks at least 12 hours apart, never on a timer. A board that fails
+  to answer proves nothing, and one that suddenly lists nothing or loses
+  most of its postings must stay that way for a week. A renamed posting is
+  recognised by the board's own id. A top or strong role that reopens is in
+  the next digest, marked "open again". Full-list sources (ATS boards; Radancy/HiBob/ADP/Breezy
   careers sites; the Edged feed) are snapshot-diffed exactly; keyword-search
   sources are probed each run (Indeed by job key through its API, Workday
   through the CxS job endpoint, SuccessFactors by its error-page redirect,

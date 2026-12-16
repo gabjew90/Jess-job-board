@@ -109,6 +109,9 @@ def _reopen(rec: dict, job: Job) -> bool:
     rec["active"] = True
     rec.pop("closed", None)
     rec["reopened"] = _today()
+    # The listing that proved it open is the one to link to and check next.
+    rec.update(url=job.url, source=job.source)
+    rec["reopened_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     log.info("State: reopened %s @ %s", rec.get("title"), rec.get("company"))
     return True
 

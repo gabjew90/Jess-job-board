@@ -87,6 +87,16 @@ def _quiet_board(s: dict) -> bool:
     return not last or last < (date.today() - timedelta(days=QUIET_DAYS)).isoformat()
 
 
+def _reopened(r: dict) -> bool:
+    """Reopened since the last digest it was in (main clears the mark)."""
+    return bool(r.get("reopened_at"))
+
+
+def _lead_order(r: dict):
+    """New roles before reopened ones, then _spot_first."""
+    return (_reopened(r), _spot_first(r))
+
+
 def _closed_worth(r: dict) -> bool:
     return bool(r.get("applied")) or _band(r) in ("top", "strong")
 
@@ -156,9 +166,11 @@ def build_digest(records: list[dict],
         lines.append(f"\n## {th['icons'][band]} {GROUP_NAMES[band]}\n")
         lines.append("| Role | Company | Location | Mode | Pay | Posted |")
         lines.append("|---|---|---|---|---|---|")
-        for r in sorted(groups[band], key=_spot_first):
+        for r in sorted(groups[band], key=_lead_order):
             why = _reason(r)
             rationale = f"<br><sub>{_esc(why, 160)}</sub>" if why else ""
+            if _reopened(r):
+                rationale = " 🔁 open again" + rationale
             lines.append(
                 f"| [{_esc(r.get('title'), 70)}]({best_link(r)}){rationale} "
                 f"| {_esc(r.get('company'))} | {_place(r)} "
@@ -226,7 +238,7 @@ def build_digest(records: list[dict],
         lines.append("\n## 🔗 New careers pages tracked\n")
         lines.append("These companies kept showing up through job sites, so the "
                      "watcher now reads their own careers pages: direct links, "
-                     "full descriptions, and closures spotted the same day.")
+                     "full descriptions, and closures spotted within a day or two.")
         lines += [f"- **{d['company']}** ({str(d['provider']).title()})"
                   for d in discovered]
     # Each company is probed once per 30 days, so this is its only mention.
@@ -282,7 +294,7 @@ def digest_title(records: list[dict], closed_recs: list[dict] | None = None,
     """The issue title, which is also the notification email's subject, so
     it leads with the best role (owner, 2026-10-02): "⚡ Top fit: Senior
     Product Manager at Google (+2 top, 5 strong)". The role named is the
-    first row of the digest's best section. The tally comes last: a phone
+    first row of the digest's best section, new roles before reopened ones. The tally comes last: a phone
     inbox may cut it, and the role matters more. GitHub adds the repo name
     and issue number around the title."""
     th = themes.get(theme)
@@ -295,11 +307,13 @@ def digest_title(records: list[dict], closed_recs: list[dict] | None = None,
     band = next((b for b in ("top", "strong", "possible")
                  if any((r.get("title") or "").strip() for r in groups.get(b, []))), None)
     if band:
-        best = next(r for r in sorted(groups[band], key=_spot_first)
+        best = next(r for r in sorted(groups[band], key=_lead_order)
                     if (r.get("title") or "").strip())
         role = _short(best["title"], 45)
         if (best.get("company") or "").strip():
             role += f" at {_short(best['company'], 25)}"
+        if _reopened(best):
+            role += " (open again)"
         label = {"top": "Top fit", "strong": "Strong fit"}.get(band, "Possible fit")
         others = [f"{len(groups.get(b, [])) - (b == band)} {b}" for b in ("top", "strong")
                   if len(groups.get(b, [])) - (b == band) > 0]
