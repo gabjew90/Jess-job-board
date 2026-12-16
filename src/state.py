@@ -109,6 +109,7 @@ def _reopen(rec: dict, job: Job) -> bool:
     rec["active"] = True
     rec.pop("closed", None)
     rec["reopened"] = _today()
+    rec["reopened_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     log.info("State: reopened %s @ %s", rec.get("title"), rec.get("company"))
     return True
 

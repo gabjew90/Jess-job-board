@@ -443,3 +443,11 @@ def test_indeed_search_terms_add_job_board_searches_only(monkeypatch):
         jobspy_source.fetch({**config, "sites": ["indeed"], "indeed_search_terms": bad})
     assert [t for _, t in asked] == ["data center power", "data center energy",
                                      "data center power", "data center energy", "modular data center"]
+
+
+def test_a_reopened_good_fit_is_marked_in_the_digest():
+    from src import notify
+    r = {"title": "VP of Programs", "company": "XCimer", "band": "strong", "score": 75, "url": "https://x/1",
+         "location": "Denver, CO", "first_seen_at": "2026-11-01T00:00:00Z", "reopened_at": "2026-12-06T01:00:00Z"}
+    assert "open again" in notify.build_digest([r], health_summary=[])
+    assert "open again" not in notify.build_digest([{**r, "reopened_at": ""}], health_summary=[])

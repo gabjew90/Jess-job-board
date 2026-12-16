@@ -87,6 +87,11 @@ def _quiet_board(s: dict) -> bool:
     return not last or last < (date.today() - timedelta(days=QUIET_DAYS)).isoformat()
 
 
+def _reopened(r: dict) -> bool:
+    """In this digest because it reopened, not because it is new."""
+    return bool(r.get("reopened_at")) and r["reopened_at"] > r.get("first_seen_at", "")
+
+
 def _closed_worth(r: dict) -> bool:
     return bool(r.get("applied")) or _band(r) in ("top", "strong")
 
@@ -159,6 +164,8 @@ def build_digest(records: list[dict],
         for r in sorted(groups[band], key=_spot_first):
             why = _reason(r)
             rationale = f"<br><sub>{_esc(why, 160)}</sub>" if why else ""
+            if _reopened(r):
+                rationale = " 🔁 open again" + rationale
             lines.append(
                 f"| [{_esc(r.get('title'), 70)}]({best_link(r)}){rationale} "
                 f"| {_esc(r.get('company'))} | {_place(r)} "

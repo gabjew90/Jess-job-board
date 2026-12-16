@@ -274,8 +274,7 @@ def fetch(config: dict) -> list[Job]:
         if entry.get("region"):
             region = str(entry["region"]).lower()
             # Only Greenhouse takes a region. A bad one is a config error,
-            # not an outage: skip the board without a health record, since
-            # a failed board stops expiry for every board of its provider.
+            # not an outage: skip the board without a health record.
             if provider != "greenhouse" or region not in GREENHOUSE_BOARD_HOSTS:
                 log.warning("CONFIG ERROR %s / %s: unknown region %r; board skipped",
                             provider, board, entry["region"])

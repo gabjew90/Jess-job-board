@@ -21,6 +21,7 @@ def rec(source, url="https://x/1", **kw):
 def quiet(monkeypatch):
     monkeypatch.setattr(expiry.time, "sleep", lambda s: None)
     monkeypatch.setattr(health, "_current", {})
+    monkeypatch.setattr(expiry, "CONFIRM_HOURS", 0)   # one look closes, but where a test says otherwise
     monkeypatch.setattr(expiry, "PROBES", dict(expiry.PROBES))
     monkeypatch.setattr(expiry, "_indeed_expired", lambda keys: {})
 
@@ -338,3 +339,95 @@ def test_indeed_headers_need_the_api_key(monkeypatch):
 def test_indeed_headers_found_in_installed_jobspy():
     pytest.importorskip("jobspy")
     assert "indeed-api-key" in (expiry.indeed_headers() or {})
+
+
+# Two looks before a closure (2026-12-15)
+
+BOARDS = {"ats_boards": [{"provider": "greenhouse", "board": "acme", "company": "Acme"},
+                         {"provider": "greenhouse", "board": "other", "company": "Other"}]}
+
+
+def gh(n, title="Role", company="Acme"):
+    return Job(title=title, company=company, location="US", source="greenhouse",
+               url=f"https://boards.greenhouse.io/x/jobs/{n}00000")
+
+
+def stored(j):
+    return {"title": j.title, "company": j.company, "location": j.location, "url": j.url,
+            "source": j.source, "active": True}
+
+
+def ago(hours):
+    from datetime import datetime, timedelta, timezone
+    return (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime(expiry.STAMP)
+
+
+@pytest.fixture
+def two_looks(monkeypatch):
+    monkeypatch.setattr(expiry, "CONFIRM_HOURS", 12)
+    health.record("greenhouse:acme", ok=True, count=9)
+
+
+def test_a_posting_closes_on_the_second_miss_not_the_first(two_looks):
+    seen = {"a": stored(gh(1))}
+    assert expiry.sweep(seen, [], BOARDS) == [] and seen["a"]["active"]
+    assert expiry.sweep(seen, [], BOARDS) == [], "a second run the same day is not a second look"
+    seen["a"]["missing_since"] = ago(13)
+    assert expiry.sweep(seen, [], BOARDS) == [seen["a"]]
+    assert not seen["a"]["active"] and "missing_since" not in seen["a"]
+
+
+def test_a_posting_seen_again_starts_over(two_looks):
+    seen = {"a": {**stored(gh(1)), "missing_since": ago(13)}}
+    expiry.sweep(seen, [gh(1)], BOARDS)
+    assert "missing_since" not in seen["a"] and seen["a"]["active"]
+
+
+def test_a_renamed_posting_is_not_missing(two_looks):
+    """XCimer, 2026-12-05: "Head of PMO" became "VP of Programs"."""
+    seen = {"a": {**stored(gh(1, "Head of PMO")), "missing_since": ago(13)}}
+    assert expiry.sweep(seen, [gh(1, "VP of Programs")], BOARDS) == []
+    assert "missing_since" not in seen["a"]
+
+
+def test_only_the_records_own_board_must_have_answered(two_looks):
+    health.record("greenhouse:other", ok=False, error="503")
+    seen = {"a": {**stored(gh(1)), "missing_since": ago(13)},
+            "b": {**stored(gh(2, company="Other")), "missing_since": ago(13)}}
+    assert expiry.sweep(seen, [], BOARDS) == [seen["a"]]
+    assert seen["b"]["active"] and seen["b"]["missing_since"], "a failed board proves nothing either way"
+
+
+def test_a_board_not_fetched_this_run_closes_nothing(two_looks):
+    seen = {"b": {**stored(gh(2, company="Other")), "missing_since": ago(999)}}
+    assert expiry.sweep(seen, [], BOARDS) == []
+
+
+def test_an_empty_board_must_stay_empty_for_a_week(two_looks):
+    health._current["greenhouse:acme"]["count"] = 0
+    seen = {"a": {**stored(gh(1)), "missing_since": ago(100)}}
+    assert expiry.sweep(seen, [], BOARDS) == []
+    seen["a"]["missing_since"] = ago(7 * 24 + 1)
+    assert expiry.sweep(seen, [], BOARDS) == [seen["a"]]
+
+
+def test_a_board_that_loses_most_of_its_postings_at_once_waits_too(two_looks):
+    seen = {str(n): {**stored(gh(n, f"Role {n}")), "missing_since": ago(13)} for n in range(1, 8)}
+    assert expiry.sweep(seen, [gh(1, "Role 1"), gh(2, "Role 2")], BOARDS) == []
+    few = {str(n): {**stored(gh(n, f"Role {n}")), "missing_since": ago(13)} for n in range(1, 5)}
+    assert len(expiry.sweep(few, [], BOARDS)) == 4
+
+
+def test_probes_need_a_second_look_and_one_cache_is_one_look(two_looks, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    monkeypatch.setitem(expiry.PROBES, "workday", lambda r: False)
+    monkeypatch.setitem(expiry.PROBES, "amazon", lambda r: r["url"] != "gone")
+    monkeypatch.setattr(expiry, "workday_cache_time", lambda: now - timedelta(hours=40))
+    seen = {"w": rec("workday"), "gone": rec("amazon", url="gone"),
+            "back": {**rec("amazon", url="back"), "missing_since": ago(13)}}
+    assert expiry.sweep(seen, [], {}) == []
+    assert "missing_since" not in seen["back"]
+    assert expiry.sweep(seen, [], {}) == [], "the same Workday cache read again"
+    monkeypatch.setattr(expiry, "workday_cache_time", lambda: now - timedelta(hours=16))
+    assert expiry.sweep(seen, [], {}) == [seen["w"]]

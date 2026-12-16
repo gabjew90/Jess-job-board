@@ -230,6 +230,11 @@ def cache_loaded() -> bool:
     return bool(_cache)
 
 
+def cache_time() -> datetime | None:
+    """When the loaded cache was fetched, or None without one."""
+    return datetime.fromisoformat(_cache["fetched_at"]) if _cache.get("fetched_at") else None
+
+
 def cached_alive(url: str) -> bool | None:
     """The cache's liveness verdict for a posting URL: True, False, or None
     when it holds none."""

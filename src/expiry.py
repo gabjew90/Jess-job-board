@@ -1,6 +1,7 @@
 """Mark tracked postings as closed so the dashboard doesn't link to dead jobs.
 
-A posting closes only when its source says it is gone. Never on a timer: the
+A posting closes only when its source says it is gone, twice, on different
+days (CONFIRM_HOURS): one bad answer must not close a live role. Never on a timer: the
 30-day age-out this replaced had closed 472 Indeed postings of which two
 thirds were still open, while a fifth of the "active" ones had expired.
 
@@ -8,9 +9,11 @@ Two tiers, by how each source can be checked:
 
 1. Full-list sources (greenhouse/lever/ashby/rippling boards; radancy/hibob/adp/
    breezy careers sites; the Edged feed): every run fetches the employer's
-   FULL posting list, so a tracked posting missing from today's snapshot is
-   closed. Exact and free. Skipped for a provider if any of its boards
-   failed to fetch this run (otherwise an outage would mass-expire jobs).
+   FULL posting list, so a tracked posting missing from the snapshot, by
+   the board's posting id as well as by title, is gone. Exact and free.
+   Nothing on a board that failed to fetch counts as missing, and a board
+   that lists nothing or lost most of its postings at once must stay that
+   way for a week (DOUBTFUL_HOURS).
 2. Keyword-search sources are probed one posting at a time:
    - indeed: the mobile GraphQL API answers jobData(jobKeys) for 500 keys
      per call with an `expired` flag; a key it no longer knows is gone.
@@ -43,7 +46,7 @@ Closed records stay in state for dedupe; they never re-alert.
 import logging
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 import requests
@@ -52,9 +55,10 @@ from . import health
 from .models import Job
 from .sources import successfactors
 from .sources.workday import cache_loaded as workday_cache_loaded
+from .sources.workday import cache_time as workday_cache_time
 from .sources.workday import cached_alive as workday_cached_alive
 from .sources.workday import request as workday_request
-from .util import HEADERS, group_key
+from .util import HEADERS, company_key, group_key, source_id
 
 log = logging.getLogger(__name__)
 
@@ -80,6 +84,14 @@ SF_LEGACY_GONE = "This job cannot be viewed at this time"
 # treated as broken (site change, block) and closes nothing for that source.
 SUSPECT_DEAD_SHARE = 0.5
 SUSPECT_MIN = 20
+# A posting closes once it has been found gone twice, this far apart: two
+# runs of one day sit a few hours apart, two days' runs 18 or more.
+CONFIRM_HOURS = 12
+# ... or this far apart when the whole board looks wrong: it lists nothing,
+# or at least BOARD_SUSPECT_MIN and most of its tracked postings vanished.
+DOUBTFUL_HOURS = 7 * 24
+BOARD_SUSPECT_MIN = 5
+STAMP = "%Y-%m-%dT%H:%M:%SZ"
 
 
 def _today() -> str:
@@ -89,16 +101,44 @@ def _today() -> str:
 def _close(rec: dict) -> None:
     rec["active"] = False
     rec["closed"] = _today()
+    rec.pop("missing_since", None)
 
 
-def _healthy_ats_providers() -> set[str]:
-    """Providers whose boards ALL fetched cleanly this run."""
-    by_provider: dict[str, list[bool]] = {}
-    for source, entry in health._current.items():
-        provider = source.split(":")[0]
-        if provider in ATS_PROVIDERS:
-            by_provider.setdefault(provider, []).append(entry["ok"])
-    return {p for p, oks in by_provider.items() if oks and all(oks)}
+def _confirmed(rec: dict, observed: datetime, hours: int) -> bool:
+    """Record that a posting was found gone at `observed`; True once it was
+    also found gone at least `hours` earlier, with nothing seen of it in
+    between. One bad answer must not close a live role."""
+    since = rec.setdefault("missing_since", observed.strftime(STAMP))
+    first = datetime.strptime(since, STAMP).replace(tzinfo=timezone.utc)
+    return observed - first >= timedelta(hours=hours)
+
+
+def _ats_boards(config: dict) -> dict[tuple[str, str], list[str]]:
+    """{(provider, company key): source-health labels} of the configured
+    full-list boards."""
+    out: dict[tuple[str, str], list[str]] = {}
+    for e in config.get("ats_boards", []):
+        out.setdefault((e["provider"], company_key(e["company"])), []).append(
+            f"{e['provider']}:{e['board']}")
+    for e in config.get("career_sites", []):
+        if e["provider"] in ATS_PROVIDERS:
+            out.setdefault((e["provider"], company_key(e["company"])), []).append(
+                f"{e['provider']}:{e['company']}")
+    return out
+
+
+def _board_counts(rec: dict, boards: dict[tuple[str, str], list[str]]) -> int | None:
+    """How many postings the record's own board listed this run, or None
+    when the board did not answer (a missing posting then means nothing).
+    A company no longer in the config is judged by its provider: every
+    board of it must have answered."""
+    provider = rec.get("source", "")
+    labels = boards.get((provider, company_key(rec.get("company", "")))) or [
+        k for k in health._current if k.split(":")[0] == provider]
+    entries = [health._current.get(label) for label in labels]
+    if not entries or not all(e and e["ok"] for e in entries):
+        return None
+    return sum(e["count"] for e in entries)
 
 
 def _google_alive(url: str, title: str) -> bool | None:
@@ -475,34 +515,76 @@ def probe_dead(records: dict[str, dict]) -> dict[str, set[str]]:
     return dead
 
 
+def _missing_from_boards(seen: dict, raw_jobs: list[Job], config: dict) -> dict[str, int]:
+    """{job_id: hours the absence must last} for the open full-list records
+    their board no longer lists. Records it lists again are cleared."""
+    present = {j.job_id for j in raw_jobs}
+    present_groups = {group_key(j.company, j.title) for j in raw_jobs}
+    # By the board's own posting id too: an employer renames a role ("Head
+    # of PMO" became "VP of Programs") and state.split_new records the new
+    # title only after this sweep. 25 of 36 roles that closed and came back
+    # in the first half of 2026-12 were renamed.
+    present_ids = {(company_key(j.company), sid) for j in raw_jobs if (sid := source_id(j.url))}
+    boards = _ats_boards(config)
+    tracked: dict[tuple[str, str], int] = {}
+    missing: dict[tuple[str, str], list[str]] = {}
+    counts: dict[tuple[str, str], int] = {}
+    for job_id, rec in seen.items():
+        if not rec.get("active", True) or rec.get("source") not in ATS_PROVIDERS:
+            continue
+        count = _board_counts(rec, boards)
+        if count is None:
+            continue
+        ck = company_key(rec.get("company", ""))
+        board = (rec["source"], ck)
+        counts[board] = count
+        tracked[board] = tracked.get(board, 0) + 1
+        sid = source_id(rec.get("url", ""))
+        if (job_id in present or (sid and (ck, sid) in present_ids)
+                or group_key(rec.get("company", ""), rec.get("title", "")) in present_groups):
+            rec.pop("missing_since", None)
+        else:
+            missing.setdefault(board, []).append(job_id)
+    out: dict[str, int] = {}
+    for board, ids in missing.items():
+        # An empty board, or one that lost most of what it listed, may be a
+        # fault on the employer's side that still answers 200.
+        doubtful = counts[board] == 0 or (
+            len(ids) >= BOARD_SUSPECT_MIN and len(ids) / tracked[board] > SUSPECT_DEAD_SHARE)
+        if doubtful:
+            log.warning("EXPIRY SUSPECT %s %s: %d of %d tracked postings missing, %d listed; "
+                        "closing only after %d days", *board, len(ids), tracked[board],
+                        counts[board], DOUBTFUL_HOURS // 24)
+        out.update(dict.fromkeys(ids, DOUBTFUL_HOURS if doubtful else CONFIRM_HOURS))
+    return out
+
+
 def sweep(seen: dict, raw_jobs: list[Job], config: dict) -> list[dict]:
     """Mark closed postings inactive in-place. Returns the records closed."""
     closed: list[dict] = []
-    present = {j.job_id for j in raw_jobs}
-    present_groups = {group_key(j.company, j.title) for j in raw_jobs}
-    healthy = _healthy_ats_providers()
-
-    to_probe: dict[str, dict] = {}
-    for job_id, rec in seen.items():
-        if not rec.get("active", True):
-            continue
-        source = rec.get("source", "")
-        if source in ATS_PROVIDERS:
-            if (source in healthy and job_id not in present
-                    and group_key(rec.get("company", ""),
-                                  rec.get("title", "")) not in present_groups):
-                _close(rec)
-                closed.append(rec)
-        else:
-            to_probe[job_id] = rec
-
-    dead = probe_dead(to_probe)
-    for source, ids in dead.items():
-        for job_id in ids:
+    now = datetime.now(timezone.utc)
+    for job_id, hours in _missing_from_boards(seen, raw_jobs, config).items():
+        if _confirmed(seen[job_id], now, hours):
             _close(seen[job_id])
             closed.append(seen[job_id])
 
-    if closed:
-        log.info("Expiry sweep: closed %d postings (%s)", len(closed),
-                 ", ".join(f"{s} {len(ids)}" for s, ids in sorted(dead.items()) if ids) or "snapshot diff")
+    to_probe = {job_id: rec for job_id, rec in seen.items()
+                if rec.get("active", True) and rec.get("source") not in ATS_PROVIDERS}
+    dead = probe_dead(to_probe)
+    for source, ids in dead.items():
+        # The laptop's cache answers for Workday, and two runs can read the
+        # same one: its answer is as old as the fetch, not the run.
+        observed = workday_cache_time() or now if source.endswith("workday") else now
+        for job_id in ids:
+            if _confirmed(seen[job_id], observed, CONFIRM_HOURS):
+                _close(seen[job_id])
+                closed.append(seen[job_id])
+    gone = {job_id for ids in dead.values() for job_id in ids}
+    for job_id in to_probe.keys() - gone:
+        to_probe[job_id].pop("missing_since", None)
+
+    waiting = sum(1 for r in seen.values() if r.get("active", True) and r.get("missing_since"))
+    if closed or waiting:
+        log.info("Expiry sweep: closed %d postings; %d more found gone once, waiting for a "
+                 "second look", len(closed), waiting)
     return closed
