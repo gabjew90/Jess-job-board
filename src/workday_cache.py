@@ -5,9 +5,7 @@ challenge, so the daily run cannot ask it directly (see
 sources/workday.py). This runs on the owner's own computer, once a day,
 for each repo named: the board searches from that repo's config, a
 liveness verdict for every Workday posting its state still lists as open,
-and the description of each posting whose title passes the keyword filter
-and that is not scored yet. Postings the title screen rescues from outside
-that filter are still scored without one.
+and the description of each posting the daily run may score as new.
 Each repo's result is <repo name>.json, which that repo's config
 "workday_cache_url" points at once it is published.
 
@@ -108,11 +106,10 @@ def probe(urls: list[str]) -> dict[str, bool]:
 
 def unscored(jobs: list[Job], config: dict, seen: dict, screened: dict) -> list[Job]:
     """The postings the daily run may score as new: those the keyword
-    filter passes on title. Left out: postings already tracked under any of
-    the identities state.split_new matches on, and remembered title-screen
-    drops, except at a target employer. A posting only the title screen
-    could rescue is left out too: a description can pass it through the
-    keyword filter, and so into scoring, before the screen has judged it."""
+    filter passes on title, then those the title screen could rescue. Left
+    out: postings already tracked under any of the identities
+    state.split_new matches on, and remembered title-screen drops, except a
+    keyword pass at a target employer, which no drop holds back."""
     # An open record without a score failed to score: the daily run tries it
     # again (state.unscored_active) and needs the description for that.
     tracked = {k: r for k, r in seen.items() if "score" in r or not r.get("active", True)}
@@ -134,7 +131,14 @@ def unscored(jobs: list[Job], config: dict, seen: dict, screened: dict) -> list[
 
     # One copy of a role listed in several places: split_new scores the first.
     first: dict[tuple, Job] = {}
-    for j in filters.apply_filters([j for j in jobs if is_new(j)], config):
+    fresh = [j for j in jobs if is_new(j)]
+    kept = filters.apply_filters(fresh, config)
+    kept_ids = {j.job_id for j in kept}
+    signals = [k.lower() for k in config.get("rescue_title_keywords", [])]
+    rescuable = [j for j in fresh if j.job_id not in kept_ids and j.job_id not in screened
+                 and any(s in j.title.lower() for s in signals)
+                 and not filters.is_excluded(j, config["title_exclusions"])]
+    for j in kept + rescuable:
         first.setdefault(group_key(j.company, j.title), j)
     return list(first.values())
 

@@ -168,3 +168,60 @@ def test_a_capped_record_is_restored_when_the_floor_no_longer_applies():
     rec = {"band": "top", "score": 90, "pay": "$120,000–$150,000/yr"}
     assert triage.pay_cap(rec, 170000) and rec["band"] == "possible"
     assert not triage.pay_cap(rec, 0) and rec["band"] == "top" and "pay_capped" not in rec
+
+
+def reply(*items):
+    return json.dumps([{"job_id": n, "keep": k} for n, k in items])
+
+
+@pytest.fixture
+def model(monkeypatch):
+    """Scripted model replies; records the prompts."""
+    prompts, replies = [], []
+
+    def run(prompt, name):
+        prompts.append(prompt)
+        out = replies.pop(0)
+        if isinstance(out, Exception):
+            raise out
+        return out
+    monkeypatch.setattr(triage, "available", lambda: True)
+    monkeypatch.setattr(triage, "_run_claude", run)
+    return prompts, replies
+
+
+def test_titles_a_reply_leaves_out_are_asked_about_again(model):
+    prompts, replies = model
+    a, b, c = job("Director A"), job("Director B"), job("Director C")
+    replies += [reply((2, True)), reply((1, False), ("2", True))]   # keeps only, then the rest
+    assert screen.judge([a, b, c]) == {b.job_id: True, a.job_id: False, c.job_id: True}
+    assert "exactly 3 objects" in prompts[0] and "1 | Director A" in prompts[0]
+    assert "exactly 2 objects" in prompts[1] and "2 | Director C" in prompts[1]
+
+
+def test_malformed_verdicts_count_as_missing_and_are_logged(model, caplog):
+    _, replies = model
+    jobs = [job(f"Director {n}") for n in range(5)]
+    bad = reply((1, True), (2, "false"), (3, None), (4, True), (4, False), (9, True))
+    replies += [bad, reply((1, "false"))]
+    assert screen.judge(jobs) == {jobs[0].job_id: True}
+    assert "no verdict for 4 of 5 titles" in caplog.text
+
+
+def test_an_unavailable_model_is_not_asked_twice(model):
+    prompts, replies = model
+    replies += [RuntimeError("down")]
+    assert screen.judge([job()]) == {} and len(prompts) == 1
+
+
+def test_only_titles_whose_verdict_matters_are_judged_passes_first(memory, monkeypatch):
+    cfg = {**CONFIG, "target_employers": ["Anthropic"]}
+    hopeless, rescue = job("Accountant"), job("Director, Platforms")
+    passes, target = job("Grid Engineer"), job("Power Engineer", "Anthropic")
+    asked = []
+    monkeypatch.setattr(screen, "judge", lambda jobs: asked.extend(jobs) or {j.job_id: True for j in jobs})
+    kept, rejected, stats = screen.apply([hopeless, rescue, passes, target], [passes, target], {}, cfg)
+    assert asked == [passes, rescue]
+    assert {j.job_id for j in kept} == {passes.job_id, target.job_id, rescue.job_id}
+    assert rejected == [hopeless] and stats["rescued"] == 1
+    assert hopeless.job_id not in screen.load()

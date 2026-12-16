@@ -224,6 +224,7 @@ def job(title, company="Acme", n=1, host="acme"):
 def test_unscored_lists_what_the_daily_run_may_score():
     rescue, passes = job("Director, Platforms", n=1), job("Energy Manager", n=2)
     tracked, twin, renamed = job("Energy Lead", n=3), job("Energy Buyer", n=4), job("Energy New Name", n=5)
+    lost = job("Director, Dropped", "Target", n=13, host="target")
     dropped, at_target = job("Energy Clerk", n=6), job("Energy Clerk", "Target", n=7, host="target")
     relisted = job("Energy Closed", n=8)
     others = [job("Welder", n=9), job("Energy Intern", n=10)]
@@ -236,10 +237,10 @@ def test_unscored_lists_what_the_daily_run_may_score():
             "owner-closed": {**rec(relisted), "owner_closed": True, "active": False},
             "same-title": {**rec(relisted), "url": "https://indeed.com/viewjob?jk=2"},
             failed.job_id: {k: v for k, v in rec(failed).items() if k != "score"}}
-    screened = {dropped.job_id: "2026-12-01", at_target.job_id: "2026-12-01"}
+    screened = {dropped.job_id: "2026-12-01", at_target.job_id: "2026-12-01", lost.job_id: "2026-12-01"}
     got = workday_cache.unscored([rescue, passes, tracked, twin, renamed, dropped, at_target, relisted,
-                                  failed, copy] + others, RULES, seen, screened)
-    assert got == [passes, at_target, relisted, failed]   # the rescue candidate waits for the title screen
+                                  failed, copy, lost] + others, RULES, seen, screened)
+    assert got == [passes, at_target, relisted, failed, rescue]   # rescue candidates last
 
 
 def test_descriptions_are_reused_capped_and_fill_pay(monkeypatch):
