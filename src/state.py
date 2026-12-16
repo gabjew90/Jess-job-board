@@ -142,15 +142,20 @@ def unscored_active(state: dict, exclude_ids: set[str]) -> list[str]:
 RESCORE_PER_RUN = 60
 
 
+def may_rescore(rec: dict) -> bool:
+    """Open or archived low, and neither the owner's verdict nor a closed,
+    hidden or applied role."""
+    return bool((rec.get("active", True) or rec.get("lowscore"))
+                and not suppressed(rec) and not rec.get("applied")
+                and not (rec.get("scoring_fingerprint") or {}).get("owner"))
+
+
 def rescore_due(state: dict, exclude_ids: set[str], description_for) -> list[str]:
     """Job_ids of records flagged `rescore` whose description this run can
     read, best band first, at most RESCORE_PER_RUN. Archived low scores
     count: a title alone can bury a good role. Never the owner's verdicts."""
     due = [job_id for job_id, rec in state.items()
-           if rec.get("rescore") and job_id not in exclude_ids
-           and (rec.get("active", True) or rec.get("lowscore"))
-           and not suppressed(rec) and not rec.get("applied")
-           and not (rec.get("scoring_fingerprint") or {}).get("owner")
+           if rec.get("rescore") and job_id not in exclude_ids and may_rescore(rec)
            and description_for(job_id)]
     due.sort(key=lambda job_id: -(state[job_id].get("score") or 0))
     return due[:RESCORE_PER_RUN]

@@ -105,9 +105,11 @@ def test_the_board_shows_it_and_the_digest_does_not():
     assert notify.outages(rows) == []
 
 
-def test_microsoft_amazon_and_google_read_the_sites_total(monkeypatch):
+def test_microsoft_amazon_and_google_read_the_sites_total(monkeypatch, tmp_path):
+    monkeypatch.setattr(hyperscalers, "PILOT_FILE", tmp_path / "pilot.json")
+    monkeypatch.setattr(hyperscalers, "PILOT_RUNS", 0)
     answers(monkeypatch, hyperscalers, Resp({"data": {"count": 776, "positions": []}}))
-    hyperscalers.fetch_microsoft("a")
+    hyperscalers.fetch_microsoft(["a"], {"title_exclusions": []})
     answers(monkeypatch, hyperscalers, Resp({"hits": 983, "jobs": [{}] * 20}))
     hyperscalers.fetch_amazon("a")
     entry = ["1", "PM", "", [None, ""], [None, ""], None, None, "Google", None, [["Austin"]]]

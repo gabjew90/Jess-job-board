@@ -187,8 +187,10 @@ of 2026-08 are noted there — e.g. Microsoft moved from
   pair is isolated so the rest of the run is unaffected. Meta similarly
   rejects non-residential traffic, so its fetcher ships disabled
   (`hyperscalers.meta` in config).
-- Microsoft search results carry no descriptions, so each Microsoft job's
-  full description is fetched from the per-job API (cached per run).
+- Microsoft search results carry no descriptions, so a new role's is fetched
+  from the per-job API. Microsoft refuses busy clients, so a fetch sends at
+  most 24 requests: the first page of every search, one deeper page each while the
+  pilot runs (`state/microsoft_pilot.json`), then descriptions.
 - Amazon pay ranges are NOT capturable: amazon.jobs renders them via a
   JavaScript widget from an internal API — they appear in no fetchable
   text (search API, page HTML, or per-job JSON). Amazon rows show blank
