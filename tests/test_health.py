@@ -53,6 +53,8 @@ def src(source, status, error=None):
 @pytest.mark.parametrize("sources,down", [
     ([src("jobspy:indeed", "empty")], ["indeed"]),
     ([src("workday-cache", "failed")], ["workday-cache"]),
+    ([{**src("workday-cache", "failed", "last fetched 41h ago"), "count": 1948}], []),
+    ([src("workday-cache", "failed")] + [src(f"workday:b{i}", "failed") for i in range(5)], ["workday"]),
     ([src("indeed-watch (0/91 producing)", "empty")], ["indeed-watch"]),
     ([src(f"workday:b{i}", "failed") for i in range(5)], ["workday"]),
     ([src("workday:chirisa", "failed"), src("microsoft", "partial"),
@@ -68,3 +70,58 @@ def test_partial_sources_share_one_line():
         src("workday:aep", "partial", "1 of 7 searches failed: 429"), src("greenhouse:x", "failed", "503")])
     assert "Partly checked: `microsoft` (3 of 7 searches failed), `workday:aep` (1 of 7 searches failed)" in body
     assert body.count("429") == 0 and "`greenhouse:x`: failed" in body
+
+
+def test_a_block_with_one_error_among_empty_answers_is_still_an_outage():
+    for n in range(7):
+        health.record("jobspy:indeed", ok=True, count=0)
+        health.record(f"indeed-watch:C{n}", ok=True, count=0)
+    health.record("jobspy:indeed", ok=False, error="403")
+    health.record("indeed-watch:X", ok=False, error="403")
+    s = summary()
+    assert s["jobspy:indeed"]["status"] == "empty" and "1 of 8" in s["jobspy:indeed"]["error"]
+    assert set(notify.outages(list(s.values()))) == {"indeed", "indeed-watch"}
+
+
+def test_the_watch_names_the_companies_that_errored():
+    body = notify.build_digest([], health_summary=[
+        src("indeed-watch (60/91 producing)", "partial", "2 companies errored: Tesla, Meta")])
+    assert "Tesla, Meta" in body
+
+
+def test_an_outage_mail_goes_once_a_day_and_does_not_hold_back_the_next_digest(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from src import main, state
+    monkeypatch.setattr(state, "DIGEST_FILE", tmp_path / "digest.json")
+    now = datetime(2026, 12, 16, 6, tzinfo=timezone.utc)
+    state.mark_digest("2026-12-15T05:00:00Z")
+    assert not main.outage_due(now)
+    health.record("jobspy:indeed", ok=True, count=0)
+    health.save_run()
+    assert main.outage_due(now)
+    state.mark_outage("2026-12-16T06:00:00Z")
+    assert state.last_digest() == "2026-12-15T05:00:00Z"
+    assert not main.outage_due(now + timedelta(hours=2)) and main.outage_due(now + timedelta(hours=20))
+
+
+def test_a_failed_facet_set_makes_the_board_partial(monkeypatch):
+    from src.sources import workday
+    board = {"tenant": "flex", "host": "flex.wd1.myworkdayjobs.com", "site": "C", "company": "Flex",
+             "facet_sets": [{"facets": {"a": ["1"]}}, {"facets": {"a": ["2"]}}]}
+
+    class Resp:
+        status_code = 200
+
+        def __init__(self, bad):
+            self.bad = bad
+
+        def raise_for_status(self):
+            if self.bad:
+                raise RuntimeError("400")
+
+        def json(self):
+            return {"total": 1, "jobPostings": [{"title": "PM", "externalPath": "/job/X/PM_R1"}]}
+    monkeypatch.setattr(workday, "request", lambda m, u, json=None, **k: Resp(json["appliedFacets"] == {"a": ["2"]}))
+    workday.fetch_direct({"workday_boards": [board], "search_terms": []})
+    assert health._current["workday:flex"]["failed"] == 1
+    assert summary()["workday:flex"]["status"] == "partial"

@@ -95,7 +95,7 @@ def _job(board: dict, p: dict, company: str) -> Job:
     )
 
 
-def fetch_facets(board: dict) -> list[Job]:
+def fetch_facets(board: dict, errors: list[Exception] | None = None) -> list[Job]:
     """Every posting under each of the board's facet sets, instead of the
     top 20 per search term: for an employer watched closely (Flex and its
     Axiom spin-off). Each set is {"facets": {facetParameter: [ids]},
@@ -107,10 +107,11 @@ def fetch_facets(board: dict) -> list[Job]:
     postings still match ones stored as "Flex".
 
     A set that fails (a facet id Workday no longer knows answers 400) is
-    logged and skipped; the board fails only when every set does."""
+    logged, added to `errors` and skipped; the board fails only when every
+    set does."""
     url = f"https://{board['host']}/wday/cxs/{board['tenant']}/{board['site']}/jobs"
     by_path: dict[str, Job] = {}
-    errors = []
+    errors = [] if errors is None else errors
     for fs in board["facet_sets"]:
         company = fs.get("company") or board["company"]
         offset, total = 0, None
@@ -320,21 +321,24 @@ def fetch_direct(config: dict) -> list[Job]:
         label = board_label(board)
         try:
             if board.get("facet_sets"):
-                got = fetch_facets(board)
+                set_errors: list[Exception] = []
+                got = fetch_facets(board, set_errors)
+                tried, missed, error = len(board["facet_sets"]), len(set_errors), next(iter(set_errors), None)
             else:
                 # Healthy when most of its searches were answered: fewer
                 # is an outage, and must show as one.
                 if done[i] * 2 < len(terms_of[i]):
                     raise errors.get(i) or RuntimeError("no searches ran")
                 got = list(found[i].values())
+                tried = len(terms_of[i])
+                missed = tried - done[i]
+                error = errors.get(i) if missed else None
                 if done[i] < len(terms_of[i]):
                     log.warning("%s: %d of %d searches answered (%s)", label, done[i],
                                 len(terms_of[i]), errors.get(i))
             out.extend(got)
             log.info("%s: %d postings", label, len(got))
-            missed = 0 if board.get("facet_sets") else len(terms_of[i]) - done[i]
-            health.record(label, ok=True, count=len(got), error=errors.get(i) if missed else None,
-                          tried=1 if board.get("facet_sets") else len(terms_of[i]), failed=missed)
+            health.record(label, ok=True, count=len(got), error=error, tried=tried, failed=missed)
         except Exception as e:  # noqa: BLE001 - per-source isolation by design
             log.warning("SOURCE FAILURE %s: %s", label, e)
             health.record(label, ok=False, error=e)

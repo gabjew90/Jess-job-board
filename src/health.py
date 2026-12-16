@@ -65,8 +65,9 @@ def summary() -> list[dict]:
     week — and partial when some errored. Per-company detail stays in the
     raw history file.
 
-    Statuses: ok, empty (answered, no results), partial (some attempts
-    failed), failed (all did).
+    Statuses: ok, empty (answered, no results), partial (results, but some
+    attempts failed), failed (every attempt did). A source with no results
+    is never "partial": a block often shows as empty answers and one error.
     """
     runs = _load_runs()
     if not runs:
@@ -88,8 +89,8 @@ def summary() -> list[dict]:
             "source": f"indeed-watch ({producing}/{len(watch)} producing)",
             # An exception is never routine — surface it even when other
             # companies produced. Emptiness is only alarming roster-wide.
-            "status": ("failed" if len(failed) == len(watch) else "partial" if failed
-                       else "ok" if total > 0 else "empty"),
+            "status": ("failed" if failed and not total else "partial" if failed
+                       else "ok" if total else "empty"),
             "count": total,
             "error": (f"{len(failed)} companies errored: "
                       f"{', '.join(k.split(':', 1)[1] for k in failed[:5])}"
@@ -105,8 +106,8 @@ def summary() -> list[dict]:
             None,
         )
         part = entry["ok"] and entry.get("failed", 0)
-        status = ("failed" if not entry["ok"] else "partial" if part
-                  else "ok" if entry["count"] > 0 else "empty")
+        status = ("failed" if not entry["ok"] else "empty" if not entry["count"]
+                  else "partial" if part else "ok")
         out.append({
             "source": source,
             "status": status,

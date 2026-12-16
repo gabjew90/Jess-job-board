@@ -280,8 +280,11 @@ def build_digest(records: list[dict],
             lines.append(f"- `{s['source']}`: {s['status']} ({detail[:120]}) — "
                          f"last results {s['last_results'] or 'never'}")
         if partial:
-            lines.append("- Partly checked: " + ", ".join(
-                f"`{s['source']}` ({(s['error'] or '').split(':')[0]})" for s in partial))
+            # "3 of 7 searches failed" is enough; the watch names companies.
+            brief = lambda s: ((s["error"] or "")[:120] if s["source"].startswith("indeed-watch")  # noqa: E731
+                               else (s["error"] or "").split(": ")[0])
+            lines.append("- Partly checked: "
+                         + ", ".join(f"`{s['source']}` ({brief(s)})" for s in partial))
     # Not a bare URL in _italics_: mail apps autolinked the plain-text part
     # with the closing "_" attached, a 404. docs/404.html catches the rest.
     lines.append(f"\n---\n[Full board: every top and strong fit, plus recent others]({dashboard_url()})")
@@ -341,13 +344,16 @@ def outages(health_summary: list[dict] | None) -> list[str]:
     that failed or returned nothing at all, and a provider most of whose
     boards failed. One employer's board is not one of them."""
     down = [s["source"].split(" (")[0].replace("jobspy:", "") for s in health_summary or []
-            if s["status"] in ("failed", "empty")
+            if s["status"] in ("failed", "empty") and not s.get("count")   # a late cache still delivers
             and (":" not in s["source"] or s["source"] == "jobspy:indeed")]
     by: dict[str, list[bool]] = {}
     for s in health_summary or []:
         if ":" in s["source"]:
             by.setdefault(s["source"].split(":", 1)[0], []).append(s["status"] == "failed")
-    return down + [p for p, fails in by.items() if len(fails) >= 4 and sum(fails) > len(fails) / 2]
+    down += [p for p, fails in by.items() if len(fails) >= 4 and sum(fails) > len(fails) / 2]
+    if "workday" in down and "workday-cache" in down:   # one cause
+        down.remove("workday-cache")
+    return down
 
 
 def _outage_flag(health_summary: list[dict] | None) -> str:
