@@ -8,7 +8,7 @@ from pathlib import Path
 from . import (dashboard, descriptions, discovery, expiry, feedback, filters,
                health, notify, screen, state as state_mod, triage)
 from .models import Job
-from .util import company_key, workday_public_url
+from .util import company_key, shared_text, workday_public_url
 from .sources import (ats_boards, career_sites, hyperscalers, jobspy_source,
                       successfactors, workday)
 
@@ -31,6 +31,7 @@ def main() -> None:
            + ats_boards.fetch(config) + workday.fetch(config)
            + successfactors.fetch(config) + career_sites.fetch(config))
     log.info("Fetched %d raw postings", len(raw))
+    triage.SHARED = shared_text(raw)
     health.save_run()
     for s in health.summary():
         if s["status"] not in ("ok", "truncated"):   # the UNREAD lines cover those
