@@ -22,7 +22,8 @@ careers-site APIs (Radancy/HiBob/ADP/Jibe/SmartRecruiters/Breezy —
   → keyword filter + title exclusions (+ a priority-topic flag, stored only)
   → title screen: Haiku judges new postings' title+company, dropping obvious
     misfits and rescuing keyword-rejected titles that carry a leadership or
-    role-type signal (rescue_title_keywords); ≤600 titles/run (screen.py)
+    role-type signal (rescue_title_keywords); ≤600 titles/run (screen.py).
+    Titles whose verdict could change nothing are not judged
   → dedupe vs state/seen_jobs.json  (committed each run)
   → Claude triage: fit band vs profile.md + feedback (Sonnet, batched)
   → GitHub Issue digest (sorted by score) + docs/index.html dashboard
@@ -75,8 +76,8 @@ Job-watcher clone, once a day:
     python -m src.workday_cache --repo gabjew90/Job-watcher --repo gabjew90/Jess-job-board --publish
 
 It runs the Workday searches and closure checks for both boards, reads the
-description of each new posting whose title passes the keyword filter (up
-to 250 a night per board, target employers first), and pushes the result to Job-watcher's `workday-cache` branch; each repo's
+description of each new posting the daily run may score (up to 250 a night
+per board, target employers first), and pushes the result to Job-watcher's `workday-cache` branch; each repo's
 `workday_cache_url` points at its file there. A cache older than 48 hours
 is ignored: the run then asks Workday directly, and the digest lists
 `workday-cache` as a failed source.

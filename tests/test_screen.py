@@ -168,3 +168,85 @@ def test_a_capped_record_is_restored_when_the_floor_no_longer_applies():
     rec = {"band": "top", "score": 90, "pay": "$120,000–$150,000/yr"}
     assert triage.pay_cap(rec, 170000) and rec["band"] == "possible"
     assert not triage.pay_cap(rec, 0) and rec["band"] == "top" and "pay_capped" not in rec
+
+
+def reply(*items):
+    """Answers (number, keep[, title]); every test title here starts "Director"."""
+    return json.dumps([{"job_id": i[0], "keep": i[1], "title": i[2] if len(i) > 2 else "Director"}
+                       for i in items])
+
+
+@pytest.fixture
+def model(monkeypatch):
+    """Scripted model replies; records the prompts."""
+    prompts, replies = [], []
+
+    def run(prompt, name):
+        prompts.append(prompt)
+        out = replies.pop(0)
+        if isinstance(out, Exception):
+            raise out
+        return out
+    monkeypatch.setattr(triage, "available", lambda: True)
+    monkeypatch.setattr(triage, "_run_claude", run)
+    return prompts, replies
+
+
+def test_titles_a_reply_leaves_out_are_asked_about_again(model):
+    prompts, replies = model
+    a, b, c = job("Director A"), job("Director B"), job("Director C")
+    replies += [reply((2, True)), reply((1, False), ("2", True))]   # keeps only, then the rest
+    assert screen.judge([a, b, c]) == {b.job_id: True, a.job_id: False, c.job_id: True}
+    assert "exactly 3 objects" in prompts[0] and "1 | Director A" in prompts[0]
+    assert "exactly 2 objects" in prompts[1] and "2 | Director C" in prompts[1]
+
+
+def test_malformed_verdicts_count_as_missing_and_are_logged(model, caplog):
+    _, replies = model
+    jobs = [job(f"Director {n}") for n in range(5)]
+    bad = reply((1, True), (2, "false"), (3, None), (4, True), (4, False), (9, True))
+    replies += [bad, reply((1, "false"))]
+    assert screen.judge(jobs) == {jobs[0].job_id: True}
+    assert "no verdict for 4 of 5 titles" in caplog.text
+
+
+def test_an_answer_for_another_title_counts_as_missing(model):
+    """The model skips line 2 and keeps counting: line 2 gets line 3's drop."""
+    _, replies = model
+    a, b, c = job("Director, Grid"), job("VP, Power"), job("Welder")
+    replies += [reply((1, True, "Director, Grid"), (2, False, "Welder")),
+                reply((1, True, "VP, Power"), (2, False, "Welder"))]
+    assert screen.judge([a, b, c]) == {a.job_id: True, b.job_id: True, c.job_id: False}
+
+
+def test_a_failed_call_is_not_repeated_but_an_unreadable_reply_is(model, monkeypatch):
+    prompts, replies = model
+    monkeypatch.setattr(screen, "CHUNK", 1)
+    a, b = job("Director A"), job("Director B")
+    replies += [RuntimeError("timed out"), "[cut off", reply((1, True))]
+    assert screen.judge([a, b]) == {b.job_id: True}
+    assert len(prompts) == 3 and "Director B" in prompts[2]
+
+
+def test_a_workday_description_does_not_exempt_a_target_role_from_the_screen(memory, monkeypatch):
+    cfg = {**CONFIG, "target_employers": ["Acme"], "title_keywords": ["power"],
+           "description_keywords": ["energy storage"]}
+    legal, power = job("Director, Legal"), job("Power Director")
+    for j in (legal, power):
+        j.source, j.description = "workday", "We build energy storage"
+    monkeypatch.setattr(screen, "judge", lambda jobs: {j.job_id: False for j in jobs})
+    kept, rejected, _ = screen.apply([legal, power], [legal, power], {}, cfg)
+    assert kept == [power] and rejected == [legal]
+
+
+def test_only_titles_whose_verdict_matters_are_judged_passes_first(memory, monkeypatch):
+    cfg = {**CONFIG, "target_employers": ["Anthropic"]}
+    hopeless, rescue = job("Accountant"), job("Director, Platforms")
+    passes, target = job("Grid Engineer"), job("Power Engineer", "Anthropic")
+    asked = []
+    monkeypatch.setattr(screen, "judge", lambda jobs: asked.extend(jobs) or {j.job_id: True for j in jobs})
+    kept, rejected, stats = screen.apply([hopeless, rescue, passes, target], [passes, target], {}, cfg)
+    assert asked == [passes, rescue]
+    assert {j.job_id for j in kept} == {passes.job_id, target.job_id, rescue.job_id}
+    assert rejected == [hopeless] and stats["rescued"] == 1
+    assert hopeless.job_id not in screen.load()
