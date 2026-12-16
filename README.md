@@ -221,7 +221,9 @@ of 2026-08 are noted there — e.g. Microsoft moved from
   loses. Screen drops are remembered in `state/screened_out.json` (60
   days) so a title is judged once, and a remembered drop binds on every
   later run — until 2026-09-18 it did not, and 962 of 5,178 tracked
-  records were postings the screen had already turned away.
+  records were postings the screen had already turned away. It does not
+  bind a role already tracked, which could otherwise never reopen when it
+  came back under a new location.
 - Board discovery proves identity before wiring a company's board into
   `config.json`: Greenhouse states the organization's own name and a
   mismatch rejects the board however well its titles line up; Ashby and

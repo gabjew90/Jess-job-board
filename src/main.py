@@ -46,18 +46,20 @@ def main() -> None:
     for rec in seen.values():
         if rec.get("apply_url"):
             rec["apply_url"] = workday_public_url(rec["apply_url"], config.get("workday_boards", []))
+    # The owner's verdicts come first: the screen and split_new both treat a
+    # relisting of a role the owner closed as a new opening.
+    fb = feedback.load(config.get("feedback_authors", []))
+    feedback.sweep_state(seen, fb["hide"])
+    archive_floor = config.get("auto_archive_below", 25)
+    feedback.apply_verdicts(seen, fb["verdicts"], archive_floor)
+    feedback.apply_log(seen)
+
     # Title screen: model judgment on postings not yet tracked — rescues
     # flat titles at target employers past the keyword gate and drops the
     # obvious misfits it let through. Rejects feed the weekly filter audit.
     kept, rejected, screen_stats = screen.apply(raw, kept, seen, config)
 
-    fb = feedback.load(config.get("feedback_authors", []))
     kept = [j for j in kept if not feedback.matches(j, fb["hide"])]
-
-    feedback.sweep_state(seen, fb["hide"])
-    archive_floor = config.get("auto_archive_below", 25)
-    feedback.apply_verdicts(seen, fb["verdicts"], archive_floor)
-    feedback.apply_log(seen)
     closed_recs = expiry.sweep(seen, raw, config)
     new_jobs = state_mod.split_new(kept, seen)
     seen = state_mod.prune(seen, config.get("state_retention_days", 180))

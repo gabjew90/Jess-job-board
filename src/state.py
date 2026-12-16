@@ -167,40 +167,63 @@ def _merge_fields(rec: dict, job: Job) -> bool:
     return changed
 
 
+class Tracked:
+    """The record each posting belongs to, if one is tracked. The title
+    screen and split_new both ask here: when they disagreed, the screen held
+    back postings whose closed record they would have reopened."""
+
+    def __init__(self, state: dict):
+        self.state = state
+        self.twins, self.groups, self.by_source_id = {}, {}, {}
+        # Active records last, so a key shared with an old closed copy maps to
+        # the open one: matching the closed one would reopen a duplicate.
+        for r in sorted(state.values(), key=lambda r: bool(r.get("active", True))):
+            self.add(r)
+
+    def add(self, rec: dict) -> None:
+        company, title = rec.get("company", ""), rec.get("title", "")
+        # Cross-source twins: same company+title+city under a different
+        # location string (Indeed "Herndon, VA" vs Amazon "Herndon, Virginia,
+        # USA") is the same posting.
+        self.twins[twin_key(company, title, rec.get("location", ""))] = rec
+        self.groups[group_key(company, title)] = rec
+        # Identity by the ATS's own id survives title renames, which otherwise
+        # look like "old posting closed, new posting appeared".
+        if sid := source_id(rec.get("url", "")):
+            self.by_source_id[(company_key(company), sid)] = rec
+
+    def same_posting(self, job: Job) -> dict | None:
+        """By job id, or by the employer's own posting id."""
+        if job.job_id in self.state:
+            return self.state[job.job_id]
+        sid = source_id(job.url)
+        return self.by_source_id.get((company_key(job.company), sid)) if sid else None
+
+    def find(self, job: Job) -> dict | None:
+        """The same posting, else the same title at the same company."""
+        return (self.same_posting(job)
+                or self.twins.get(twin_key(job.company, job.title, job.location))
+                or self.groups.get(group_key(job.company, job.title)))
+
+
 def split_new(jobs: list[Job], state: dict) -> list[Job]:
     """Return only jobs not already in state, and record them in state.
 
     State stores metadata (not descriptions) so the dashboard can render
     history without bloating the file.
     """
-    # Cross-source twins: same company+title+city under a different location
-    # string (Indeed "Herndon, VA" vs Amazon "Herndon, Virginia, USA") is the
-    # same posting — never re-alert it, but do borrow missing fields.
-    # Active records last, so a key shared with an old closed copy maps to
-    # the open one: matching the closed one would reopen a duplicate.
-    ordered = sorted(state.values(), key=lambda r: bool(r.get("active", True)))
-    twins = {twin_key(r.get("company", ""), r.get("title", ""), r.get("location", "")): r
-             for r in ordered}
-    groups = {group_key(r.get("company", ""), r.get("title", "")): r
-              for r in ordered}
-    # Identity by the ATS's own id survives title renames, which otherwise
-    # look like "old posting closed, new posting appeared".
-    by_source_id = {}
-    for r in ordered:
-        sid = source_id(r.get("url", ""))
-        if sid:
-            by_source_id[(company_key(r.get("company", "")), sid)] = r
+    # A copy of a tracked posting is never re-alerted, but does lend its
+    # record missing fields.
+    tracked = Tracked(state)
     new = []
     updated = 0
     for job in jobs:
         if job.job_id not in state:
-            sid = source_id(job.url)
-            twin = (by_source_id.get((company_key(job.company), sid)) if sid else None)
+            twin = tracked.same_posting(job)
             if twin is not None and twin.get("title") != job.title:
                 # Same ATS id, new title: the employer renamed the role.
                 twin["title"] = job.title
-            twin = twin or (twins.get(twin_key(job.company, job.title, job.location))
-                            or groups.get(group_key(job.company, job.title)))
+            twin = twin or tracked.find(job)
             if twin is not None and twin.get("owner_closed"):
                 # The owner closed that one; a relisting is a new opening.
                 twin = None
@@ -273,10 +296,7 @@ def split_new(jobs: list[Job], state: dict) -> list[Job]:
             "apply_url_own": bool(job.apply_url),
             "locations": [job.location],
         }
-        twins[twin_key(job.company, job.title, job.location)] = state[job.job_id]
-        groups[group_key(job.company, job.title)] = state[job.job_id]
-        if (sid := source_id(job.url)):
-            by_source_id[(company_key(job.company), sid)] = state[job.job_id]
+        tracked.add(state[job.job_id])
         new.append(job)
     if updated:
         log.info("State: filled or improved fields on %d tracked record(s)", updated)
