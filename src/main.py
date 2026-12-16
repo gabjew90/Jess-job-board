@@ -309,8 +309,9 @@ def main() -> None:
                              window_hours=hours):
             for r in closed_list:
                 r["closed_notified"] = str(r.get("closed", ""))[:10]
+            for r in seen.values():   # announced, or not worth a line
+                r.pop("reopened_at", None)
             for r in window:
-                r.pop("reopened_at", None)   # announced
                 if r.get("band"):
                     r.pop("digest_unrated", None)
                 else:

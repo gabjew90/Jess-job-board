@@ -195,7 +195,7 @@ def test_indeed_copy_closes_when_its_employer_page_is_gone(monkeypatch, indeed_l
 def test_portal_notice_must_repeat(monkeypatch):
     pages = iter([_SFResp(NRG_GONE, NRG_LINK), _SFResp("<title>Job</title>", NRG_LINK)])
     monkeypatch.setattr(expiry.requests, "get", lambda url, **k: next(pages))
-    assert expiry._sf_legacy_alive(NRG_LINK) is None
+    assert expiry._sf_legacy_alive(NRG_LINK) is True
 
 
 def test_a_broken_employer_probe_closes_nothing(monkeypatch, indeed_live):
@@ -451,6 +451,34 @@ def test_no_answer_neither_counts_nor_clears(two_looks, monkeypatch):
             "i": {**rec("indeed", url="https://www.indeed.com/viewjob?jk=aaaaaaaaaaaaaaaa"), **pending(13, "indeed")}}
     assert expiry.sweep(seen, [], {}) == []
     assert all(r["missing_since"] for r in seen.values())
+
+
+@pytest.mark.parametrize("first", [12, 19])
+def test_a_fault_that_spreads_over_two_days_closes_nothing(two_looks, monkeypatch, first):
+    broken = {"n": first}
+    monkeypatch.setitem(expiry.PROBES, "paradox", lambda r: int(r["url"]) > broken["n"])
+    seen = {str(n): rec("paradox", url=str(n)) for n in range(1, 41)}
+    expiry.sweep(seen, [], {})
+    for r in seen.values():
+        if r.get("missing_since"):
+            r["missing_since"] = ago(13)
+    broken["n"] = 40
+    assert expiry.sweep(seen, [], {}) == []
+
+
+def test_indeed_clears_its_own_mark_whatever_the_employer_link_says(two_looks, monkeypatch, indeed_live):
+    monkeypatch.setattr(expiry.requests, "get", lambda url, **k: (_ for _ in ()).throw(OSError("down")))
+    seen = {"own": {**indeed(1, NRG_LINK), **pending(400, "indeed")},
+            "link": {**indeed(2, NRG_LINK), **pending(400, "indeed via successfactors-portal")}}
+    assert expiry.sweep(seen, [], {}) == []
+    assert "missing_since" not in seen["own"], "Indeed lists it again"
+    assert "missing_since" in seen["link"], "the employer's page has not answered"
+
+
+def test_a_company_that_moved_to_another_provider_keeps_its_roles_open(two_looks):
+    moved = Job(title="Role", company="Acme", location="US", source="ashby", url="https://jobs.ashbyhq.com/acme/1")
+    seen = {"a": {**stored(gh(1)), **pending(13)}}
+    assert expiry.sweep(seen, [moved], BOARDS) == [] and "missing_since" not in seen["a"]
 
 
 def test_a_record_that_changed_source_or_was_archived_starts_over(two_looks):

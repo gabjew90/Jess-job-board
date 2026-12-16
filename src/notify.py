@@ -92,6 +92,11 @@ def _reopened(r: dict) -> bool:
     return bool(r.get("reopened_at"))
 
 
+def _lead_order(r: dict):
+    """New roles before reopened ones, then _spot_first."""
+    return (_reopened(r), _spot_first(r))
+
+
 def _closed_worth(r: dict) -> bool:
     return bool(r.get("applied")) or _band(r) in ("top", "strong")
 
@@ -161,7 +166,7 @@ def build_digest(records: list[dict],
         lines.append(f"\n## {th['icons'][band]} {GROUP_NAMES[band]}\n")
         lines.append("| Role | Company | Location | Mode | Pay | Posted |")
         lines.append("|---|---|---|---|---|---|")
-        for r in sorted(groups[band], key=_spot_first):
+        for r in sorted(groups[band], key=_lead_order):
             why = _reason(r)
             rationale = f"<br><sub>{_esc(why, 160)}</sub>" if why else ""
             if _reopened(r):
@@ -302,8 +307,7 @@ def digest_title(records: list[dict], closed_recs: list[dict] | None = None,
     band = next((b for b in ("top", "strong", "possible")
                  if any((r.get("title") or "").strip() for r in groups.get(b, []))), None)
     if band:
-        # A new role before one that only reopened.
-        best = next(r for r in sorted(groups[band], key=lambda r: (_reopened(r), _spot_first(r)))
+        best = next(r for r in sorted(groups[band], key=_lead_order)
                     if (r.get("title") or "").strip())
         role = _short(best["title"], 45)
         if (best.get("company") or "").strip():
