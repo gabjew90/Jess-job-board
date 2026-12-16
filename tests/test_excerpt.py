@@ -49,7 +49,7 @@ def test_a_good_excerpt_is_left_alone():
 
 def test_duties_common_to_a_few_of_many_roles_are_not_boilerplate():
     """SpaceX: a family of technician postings shares its duties."""
-    many = [Job(title=f"Role {i}", company="SpaceX", location="US", url=f"https://x/{i}", source="greenhouse",
+    many = [Job(title=f"Role {chr(97 + i // 26)}{chr(97 + i % 26)}x", company="SpaceX", location="US", url=f"https://x/{i}", source="greenhouse",
                 description=("Install and test structures on the vehicle." if i < 5 else f"Do task number {i} for the team.")
                 + " SpaceX was founded to make life multiplanetary.") for i in range(60)]
     shared = shared_text(many)["spacex"]
