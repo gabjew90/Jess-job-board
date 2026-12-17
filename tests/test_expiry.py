@@ -507,3 +507,38 @@ def test_probes_need_a_second_look_and_one_cache_is_one_look(two_looks, monkeypa
     assert expiry.sweep(seen, [], {}) == [], "the same Workday cache read again"
     monkeypatch.setattr(expiry, "workday_cache_time", lambda: now - timedelta(hours=16))
     assert expiry.sweep(seen, [], {}) == [seen["w"]]
+
+
+def test_expired_indeed_copy_stays_open_while_the_employer_lists_it(monkeypatch):
+    # Flex's Axiom roles, 2026-12-17: Indeed dropped them, their Workday
+    # postings stayed up, and the closed records could not reopen.
+    monkeypatch.setattr(expiry, "_indeed_expired", lambda keys: {k: True for k in keys})
+    verdicts = {}
+    monkeypatch.setattr(expiry, "workday_cached_alive", verdicts.get)
+    monkeypatch.setitem(expiry.PROBES, "workday", lambda r: None)
+    own = "https://x.wd1.myworkdayjobs.com/en-US/Careers/job/USA-Remote/AI-Pods_WD234945"
+
+    def indeed_rec(jk, **kw):
+        return rec("indeed", url=f"https://www.indeed.com/viewjob?jk={jk * 16}", company="Flex",
+                   apply_url=own, apply_url_own=True, **kw)
+
+    seen = {"listed": indeed_rec("a", missing_since="2026-12-16T22:13:23Z",
+                                 missing_source="indeed", missing_hours=12),
+            "gone": rec("indeed", url="https://www.indeed.com/viewjob?jk=" + "b" * 16)}
+    workday_copy = Job(title="Director, Power", company="Flex", location="US", source="workday",
+                       url=own.replace("/Careers/", "/AXIOM_Careers/"))
+    indeed_copy = Job(title="Director, Power", company="Acme", location="US", source="indeed",
+                      url="https://www.indeed.com/viewjob?jk=" + "b" * 16)
+    assert expiry.sweep(seen, [workday_copy, indeed_copy], {}) == [seen["gone"]]
+    assert seen["listed"]["active"] is True and "missing_since" not in seen["listed"]
+
+    # Not when the cache found the record's own Workday page gone: the
+    # search can still list it under another site.
+    verdicts[own] = False
+    assert expiry.sweep(seen, [workday_copy], {}) == [seen["listed"]]
+
+    # Not when another open record holds the opening: the listing goes to
+    # that one, and this copy would never get the employer's link.
+    verdicts.clear()
+    seen = {"copy": indeed_rec("c"), "twin": rec("workday", url=workday_copy.url, company="Flex")}
+    assert expiry.sweep(seen, [workday_copy], {}) == [seen["copy"]]
