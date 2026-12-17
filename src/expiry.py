@@ -615,6 +615,19 @@ def _missing_from_boards(seen: dict, raw_jobs: list[Job], config: dict) -> dict[
     return out
 
 
+def _employer_listed(raw_jobs: list[Job]) -> set[tuple]:
+    """Opening keys of this run's postings on employers' own sites, less
+    those the Workday cache found gone: a Workday search can still list one."""
+    keys: set[tuple] = set()
+    for j in raw_jobs:
+        if j.source in AGGREGATOR_SOURCES:
+            continue
+        if j.source == "workday" and workday_cached_alive(j.url) is False:
+            continue
+        keys.update(Opening.of(j).keys)
+    return keys
+
+
 def sweep(seen: dict, raw_jobs: list[Job], config: dict) -> list[dict]:
     """Mark closed postings inactive in-place. Returns the records closed."""
     closed: list[dict] = []
@@ -630,6 +643,25 @@ def sweep(seen: dict, raw_jobs: list[Job], config: dict) -> list[dict]:
     alive: set[tuple[str, str]] = set()
     dead = probe_dead({job_id: rec for job_id, rec in seen.items()
                        if rec.get("active", True) and rec.get("source") not in ATS_PROVIDERS}, alive)
+    # An expired Indeed copy says nothing about the employer's own posting
+    # (Flex's Axiom roles, 2026-12-17: Indeed dropped them while their
+    # Workday postings stayed up, and the closed records could not reopen).
+    # While the employer lists it this run, the record stays open, and
+    # split_new gives it the employer's link.
+    # Not when another open record holds that opening (split_new gives the
+    # listing to that one, so this copy would never be relinked), nor when
+    # the cache found the record's own Workday page gone.
+    employer = _employer_listed(raw_jobs)
+    holders = Counter(k for rec in seen.values() if rec.get("active", True)
+                      for k in set(Opening.of(rec).keys))
+    for job_id in list(dead.get("indeed", ())):
+        rec = seen[job_id]
+        keys = set(Opening.of(rec).keys)
+        own = rec.get("apply_url", "") if rec.get("apply_url_own") else ""
+        if (keys & employer and all(holders[k] == 1 for k in keys)
+                and not (own and workday_cached_alive(own) is False)):
+            dead["indeed"].discard(job_id)
+            alive.add(("indeed", job_id))
     for source, ids in dead.items():
         # The laptop's cache answers for Workday, and two runs can read the
         # same one: its answer is as old as the fetch, not the run.
