@@ -8,7 +8,7 @@ from pathlib import Path
 from . import (dashboard, descriptions, discovery, expiry, feedback, filters,
                health, notify, screen, state as state_mod, triage)
 from .models import Job
-from .util import company_key, shared_text, workday_public_url
+from .util import Opening, company_key, shared_text, workday_public_url
 from .sources import (ats_boards, career_sites, hyperscalers, jobspy_source,
                       successfactors, workday)
 
@@ -55,6 +55,8 @@ def main() -> None:
     feedback.apply_verdicts(seen, fb["verdicts"], archive_floor)
     feedback.apply_log(seen)
 
+    state_mod.assign_keys(raw, seen)
+
     # Title screen: model judgment on postings not yet tracked — rescues
     # flat titles at target employers past the keyword gate and drops the
     # obvious misfits it let through. Rejects feed the weekly filter audit.
@@ -79,29 +81,35 @@ def main() -> None:
     new_ids = {j.job_id for j in new_jobs}
     desc_by_id = {j.job_id: j.description for j in raw if j.description}
     # A record merged from another source's copy is keyed by that copy's
-    # id, so the description this run fetched is also found by company and
-    # the exact title (not group_key, whose 40-character title prefix lets
-    # two different postings share a description).
+    # id, so the description this run fetched is also found by the
+    # employer's ids, then by company and the exact title (not group_key,
+    # whose 40-character title prefix lets two different postings share a
+    # description), and never from what the ids say is another opening.
     exact = lambda company, title: (company_key(company), " ".join(title.lower().split()))
-    desc_by_title = {exact(j.company, j.title): j.description for j in raw if j.description}
+    desc_by_key: dict[tuple, str] = {}
+    desc_by_title: dict[tuple, list] = {}
+    for j in raw:
+        if j.description:
+            opening = Opening.of(j)
+            desc_by_key.update(dict.fromkeys(opening.keys, j.description))
+            desc_by_title.setdefault(exact(j.company, j.title), []).append((opening, j.description))
 
     backfill: dict[str, str] = {}   # fetched for re-scoring (see below)
 
     def description_for(jid: str) -> str:
         r = seen[jid]
-        return backfill.get(jid) or desc_by_id.get(jid) or desc_by_title.get(
-            exact(r.get("company", ""), r.get("title", "")), "")
-
-    # A record's key is the job_id it was stored under; a title renamed in
-    # place no longer hashes to it, so rebuilt jobs map back explicitly.
-    state_key: dict[str, str] = {}
+        if text := backfill.get(jid) or desc_by_id.get(jid):
+            return text
+        opening = Opening.of(r)
+        return (next((desc_by_key[k] for k in opening.keys if k in desc_by_key), "")
+                or next((text for o, text in desc_by_title.get(exact(r.get("company", ""), r.get("title", "")), ())
+                         if not opening.differs(o)), ""))
 
     def from_record(jid: str) -> Job:
         r = seen[jid]
-        job = Job(title=r["title"], company=r["company"], location=r["location"],
-                  url=r["url"], source=r["source"], description=description_for(jid))
-        state_key[job.job_id] = jid
-        return job
+        # The record's own key: a title renamed in place no longer hashes to it.
+        return Job(title=r["title"], company=r["company"], location=r["location"],
+                   url=r["url"], source=r["source"], description=description_for(jid), key=jid)
 
     rescue_jobs = [from_record(jid) for jid in state_mod.unscored_active(seen, new_ids)]
     if rescue_jobs:
@@ -170,7 +178,7 @@ def main() -> None:
     # bands is checked once more (triage.confirm_drops).
     again = flagged_jobs + rescore_jobs
     triage.confirm_drops(again, scores,
-                         {j.job_id: seen[state_key[j.job_id]] for j in again}, fb["text"])
+                         {j.job_id: seen[j.job_id] for j in again}, fb["text"])
     fingerprint = triage.scoring_fingerprint(fb["text"])
     # Clear misfits (score < 25) are auto-archived: they stay in state for
     # dedupe but never occupy the dashboard or future attention.
@@ -178,7 +186,7 @@ def main() -> None:
         s = scores.get(job.job_id)
         if not s:
             continue
-        rec = seen.get(state_key.get(job.job_id, job.job_id))
+        rec = seen.get(job.job_id)
         owner = rec is not None and (rec.get("scoring_fingerprint") or {}).get("owner")
         if rec is not None and not owner:  # an owner's verdict is never overwritten
             rec.update({k: s[k] for k in ("band", "score", "rationale",

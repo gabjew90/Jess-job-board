@@ -1,4 +1,5 @@
 """Seen-postings state: dedupe across runs, committed to the repo as JSON."""
+import hashlib
 import json
 import logging
 import re
@@ -6,7 +7,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .models import Job
-from .util import AGGREGATOR_SOURCES, company_key, group_key, legacy_text_mode, source_id, twin_key
+from .util import (AGGREGATOR_SOURCES, Opening, group_key, legacy_text_mode, posting_key,
+                   twin_key)
 
 log = logging.getLogger(__name__)
 
@@ -95,7 +97,7 @@ def _workday_site(url: str) -> tuple[str, str] | None:
     return (m.group(1).lower(), m.group(2).lower()) if m else None
 
 
-def _reopen(rec: dict, job: Job) -> bool:
+def _may_reopen(rec: dict, job: Job) -> bool:
     """A posting closed on an earlier day that an employer's own board lists
     again is open. Never on an aggregator's word: Indeed keeps listing
     postings whose apply page expiry found gone, and reopening those would
@@ -116,13 +118,22 @@ def _reopen(rec: dict, job: Job) -> bool:
     moved = (job.source == "workday" and rec.get("source") == "workday"
              and bool(_workday_site(job.url)) and bool(_workday_site(rec.get("url", "")))
              and _workday_site(job.url) != _workday_site(rec.get("url", "")))
-    trusted = job.source in ATS_PROVIDERS or (
+    # A record given back its own link (scripts/separate_openings.py) was
+    # closed on the word of another opening's page, so its own employer may
+    # reopen it once.
+    relinked = (rec.get("relinked") and job.source not in AGGREGATOR_SOURCES
+                and posting_key(job.url) == posting_key(rec.get("url", "")))
+    trusted = job.source in ATS_PROVIDERS or relinked or (
         (job.source in FRONT_ENDS or moved) and not rec.get("reopened"))
-    if (not _market_closed(rec) or str(rec.get("closed", ""))[:10] >= _today()
-            or not trusted):
+    return bool(_market_closed(rec) and str(rec.get("closed", ""))[:10] < _today() and trusted)
+
+
+def _reopen(rec: dict, job: Job) -> bool:
+    if not _may_reopen(rec, job):
         return False
     rec["active"] = True
     rec.pop("closed", None)
+    rec.pop("relinked", None)
     rec["reopened"] = _today()
     # The listing that proved it open is the one to link to and check next.
     rec.update(url=job.url, source=job.source)
@@ -196,7 +207,7 @@ def _better_pay(field: str, new: str, old: str) -> bool:
 # when empty, and pay upgraded from a single figure to a range. Never
 # replaced otherwise, so copies of one posting (metros, sources) cannot
 # flip the stored value run to run.
-MERGE_FIELDS = ("date_posted", "pay", "work_mode", "apply_url")
+MERGE_FIELDS = ("date_posted", "pay", "work_mode", "apply_url", "requisition")
 
 
 def _merge_fields(rec: dict, job: Job) -> bool:
@@ -209,6 +220,34 @@ def _merge_fields(rec: dict, job: Job) -> bool:
     return changed
 
 
+def _adopt_link(rec: dict, job: Job, listed: dict[str, tuple | None]) -> None:
+    """Take the posting's link where it is the better one. `listed` is this
+    run's {link: posting key}."""
+    # Aggregator copies expire independently of the employer's own posting
+    # (an Indeed listing went dead while the role was still open on the
+    # company board), so when a direct source matches an aggregator record,
+    # adopt its link.
+    if rec.get("source") in AGGREGATOR_SOURCES and job.source not in AGGREGATOR_SOURCES:
+        rec.update(url=job.url, source=job.source)
+    elif job.source == rec.get("source") and job.url:
+        # The fetcher is authoritative for its own postings, so link
+        # improvements reach records stored earlier. Another city's copy of
+        # the opening lends its link only once the record's own is no longer
+        # listed.
+        held = posting_key(rec.get("url", ""))
+        if rec.get("url") not in listed and (
+                held in (None, posting_key(job.url)) or held not in listed.values()):
+            rec["url"] = job.url
+
+
+def _add_place(rec: dict, job: Job) -> None:
+    """Record an extra metro on the surviving row instead of alerting the
+    same opening again."""
+    places = rec.setdefault("locations", [rec.get("location", "")])
+    if job.location and job.location not in places:
+        places.append(job.location)
+
+
 class Tracked:
     """The record each posting belongs to, if one is tracked. The title
     screen and split_new both ask here: when they disagreed, the screen held
@@ -216,7 +255,10 @@ class Tracked:
 
     def __init__(self, state: dict):
         self.state = state
-        self.twins, self.groups, self.by_source_id = {}, {}, {}
+        self.twins, self.groups, self.by_key, self.openings = {}, {}, {}, {}
+        # Title and city of this run's postings that carry an employer's id:
+        # a record without one there is left for them (split_new).
+        self.reserved: set[tuple] = set()
         # Active records last, so a key shared with an old closed copy maps to
         # the open one: matching the closed one would reopen a duplicate.
         for r in sorted(state.values(), key=lambda r: bool(r.get("active", True))):
@@ -227,25 +269,95 @@ class Tracked:
         # Cross-source twins: same company+title+city under a different
         # location string (Indeed "Herndon, VA" vs Amazon "Herndon, Virginia,
         # USA") is the same posting.
-        self.twins[twin_key(company, title, rec.get("location", ""))] = rec
-        self.groups[group_key(company, title)] = rec
+        self.twins.setdefault(twin_key(company, title, rec.get("location", "")), []).append(rec)
+        self.groups.setdefault(group_key(company, title), []).append(rec)
         # Identity by the ATS's own id survives title renames, which otherwise
         # look like "old posting closed, new posting appeared".
-        if sid := source_id(rec.get("url", "")):
-            self.by_source_id[(company_key(company), sid)] = rec
+        self.learn(rec)
 
-    def same_posting(self, job: Job) -> dict | None:
-        """By job id, or by the employer's own posting id."""
-        if job.job_id in self.state:
-            return self.state[job.job_id]
-        sid = source_id(job.url)
-        return self.by_source_id.get((company_key(job.company), sid)) if sid else None
+    def learn(self, rec: dict) -> None:
+        """Take in the record's ids, again after it gained one."""
+        self.openings[id(rec)] = opening = Opening.of(rec)
+        for key in opening.keys:
+            self.by_key[key] = rec
+
+    def same_posting(self, job: Job, opening: Opening | None = None) -> dict | None:
+        """By the employer's own ids, or by job id unless they rule it out."""
+        opening = opening or Opening.of(job)
+        for key in opening.keys:
+            if key in self.by_key:
+                return self.by_key[key]
+        rec = self.state.get(job.job_id)
+        if rec is None or self.differs(rec, opening) or self.buried(rec, job, opening):
+            return None
+        return rec
+
+    def buried(self, rec: dict, job: Job, opening: Opening) -> bool:
+        """A closed record this posting cannot reopen, though only its words
+        tie them: a live posting at the employer would stay hidden behind it."""
+        return bool(opening.own_ids and job.source not in AGGREGATOR_SOURCES and _market_closed(rec)
+                    and str(rec.get("closed", ""))[:10] < _today() and not _may_reopen(rec, job))
+
+    def differs(self, rec: dict, opening: Opening) -> bool:
+        """Whether the employer's ids say the record is another opening."""
+        known = self.openings.get(id(rec)) or Opening.of(rec)
+        return known.differs(opening)
+
+    def alike(self, job: Job, opening: Opening) -> dict | None:
+        """A record of the same title at the same company, city first:
+        one the employer's ids do not say is another opening."""
+        for index, key in ((self.twins, twin_key(job.company, job.title, job.location)),
+                           (self.groups, group_key(job.company, job.title))):
+            for rec in reversed(index.get(key, [])):
+                if self.differs(rec, opening) or self.buried(rec, job, opening):
+                    continue
+                if index is self.groups and opening.own_ids and not self.openings[id(rec)].own_ids and twin_key(
+                        rec.get("company", ""), rec.get("title", ""), rec.get("location", "")) in self.reserved:
+                    continue
+                return rec
+        return None
 
     def find(self, job: Job) -> dict | None:
         """The same posting, else the same title at the same company."""
-        return (self.same_posting(job)
-                or self.twins.get(twin_key(job.company, job.title, job.location))
-                or self.groups.get(group_key(job.company, job.title)))
+        opening = Opening.of(job)
+        return self.same_posting(job, opening) or self.alike(job, opening)
+
+
+def assign_keys(jobs: list[Job], state: dict) -> None:
+    """Give a posting a state key of its own when company, title and
+    location are those of another opening, told apart by the employer's ids.
+    Run before anything looks a job_id up. Which of two new openings keeps
+    the plain key does not matter: the ids find their records later."""
+    tracked = Tracked(state)
+    key_of = {id(rec): key for key, rec in state.items()}
+    openings = [(job, Opening.of(job)) for job in jobs]
+    for job, opening in openings:
+        job.key = ""
+        # Records from before requisitions were stored learn theirs from
+        # their own posting, so another city's copy is known for one.
+        if job.requisition:
+            rec = next((tracked.by_key[k] for k in opening.keys if k in tracked.by_key), None)
+            if rec is not None and not rec.get("requisition"):
+                rec["requisition"] = job.requisition
+                tracked.learn(rec)
+    holders: dict[str, list[Opening]] = {}
+    for job, opening in openings:
+        rec, same = state.get(job.title_id), tracked.same_posting(job, opening)
+        if rec is None:
+            held = holders.setdefault(job.title_id, [])
+            if any(o.differs(opening) for o in held):
+                job.key = _own_key(job, opening)
+            else:
+                held.append(opening)
+        elif same is None:
+            job.key = _own_key(job, opening)
+        elif same is not rec:
+            job.key = key_of[id(same)]
+
+
+def _own_key(job: Job, opening: Opening) -> str:
+    own = min(opening.reqs or opening.own_ids)
+    return hashlib.sha1("|".join((job.title_id, *own)).encode()).hexdigest()[:16]
 
 
 def split_new(jobs: list[Job], state: dict) -> list[Job]:
@@ -259,39 +371,38 @@ def split_new(jobs: list[Job], state: dict) -> list[Job]:
     tracked = Tracked(state)
     new = []
     updated = 0
+
+    # Of two openings with one title, the one in a record's own city claims
+    # a record that names no employer id.
+    tracked.reserved = {twin_key(j.company, j.title, j.location) for j in jobs
+                        if j.source not in AGGREGATOR_SOURCES and Opening.of(j).own_ids}
+    listed = {j.url: posting_key(j.url) for j in jobs}
     for job in jobs:
-        if job.job_id not in state:
-            twin = tracked.same_posting(job)
-            if twin is not None and twin.get("title") != job.title:
-                # Same ATS id, new title: the employer renamed the role.
-                twin["title"] = job.title
-            twin = twin or tracked.find(job)
+        opening = Opening.of(job)
+        same = tracked.same_posting(job, opening)
+        if same is None and job.job_id in state:
+            job.key = _own_key(job, opening)   # another opening has the plain one
+        if (same is not None and same.get("title") != job.title
+                and (same.get("source") in (job.source, *AGGREGATOR_SOURCES)
+                     if job.source not in AGGREGATOR_SOURCES
+                     else posting_key(job.url) == posting_key(same.get("url", "")))):
+            # Same ATS id, new title: the employer renamed the role. Not on
+            # the word of another site, whose wording may differ.
+            same["title"] = job.title
+        if same is None or same is not state.get(job.job_id):
+            twin = same or tracked.alike(job, opening)
             if twin is not None and twin.get("owner_closed"):
                 # The owner closed that one; a relisting is a new opening.
                 twin = None
             if twin is not None:
                 updated += _reopen(twin, job)
-                # Aggregator copies expire independently of the employer's
-                # own posting (an Indeed listing went dead while the role
-                # was still open on the company board), so when a direct
-                # source matches an aggregator record, adopt its link.
-                if (twin.get("source") in AGGREGATOR_SOURCES
-                        and job.source not in AGGREGATOR_SOURCES):
-                    twin["url"] = job.url
-                    twin["source"] = job.source
-                elif job.source == twin.get("source") and job.url:
-                    # The fetcher is authoritative for its own postings, so
-                    # link improvements reach records stored earlier.
-                    twin["url"] = job.url
-                # Record the extra metro on the surviving row instead of
-                # alerting the same opening again.
-                locs = twin.setdefault("locations", [twin.get("location", "")])
-                if job.location and job.location not in locs:
-                    locs.append(job.location)
+                _adopt_link(twin, job, listed)
+                _add_place(twin, job)
                 updated += _merge_fields(twin, job)
+                tracked.learn(twin)
                 continue
-        if job.job_id in state:
-            rec = state[job.job_id]
+        else:
+            rec = same
             updated += _reopen(rec, job)
             # This posting's own apply link is current, and marked as its
             # own: expiry may close the record when that page is gone, but
@@ -321,8 +432,11 @@ def split_new(jobs: list[Job], state: dict) -> list[Job]:
                     rec.update(work_mode=job.work_mode,
                                work_mode_by="fetch" if job.work_mode else "")
                     updated += 1
+            _adopt_link(rec, job, listed)   # after the mode, which compares sources
+            _add_place(rec, job)
             # Backfill fields added after this record was first stored.
             updated += _merge_fields(rec, job)
+            tracked.learn(rec)
             continue
         state[job.job_id] = {
             "title": job.title,
@@ -340,6 +454,7 @@ def split_new(jobs: list[Job], state: dict) -> list[Job]:
             "apply_url": job.apply_url,
             "apply_url_own": bool(job.apply_url),
             "locations": [job.location],
+            **({"requisition": job.requisition} if job.requisition else {}),
         }
         tracked.add(state[job.job_id])
         new.append(job)

@@ -65,6 +65,7 @@ def fetch_greenhouse(board: str, company: str, region: str = "") -> list[Job]:
             date_posted=(j.get("updated_at") or "")[:10],
             pay=extract_pay(desc),
             work_mode=infer_work_mode(title, location, desc),
+            requisition=f"greenhouse-job:{j['internal_job_id']}" if j.get("internal_job_id") else "",
         ))
     return jobs
 

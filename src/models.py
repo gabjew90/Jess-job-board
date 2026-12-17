@@ -23,12 +23,22 @@ class Job:
     # The employer's own apply link, when an aggregator passes one through
     # (Indeed usually does). It names the company's real careers board.
     apply_url: str = ""
+    # The employer's requisition, "<source>:<id>", where its board names one
+    # apart from the posting (Greenhouse posts one requisition per city).
+    requisition: str = ""
+    # The state key, when it is not title_id (state.assign_keys).
+    key: str = ""
+
+    @property
+    def title_id(self) -> str:
+        """Company, title and location: the same for a role found via two
+        boards, but also for two openings advertised in the same words."""
+        key = "|".join(_norm(x) for x in (self.company, self.title, self.location))
+        return hashlib.sha1(key.encode()).hexdigest()[:16]
 
     @property
     def job_id(self) -> str:
-        # URL-independent so the same role found via two boards dedupes.
-        key = "|".join(_norm(x) for x in (self.company, self.title, self.location))
-        return hashlib.sha1(key.encode()).hexdigest()[:16]
+        return self.key or self.title_id
 
     def to_dict(self) -> dict:
         d = asdict(self)

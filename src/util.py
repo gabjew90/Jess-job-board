@@ -104,9 +104,90 @@ def source_id(url: str) -> str:
     return m.group(1) if m else ""
 
 
+_WORKDAY_REQ = re.compile(r"\.myworkdayjobs\.com/.*_([^_/]+?)(?:/apply.*)?$", re.I)
+_PATH_ID = re.compile(r"/(?:jobs?|results|details|p)/(\d{3,}|[0-9a-f]{12,32})(?:[-/]|$)", re.I)
+
+
+def posting_key(url: str) -> tuple[str, str] | None:
+    """(namespace, id) of a posting, from its link. Two different ids in one
+    namespace at one employer are two postings; ids from different
+    namespaces say nothing about each other. An employer's requisition code
+    ("R2026-2231") is its own namespace, so the careers site and the Workday
+    board of one employer compare; any other id belongs to its host."""
+    if not url:
+        return None
+    parts = urlparse(url)
+    host, bare = (parts.hostname or "").lower(), url.split("?")[0].split("#")[0].rstrip("/")
+    m = _WORKDAY_REQ.search(bare)
+    if m:
+        code = m.group(1)
+        # Workday adds -1, -2 when it posts a requisition again. Not the
+        # number after a year ("R2026-15").
+        short = re.sub(r"-\d{1,2}$", "", code)
+        if re.search(r"\d{3}", short) and not re.fullmatch(r"\D*202\d", short):
+            code = short
+    else:
+        code = source_id(url)
+        if not code and (p := _PATH_ID.search(bare)):
+            code = p.group(1)
+        if not code and (p := re.search(r"/([A-Z]{1,3}-\d{3,})$", bare)):   # careers.equinix.com/.../JR-165051
+            code = p.group(1)
+    if not code:
+        return None
+    if "gh_jid=" in url or host.endswith("greenhouse.io"):
+        return "greenhouse", code
+    if p := re.match(r"([A-Za-z]{1,3})-?\d{3,}", code):
+        if not re.fullmatch(r"[0-9a-f-]{12,}", code):   # a hex id, not a code
+            return "code-" + p.group(1).upper(), code.upper()
+    if host.endswith("adp.com") and len(code) > 9:
+        host += "/item"   # ADP's board names postings by item, Indeed's links by job number
+    return host, code
+
+
+def listing_key(job) -> tuple:
+    """What a fetcher collects postings under: one that several searches
+    return is one, two openings advertised in the same words are two."""
+    return job.title_id, posting_key(job.url)
+
+
+class Opening:
+    """Which opening a posting is for, as far as its links say."""
+
+    def __init__(self, company: str, title: str, url: str, apply_url: str = "", requisition: str = ""):
+        self.company = company_key(company)
+        ids = [k for u in (url, apply_url) if (k := posting_key(u))]
+        self.ids = set(ids)
+        self.reqs = {tuple(requisition.split(":", 1))} if ":" in (requisition or "") else set()
+        self.own_ids = {k for k in self.ids if not _aggregator(k[0])}
+        # What proves two postings the same, surest first. A Greenhouse
+        # requisition does only with the title: SpaceX files several jobs
+        # under one.
+        self.keys = [(self.company, k) for k in ids] + [
+            (self.company, r, title_key(title)) for r in self.reqs]
+
+    @classmethod
+    def of(cls, p) -> "Opening":
+        """From a Job or a state record. An apply link borrowed from another
+        copy says nothing about this one."""
+        if isinstance(p, dict):
+            return cls(p.get("company", ""), p.get("title", ""), p.get("url", ""),
+                       p.get("apply_url", "") if p.get("apply_url_own") else "", p.get("requisition", ""))
+        return cls(p.company, p.title, p.url, p.apply_url, p.requisition)
+
+    def differs(self, other: "Opening") -> bool:
+        """Known to be two openings: ids that can be compared, and none in
+        common. An aggregator's ids never can: Indeed lists one opening
+        under many."""
+        if self.ids & other.ids or self.reqs & other.reqs:
+            return False
+        spaces = lambda ids: {ns for ns, _ in ids}  # noqa: E731
+        return bool(spaces(self.reqs) & spaces(other.reqs)
+                    or spaces(self.own_ids) & spaces(other.own_ids))
+
+
 def group_key(company: str, title: str) -> tuple:
     """Same company + title = ONE opening, however many metros it is posted
-    to. Employers and aggregators syndicate a single req city-by-city (a
+    to, unless the employer's ids say otherwise (Opening.differs). Employers and aggregators syndicate a single req city-by-city (a
     remote role appeared in 19 cities), which is the main source of visible
     duplicates. Extra locations are kept on the surviving record."""
     return (company_key(company), title_key(title))
@@ -358,6 +439,10 @@ AGGREGATOR_SOURCES = {"indeed", "glassdoor", "zip_recruiter", "google"}
 AGGREGATOR_HOSTS = ("indeed.com", "glassdoor.com", "ziprecruiter.com", "linkedin.com")
 
 
+def _aggregator(host: str) -> bool:
+    return any(host == h or host.endswith("." + h) for h in AGGREGATOR_HOSTS)
+
+
 _WORKDAY_SITE = re.compile(r"^(https://([^/]+\.myworkdayjobs\.com)/(?:[a-z]{2}-[a-z]{2}/)?)"
                            r"([^/]+)(/job/.+)$", re.I)
 
@@ -390,7 +475,7 @@ def best_link(rec: dict) -> str:
     apply = rec.get("apply_url") or ""
     if rec.get("source") in AGGREGATOR_SOURCES and apply.startswith("http"):
         host = (urlparse(apply).hostname or "").lower()
-        if not any(host == h or host.endswith("." + h) for h in AGGREGATOR_HOSTS):
+        if not _aggregator(host):
             return apply
     return rec.get("url", "")
 

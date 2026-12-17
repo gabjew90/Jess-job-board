@@ -18,7 +18,7 @@ import requests
 
 from .. import health
 from ..models import Job
-from ..util import HEADERS
+from ..util import HEADERS, listing_key
 
 log = logging.getLogger(__name__)
 
@@ -145,7 +145,7 @@ def fetch_facets(board: dict, errors: list[Exception] | None = None) -> list[Job
         raise errors[0]
     # Deduped by posting path above (a job_id carries the company, which
     # differs between sets); by job_id here, as fetch_board does.
-    return list({j.job_id: j for j in reversed(list(by_path.values()))}.values())
+    return list({listing_key(j): j for j in reversed(list(by_path.values()))}.values())
 
 
 def fetch_board(board: dict, terms: list[str]) -> list[Job]:
@@ -154,7 +154,7 @@ def fetch_board(board: dict, terms: list[str]) -> list[Job]:
     if board.get("facet_sets"):
         return fetch_facets(board)
     url = f"https://{board['host']}/wday/cxs/{board['tenant']}/{board['site']}/jobs"
-    jobs: dict[str, Job] = {}
+    jobs: dict[tuple, Job] = {}
     for term in terms:
         resp = request("POST", url, headers={**HEADERS, "Accept": "application/json"},
                        json={"searchText": term, "limit": RESULTS_PER_TERM,
@@ -162,7 +162,7 @@ def fetch_board(board: dict, terms: list[str]) -> list[Job]:
         resp.raise_for_status()
         for p in resp.json().get("jobPostings", []):
             job = _job(board, p, board["company"])
-            jobs[job.job_id] = job
+            jobs[listing_key(job)] = job
         time.sleep(1)
     return list(jobs.values())
 
@@ -281,7 +281,7 @@ def fetch_direct(config: dict) -> list[Job]:
     boards = config.get("workday_boards", [])
     plain = [(i, b) for i, b in enumerate(boards) if not b.get("facet_sets")]
     terms_of = {i: b.get("terms") or config["search_terms"] for i, b in plain}
-    found: dict[int, dict[str, Job]] = {i: {} for i, _ in plain}
+    found: dict[int, dict[tuple, Job]] = {i: {} for i, _ in plain}
     done: dict[int, int] = {i: 0 for i, _ in plain}       # searches answered
     errors: dict[int, Exception] = {}
     queue: list[tuple[int, str, int]] = []
@@ -320,7 +320,7 @@ def fetch_direct(config: dict) -> list[Job]:
                             limit=RESULTS_PER_TERM)
             for p in page:
                 job = _job(board, p, board["company"])
-                found[i][job.job_id] = job
+                found[i][listing_key(job)] = job
         except Exception as e:  # noqa: BLE001 - per-source isolation by design
             errors[i] = e
     out: list[Job] = []

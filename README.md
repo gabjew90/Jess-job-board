@@ -25,6 +25,10 @@ careers-site APIs (Radancy/HiBob/ADP/Jibe/SmartRecruiters/Breezy —
     role-type signal (rescue_title_keywords); ≤600 titles/run (screen.py).
     Titles whose verdict could change nothing are not judged
   → dedupe vs state/seen_jobs.json  (committed each run)
+    One record per opening: two postings with different employer ids are two
+    openings, even under one title; one requisition on two sites, in several
+    cities or on Indeed is one. Without ids to compare, the same title at the
+    same company is one (util.Opening, state.Tracked)
   → Claude triage: fit band vs profile.md + feedback (Sonnet, batched)
   → GitHub Issue digest (sorted by score) + docs/index.html dashboard
 ```

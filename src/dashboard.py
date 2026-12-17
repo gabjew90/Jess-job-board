@@ -108,7 +108,9 @@ _PAGE = """<!DOCTYPE html>
   .why {{ display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
           margin: .15rem 0 .35rem; font-size: .8rem; line-height: 1.35; color: var(--muted); }}
   td.c-title {{ min-width: 24rem; }}
-  .sim {{ white-space: nowrap; }}
+  .sim {{ font-size: .8rem; color: var(--muted); }}
+  .sim summary {{ cursor: pointer; white-space: nowrap; }}
+  .sim a {{ display: block; color: var(--accent); }}
   .c-posted {{ white-space: nowrap; }}
   .fb {{ display: flex; flex-wrap: wrap; gap: .3rem; }}
   .fb a {{ font-size: .75rem; padding: .1rem .5rem; border-radius: 999px; white-space: nowrap;
@@ -438,7 +440,10 @@ def _location_cell(rec: dict, e) -> str:
     tip = f' title="{e("; ".join(named))}"' if len(named) > 1 else ""
     text = e(first) + (f' <small>+{more}</small>' if more > 0 else "")
     if rec.get("_similar"):
-        text += f' <small class="sim">· {rec["_similar"]} postings</small>'
+        links = "".join(
+            f'<a href="{e(best_link(r))}" target="_blank" title="{e(r.get("title"))}">'
+            f'{e(_place_parts(r)[0] or r.get("title"))}</a>' for r in rec["_copies"])
+        text += f'<details class="sim"><summary>{rec["_similar"]} postings</summary>{links}</details>'
     return f'<td class="c-loc"{tip}>{text}</td>'
 
 
@@ -455,16 +460,16 @@ def _title_key(title: str) -> str:
 def _merge_similar(records: list[dict]) -> list[dict]:
     """One card per role a company posts more than once: the same title,
     parentheticals aside (AEP's 'Project Manager | NEW GENERATION (PSO)' and
-    '(Kentucky Power)'). The card is the best-rated, newest copy; it lists
-    every place and says how many postings it stands for. Closed and
-    applied rows are never merged."""
+    '(Kentucky Power)') and the same rating, so a card's rating is true of
+    every posting on it. The card is the newest copy; it lists every place
+    and links each posting. Closed and applied rows are never merged."""
     groups: dict[tuple, list[dict]] = {}
     order: list[list[dict]] = []
     for r in records:
         # The exact company name: company_key keeps only the first word
         # ('American Electric Power' and 'American Wire Group' share it).
         key = (" ".join(re.sub(r"[^a-z0-9]+", " ", (r.get("company") or "").lower()).split()),
-               _title_key(r.get("title", "")))
+               _title_key(r.get("title", "")), _band(r))
         # Applied rows stand alone: the owner applied to that posting only.
         if not r.get("active", True) or r.get("applied") or not key[0] or not key[1]:
             order.append([r])
@@ -479,19 +484,20 @@ def _merge_similar(records: list[dict]) -> list[dict]:
             out.append(g[0])
             continue
         # A best-match copy leads its card, so the pin and the title agree.
-        best = max(g, key=lambda r: (BAND_SCORE.get(_band(r), -1), bool(r.get("spotlight")),
+        best = max(g, key=lambda r: (bool(r.get("spotlight")),
                                      r.get("date_posted") or r.get("first_seen", "")))
         # Named places only: a merged card's '+N' counts real places, not
         # the blank slots of 'N Locations' labels.
         places, seen = [], set()
-        for r in [best] + [r for r in g if r is not best]:
+        copies = [best] + [r for r in g if r is not best]
+        for r in copies:
             for p in _places(r):
                 key = _place_key(p)
                 if p and key not in seen:
                     seen.add(key)
                     places.append(p)
         out.append({**best, "_similar": len(g), "_places": places,
-                    "_ids": [best["_id"]] + [r["_id"] for r in g if r is not best],
+                    "_ids": [r.get("_id") for r in copies], "_copies": copies,
                     "_newest": max(r.get("first_seen", "") for r in g),
                     "spotlight": bool(best.get("spotlight"))})
     return out

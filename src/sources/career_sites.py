@@ -44,7 +44,7 @@ import requests
 
 from .. import health
 from ..models import Job
-from ..util import HEADERS, extract_pay, infer_work_mode, strip_html
+from ..util import HEADERS, extract_pay, infer_work_mode, listing_key, strip_html
 from .searches import each_term
 
 log = logging.getLogger(__name__)
@@ -94,7 +94,7 @@ def fetch_radancy(entry: dict, terms: list[str]) -> list[Job]:
     snapshot raises so the expiry sweep will not treat missing jobs as closed.
     """
     company_name = f"companies/{entry['tenant']}"
-    jobs: dict[str, Job] = {}
+    jobs: dict[tuple, Job] = {}
     seen_ids: set = set()
     offset, total = 0, None
     while True:
@@ -130,7 +130,7 @@ def fetch_radancy(entry: dict, terms: list[str]) -> list[Job]:
                 pay=_range_from_text(j.get("salary") or "") or extract_pay(desc),
                 work_mode=_mode(j.get("location_type"), title, location, desc),
             )
-            jobs[job.job_id] = job
+            jobs[listing_key(job)] = job
         offset += len(results)
         if not results or offset >= total:
             break
@@ -242,7 +242,7 @@ def fetch_jibe(entry: dict, terms: list[str]) -> list[Job]:
     """Keyword search per term (full-text over descriptions). `base` is the
     careers host; postings deep-link to /careers-home/jobs/<req_id>."""
     base = entry["base"].rstrip("/")
-    jobs: dict[str, Job] = {}
+    jobs: dict[tuple, Job] = {}
 
     def search(term: str) -> None:
         resp = requests.get(f"{base}/api/jobs", headers={**HEADERS, "Accept": "application/json"},
@@ -272,7 +272,7 @@ def fetch_jibe(entry: dict, terms: list[str]) -> list[Job]:
                 pay=_jibe_pay(d) or extract_pay(desc),
                 work_mode=infer_work_mode(title, location, desc),
             )
-            jobs[job.job_id] = job
+            jobs[listing_key(job)] = job
         health.searched(label(entry), term, len(results), payload.get("totalCount"), limit=PAGE)
         time.sleep(1)
 
@@ -301,7 +301,7 @@ def fetch_page(entry: dict, terms: list[str]) -> list[Job]:
     resp.raise_for_status()
     html = resp.text
     titles = list(re.finditer(entry["title_pattern"], html, re.S | re.I))
-    jobs: dict[str, Job] = {}
+    jobs: dict[tuple, Job] = {}
     for i, m in enumerate(titles):
         title = strip_html(m.group(1)).strip()
         if not title or len(title) > 120:
@@ -321,7 +321,7 @@ def fetch_page(entry: dict, terms: list[str]) -> list[Job]:
             url = requests.compat.urljoin(entry["url"], km.group(1))
         job = Job(title=title, company=entry["company"], location=location, url=url,
                   source="page", description="", work_mode=infer_work_mode(title, location, ""))
-        jobs[job.job_id] = job
+        jobs[listing_key(job)] = job
     return list(jobs.values())
 
 
@@ -514,7 +514,7 @@ def fetch_eightfold(entry: dict, terms: list[str]) -> list[Job]:
         health.searched(label(entry), term, read, data.get("count"), limit=PAGES_PER_TERM * 10)
 
     refused = each_term(label(entry), terms, search, found)
-    jobs: dict[str, Job] = {}
+    jobs: dict[tuple, Job] = {}
     describe = not refused
     for pid, pos in found.items():
         desc = ""
@@ -544,7 +544,7 @@ def fetch_eightfold(entry: dict, terms: list[str]) -> list[Job]:
                                if posted else ""),
                   work_mode=_mode((pos.get("workLocationOption") or "").split("_")[0],
                                   title, location, desc))
-        jobs[job.job_id] = job
+        jobs[listing_key(job)] = job
     return list(jobs.values())
 
 
@@ -555,7 +555,7 @@ def fetch_paradox(entry: dict, terms: list[str]) -> list[Job]:
     are a full page each. `country` ("US") keeps only the
     jobs, and the locations, in that country."""
     base, country = entry["base"].rstrip("/"), entry.get("country")
-    jobs: dict[str, Job] = {}
+    jobs: dict[tuple, Job] = {}
 
     def search(term: str) -> None:
         kept = read = 0
@@ -580,7 +580,7 @@ def fetch_paradox(entry: dict, terms: list[str]) -> list[Job]:
                 job = Job(title=title, company=entry["company"], location=location,
                           url=f"{base}/{(j.get('originalURL') or '').lstrip('/')}", source="paradox",
                           work_mode="remote" if j.get("isRemote") else infer_work_mode(title, location, ""))
-                jobs[job.job_id] = job
+                jobs[listing_key(job)] = job
             time.sleep(0.5)
             # A page past the end answers with the whole unfiltered list,
             # so the site's own total decides when to stop.
@@ -598,7 +598,7 @@ def fetch_phenom(entry: dict, terms: list[str]) -> list[Job]:
     site's own teaser, a few sentences. `country` ("United States of
     America") keeps only the jobs, and the locations, in that country."""
     base, country = entry["base"].rstrip("/"), entry.get("country")
-    jobs: dict[str, Job] = {}
+    jobs: dict[tuple, Job] = {}
 
     def search(term: str) -> None:
         read = 0
@@ -631,7 +631,7 @@ def fetch_phenom(entry: dict, terms: list[str]) -> list[Job]:
                           url=f"{base}/job/{j.get('jobId')}", source="phenom", description=desc,
                           date_posted=(j.get("postedDate") or "")[:10],
                           work_mode=infer_work_mode(title, location, desc))
-                jobs[job.job_id] = job
+                jobs[listing_key(job)] = job
             time.sleep(0.5)
             if len(results) < 10:
                 break

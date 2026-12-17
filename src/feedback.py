@@ -155,7 +155,9 @@ def apply_verdicts(seen: dict, verdicts: list[dict], archive_below: int = 25) ->
         # substring match would move every "Engineer @ PG&E" each run.
         key = v["target"].lower().strip()
         ids = [i for i in (v.get("job_ids") or [v.get("job_id")]) if i in seen]
-        recs = ([seen[i] for i in ids] if ids else
+        # A card's own postings are gone: another one of the same title
+        # does not take their verdict.
+        recs = ([seen[i] for i in ids] if v.get("job_ids") or v.get("job_id") else
                 [r for r in seen.values() if key and key in {
                     f"{t} @ {r.get('company', '')}".lower().strip()
                     for t in (r.get("title", ""), r.get("title", "")[:80])}])  # dashboard cuts titles at 80
@@ -247,7 +249,7 @@ def apply_log(seen: dict, path: Path = LOG) -> int:
     the posting's link or its id in the link, else by exact title at the
     same company: an application made on the employer's site matches the
     Indeed copy the board holds. Returns how many records were newly marked."""
-    from .util import company_key
+    from .util import Opening, company_key
     if not path.exists():
         return 0
     n = 0
@@ -262,6 +264,7 @@ def apply_log(seen: dict, path: Path = LOG) -> int:
         tail = url.rsplit("/", 1)[-1] if url.startswith("http") else ""
         role_key = norm(re.sub(r"\s*\([^)]*\)\s*$", "", role))   # "(R24223)"
         ck = company_key(company)
+        applied_to = Opening(company, role, cells[3])
         for rec in seen.values():
             links = {bare(rec.get(k)) for k in ("url", "apply_url")} - {""}
             same_co = company_key(rec.get("company", "")) == ck
@@ -271,7 +274,9 @@ def apply_log(seen: dict, path: Path = LOG) -> int:
             hit = ((url and url in links)
                    or (same_co and len(tail) >= 6
                        and any(tail in u.split("/") for u in links))
-                   or (same_co and role_key and norm(rec.get("title")) == role_key))
+                   or (same_co and role_key and norm(rec.get("title")) == role_key
+                       # Not another opening of the same title.
+                       and not applied_to.differs(Opening.of(rec))))
             if hit and not rec.get("applied"):
                 rec["applied"] = day
                 n += 1

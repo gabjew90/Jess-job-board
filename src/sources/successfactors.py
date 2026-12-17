@@ -17,7 +17,7 @@ import requests
 
 from .. import health
 from ..models import Job
-from ..util import HEADERS, extract_pay, infer_work_mode, strip_html
+from ..util import HEADERS, extract_pay, infer_work_mode, listing_key, strip_html
 from .searches import each_term
 
 log = logging.getLogger(__name__)
@@ -161,7 +161,7 @@ def label(board: dict) -> str:
 
 
 def fetch_board(board: dict, terms: list[str]) -> list[Job]:
-    jobs: dict[str, Job] = {}
+    jobs: dict[tuple, Job] = {}
 
     def search(term: str) -> None:
         resp = requests.get(f"{board['base']}/search/",
@@ -185,7 +185,7 @@ def fetch_board(board: dict, terms: list[str]) -> list[Job]:
                 pay=extract_pay(desc),
                 work_mode=infer_work_mode(title, location, desc),
             )
-            jobs[job.job_id] = job
+            jobs[listing_key(job)] = job
         health.searched(label(board), term, len(rows),
                         int(re.sub(r"\D", "", total.group(1)) or 0) if total else None, limit=PAGE)
         time.sleep(1)

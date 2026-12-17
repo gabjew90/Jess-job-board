@@ -13,7 +13,7 @@ import requests
 from .models import Job
 from . import state, themes
 from .util import best_link
-from .dashboard import BAND_SCORE, GROUP_NAMES, _band, _reason, place_summary
+from .dashboard import BAND_SCORE, GROUP_NAMES, _band, _merge_similar, _reason, place_summary
 
 POSSIBLE_CAP = 25  # one-line rows per lower rating before "…and N more"
 
@@ -45,6 +45,14 @@ def _dots(*parts: str) -> str:
 def _place(r: dict, limit: int = 34) -> str:
     first, more = place_summary(r)
     return _esc(first, limit) + (f" +{more}" if more else "")
+
+
+def _each(r: dict) -> str:
+    """A merged row's postings, each under its own link."""
+    copies = r.get("_copies") or []
+    return (f"{len(copies)} postings: " + " · ".join(
+        f"[{_esc(place_summary(c)[0], 34) or _esc(c.get('title'), 34)}]({best_link(c)})" for c in copies)
+        if copies else "")
 
 
 def _listed_for(r: dict) -> str:
@@ -152,6 +160,9 @@ def build_digest(records: list[dict],
                         for b in GROUP_NAMES if groups.get(b))
     if groups.get(""):
         counts += f"{' · ' if counts else ''}⏳ **{len(groups[''])}** not yet rated"
+    # One row for a role posted several times, as on the board; the counts
+    # above are postings.
+    groups = {b: _merge_similar(rs) for b, rs in groups.items()}
     since = f"in the last {window_hours}h" if window_hours <= 24 else "since the last digest"
     lines.append(f"{counts or 'Nothing above the floor'} {since}. "
                  f"**[Open the full board]({dashboard_url()})** for every top and strong "
@@ -171,6 +182,8 @@ def build_digest(records: list[dict],
             rationale = f"<br><sub>{_esc(why, 160)}</sub>" if why else ""
             if _reopened(r):
                 rationale = " 🔁 open again" + rationale
+            if each := _each(r):
+                rationale += f"<br><sub>{each}</sub>"
             lines.append(
                 f"| [{_esc(r.get('title'), 70)}]({best_link(r)}){rationale} "
                 f"| {_esc(r.get('company'))} | {_place(r)} "
@@ -185,7 +198,8 @@ def build_digest(records: list[dict],
         for r in rows[:POSSIBLE_CAP]:
             pay = f" · {_esc(r.get('pay'), 45)}" if r.get("pay") else ""
             lines.append(f"- [{_esc(r.get('title'), 70)}]({best_link(r)})"
-                         + _dots(_esc(r.get('company')), _place(r)) + pay)
+                         + _dots(_esc(r.get('company')), _place(r)) + pay
+                         + (f"<br><sub>{each}</sub>" if (each := _each(r)) else ""))
         if len(rows) > POSSIBLE_CAP:
             lines.append(f"- …and {len(rows) - POSSIBLE_CAP} more on the board")
     if omitted:

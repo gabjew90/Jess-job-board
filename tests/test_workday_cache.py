@@ -229,18 +229,22 @@ def test_unscored_lists_what_the_daily_run_may_score():
     relisted = job("Energy Closed", n=8)
     others = [job("Welder", n=9), job("Energy Intern", n=10)]
     failed, copy = job("Energy Unscored", n=11), job("Energy Manager", n=12)
-    copy.location = "Austin"
+    copy.location = "Austin"   # another requisition: scored on its own text
+    again = job("Energy Manager", n=2)
+    again.location, again.url = "Boise", again.url + "-1"   # Workday posted R2000 twice
+    flagged = job("Energy Flagged", n=14)
     rec = lambda j, **kw: {"title": j.title, "company": j.company, "url": j.url, "score": 55, **kw}  # noqa: E731
     seen = {tracked.job_id: rec(tracked),
             "other-city": {**rec(twin), "url": "https://indeed.com/viewjob?jk=1"},
             "old-name": {**rec(renamed), "title": "Energy Old Name"},
             "owner-closed": {**rec(relisted), "owner_closed": True, "active": False},
             "same-title": {**rec(relisted), "url": "https://indeed.com/viewjob?jk=2"},
+            flagged.job_id: {**rec(flagged), "rescore": "scored without its description"},
             failed.job_id: {k: v for k, v in rec(failed).items() if k != "score"}}
     screened = {dropped.job_id: "2026-12-01", at_target.job_id: "2026-12-01", lost.job_id: "2026-12-01"}
     got = workday_cache.unscored([rescue, passes, tracked, twin, renamed, dropped, at_target, relisted,
-                                  failed, copy, lost] + others, RULES, seen, screened)
-    assert got == [[at_target], [passes, relisted, failed], [], [rescue]]
+                                  failed, copy, again, flagged, lost] + others, RULES, seen, screened)
+    assert got == [[at_target], [passes, relisted, failed, copy, flagged], [], [rescue]]
 
 
 def test_descriptions_are_reused_capped_and_fill_pay(monkeypatch):

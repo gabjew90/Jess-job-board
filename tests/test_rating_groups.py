@@ -238,22 +238,24 @@ def test_url_place_and_place_dedupe():
 
 
 def test_similar_postings_merge_into_one_card():
-    a = {**rec("Project Manager (Staff) | NEW GENERATION (PSO)", "strong", "2026-10-20", company="AEP"),
+    a = {**rec("Project Manager (Staff) | NEW GENERATION (PSO)", "top", "2026-10-20", company="AEP"),
          "location": "Tulsa, OK", "_id": "a"}
     b = {**rec("Project Manager (Staff) | NEW GENERATION (Kentucky Power)", "top", "2026-10-22", company="AEP"),
          "location": "Louisa, KY", "_id": "b"}
     c = {**rec("Project Manager | TRANSMISSION", "top", company="AEP"), "_id": "c"}
     shut = {**rec("Project Manager (Staff) | NEW GENERATION (Ohio)", "top", company="AEP"),
             "_id": "d", "active": False}
+    lower = {**rec("Project Manager (Staff) | NEW GENERATION (Texas)", "weak", company="AEP"), "_id": "f"}
     other = {**rec("Project Manager (Staff) | NEW GENERATION (PSO)", "top", company="AEP Wire Co"), "_id": "e"}
-    out = dashboard._merge_similar([a, b, c, shut, other])
-    assert [r["_id"] for r in out] == ["b", "c", "d", "e"], \
-        "best-rated copy leads; other titles, closed rows and other companies stay"
+    out = dashboard._merge_similar([a, b, c, shut, other, lower])
+    assert [r["_id"] for r in out] == ["b", "c", "d", "e", "f"], \
+        "newest copy leads; other titles, ratings and companies, and closed rows, stay"
     assert out[0]["_ids"] == ["b", "a"]
     row = dashboard._row(out[0])
     assert 'data-ids="b a"' in row and 'data-places="Louisa, KY; Tulsa, OK"' in row
     assert out[0]["_similar"] == 2 and out[0]["_places"] == ["Louisa, KY", "Tulsa, OK"]
-    assert "2 postings" in dashboard._location_cell(out[0], lambda s: s)
+    cell = dashboard._location_cell(out[0], lambda s: s)
+    assert "2 postings" in cell and cell.count("<a ") == 2 and "Tulsa, OK</a>" in cell, "each posting has its link"
 
 
 def test_row_shows_reason_one_date_and_no_source():

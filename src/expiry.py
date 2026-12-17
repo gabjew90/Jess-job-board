@@ -59,7 +59,7 @@ from .sources.workday import cache_loaded as workday_cache_loaded
 from .sources.workday import cache_time as workday_cache_time
 from .sources.workday import cached_alive as workday_cached_alive
 from .sources.workday import request as workday_request
-from .util import AGGREGATOR_SOURCES, HEADERS, company_key, group_key, source_id
+from .util import AGGREGATOR_SOURCES, HEADERS, Opening, company_key, group_key
 
 log = logging.getLogger(__name__)
 
@@ -567,12 +567,18 @@ def _missing_from_boards(seen: dict, raw_jobs: list[Job], config: dict) -> dict[
     # employer removed.
     listed = [j for j in raw_jobs if j.source not in AGGREGATOR_SOURCES]
     present = {j.job_id for j in listed}
-    present_groups = {group_key(j.company, j.title) for j in listed}
+    # The same title counts unless the employer's ids say it is another
+    # opening, which would keep a filled one on the board.
+    present_groups: dict[tuple, list[Opening]] = {}
     # By the board's own posting id too: an employer renames a role ("Head
     # of PMO" became "VP of Programs") and state.split_new records the new
     # title only after this sweep. 25 of 36 roles that closed and came back
     # in the first half of 2026-12 were renamed.
-    present_ids = {(company_key(j.company), sid) for j in listed if (sid := source_id(j.url))}
+    present_ids = set()
+    for j in listed:
+        opening = Opening.of(j)
+        present_groups.setdefault(group_key(j.company, j.title), []).append(opening)
+        present_ids.update(opening.keys)
     boards = _ats_boards(config)
     tracked: dict[tuple[str, str], int] = {}
     missing: dict[tuple[str, str], list[str]] = {}
@@ -587,9 +593,10 @@ def _missing_from_boards(seen: dict, raw_jobs: list[Job], config: dict) -> dict[
         board = (rec["source"], ck)
         counts[board] = count
         tracked[board] = tracked.get(board, 0) + 1
-        sid = source_id(rec.get("url", ""))
-        if (job_id in present or (sid and (ck, sid) in present_ids)
-                or group_key(rec.get("company", ""), rec.get("title", "")) in present_groups):
+        opening = Opening.of(rec)
+        if (job_id in present or not present_ids.isdisjoint(opening.keys)
+                or any(not opening.differs(o) for o in present_groups.get(
+                    group_key(rec.get("company", ""), rec.get("title", "")), ()))):
             _seen_again(rec)
         else:
             missing.setdefault(board, []).append(job_id)
