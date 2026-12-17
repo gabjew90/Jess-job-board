@@ -1,5 +1,5 @@
 {
- "turn": 1,
+ "turn": 2,
  "runs": [
   {
    "date": "2026-12-17 01:05",
@@ -103,6 +103,92 @@
      "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
     }
    ]
+  },
+  {
+   "date": "2026-12-17 23:06",
+   "depth": 2,
+   "counts": false,
+   "requests": 14,
+   "refused": 10,
+   "stopped": true,
+   "descriptions": 0,
+   "searches": [
+    {
+     "term": "data center power",
+     "page": 1,
+     "ids": [
+      "1970393557109460",
+      "1970393556977502",
+      "1970393557114270",
+      "1970393557050299",
+      "1970393557115436",
+      "1970393557115426",
+      "1970393556944663",
+      "1970393557131553",
+      "1970393557138417",
+      "1970393557075669"
+     ],
+     "total": 449
+    },
+    {
+     "term": "onsite power generation",
+     "page": 1,
+     "ids": [
+      "1970393557006864",
+      "1970393557132021",
+      "1970393556639567",
+      "1970393557025694",
+      "1970393557076191",
+      "1970393557138286",
+      "1970393556933528",
+      "1970393556972093",
+      "1970393557131257",
+      "1970393557019464"
+     ],
+     "total": 113
+    },
+    {
+     "term": "gas turbine project",
+     "page": 1,
+     "ids": [],
+     "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
+    },
+    {
+     "term": "power origination",
+     "page": 1,
+     "ids": [],
+     "total": 0
+    },
+    {
+     "term": "energy project development",
+     "page": 1,
+     "ids": [
+      "1970393557047175",
+      "1970393557131217",
+      "1970393557041555",
+      "1970393557115350",
+      "1970393557053428",
+      "1970393557037526",
+      "1970393557076523",
+      "1970393557136355",
+      "1970393557132615",
+      "1970393557037531"
+     ],
+     "total": 663
+    },
+    {
+     "term": "power infrastructure development",
+     "page": 1,
+     "ids": [],
+     "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
+    },
+    {
+     "term": "power project development",
+     "page": 1,
+     "ids": [],
+     "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
+    }
+   ]
   }
  ],
  "names": {
@@ -142,7 +228,10 @@
   "1970393557037526": "Business Development Manager",
   "1970393557076523": "Sr. Software Development Technology Consultant-CTJ-Top Secret/SCI",
   "1970393557037531": "Senior Business Development Manager",
-  "1970393557132615": "Senior VC Business Development Manager"
+  "1970393557132615": "Senior VC Business Development Manager",
+  "1970393557115426": "Senior Data Center Electrical Engineer",
+  "1970393556944663": "Finance Director, Data Center and AI Innovation",
+  "1970393557136355": "Senior Business Development Manager - Copilot"
  },
  "described": [],
  "unread": {}
