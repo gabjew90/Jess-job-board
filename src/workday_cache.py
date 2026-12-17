@@ -35,9 +35,9 @@ import requests
 from . import descriptions, expiry, filters, health, screen
 from .models import Job
 from .sources import workday
-from .state import has_range
+from .state import Tracked, has_range
 from .util import (HEADERS, company_key, extract_pay, group_key, not_salary, pay_max_yearly,
-                   source_id)
+                   posting_key)
 
 log = logging.getLogger(__name__)
 
@@ -110,26 +110,23 @@ def unscored(jobs: list[Job], config: dict, seen: dict, screened: dict) -> list[
     with target employers first, as four lists. Left out: postings already tracked under any of the identities
     state.split_new matches on, and remembered title-screen drops, except a
     keyword pass at a target employer, which no drop holds back."""
-    # An open record without a score failed to score: the daily run tries it
-    # again (state.unscored_active) and needs the description for that.
-    tracked = {k: r for k, r in seen.items() if "score" in r or not r.get("active", True)}
-    by_sid, groups = {}, {}
-    for r in sorted(tracked.values(), key=lambda r: bool(r.get("active", True))):
-        if sid := source_id(r.get("url", "")):
-            by_sid[(company_key(r.get("company", "")), sid)] = r
-        groups[group_key(r.get("company", ""), r.get("title", ""))] = r
+    # An open record without a score, or flagged for another, is scored by
+    # the daily run (state.unscored_active, rescore_due), which needs the
+    # description for that.
+    tracked = {k: r for k, r in seen.items()
+               if not r.get("active", True) or ("score" in r and not r.get("rescore"))}
+    records = Tracked(tracked)
     targets = screen._targets(config)
 
     def is_new(j: Job) -> bool:
-        if j.job_id in tracked or (j.job_id in screened and company_key(j.company) not in targets):
+        if j.job_id in screened and company_key(j.company) not in targets:
             return False
         # The match split_new makes; one the owner closed does not absorb
         # a relisting.
-        match = (by_sid.get((company_key(j.company), source_id(j.url)))
-                 or groups.get(group_key(j.company, j.title)))
-        return match is None or bool(match.get("owner_closed"))
+        match = records.find(j)
+        return match is None or (bool(match.get("owner_closed")) and match is not tracked.get(j.job_id))
 
-    # One copy of a role listed in several places: split_new scores the first.
+    # One copy of an opening listed in several places: split_new scores the first.
     first: dict[tuple, Job] = {}
     fresh = [j for j in jobs if is_new(j)]
     kept = filters.apply_filters(fresh, config)
@@ -139,7 +136,7 @@ def unscored(jobs: list[Job], config: dict, seen: dict, screened: dict) -> list[
                  and any(s in j.title.lower() for s in signals)
                  and not filters.is_excluded(j, config["title_exclusions"])]
     for j in kept + rescuable:
-        first.setdefault(group_key(j.company, j.title), j)
+        first.setdefault((group_key(j.company, j.title), posting_key(j.url)), j)
     groups_out: list[list[Job]] = [[], [], [], []]
     for j in first.values():
         groups_out[2 * (j.job_id not in kept_ids)
