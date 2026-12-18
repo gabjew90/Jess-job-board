@@ -123,8 +123,18 @@ def _may_reopen(rec: dict, job: Job) -> bool:
     # reopen it once.
     relinked = (rec.get("relinked") and job.source not in AGGREGATOR_SOURCES
                 and posting_key(job.url) == posting_key(rec.get("url", "")))
+    # A Workday record whose posting the Workday search lists again may
+    # reopen once too, unless the cache found that page gone: 41 closed
+    # records were listed on 2026-12-17, 21 of them posted again since the
+    # closure. The search rarely lists a posting the cache finds gone (1 of
+    # 2,651 that day), and the record's own probe judges it from then on.
+    from .sources.workday import cached_alive  # noqa: PLC0415
+    relisted = (job.source == "workday" and rec.get("source") == "workday"
+                and posting_key(job.url) is not None
+                and posting_key(job.url) == posting_key(rec.get("url", ""))
+                and cached_alive(job.url) is not False)
     trusted = job.source in ATS_PROVIDERS or relinked or (
-        (job.source in FRONT_ENDS or moved) and not rec.get("reopened"))
+        (job.source in FRONT_ENDS or moved or relisted) and not rec.get("reopened"))
     return bool(_market_closed(rec) and str(rec.get("closed", ""))[:10] < _today() and trusted)
 
 

@@ -214,7 +214,7 @@ def test_two_sites_of_one_tenant_report_health_separately(monkeypatch, quiet):
     assert workday.board_label(boards[0]) == "workday:x"
 
 
-def test_a_workday_posting_on_another_site_of_the_tenant_reopens_a_closed_record_once():
+def test_a_workday_posting_on_another_site_of_the_tenant_reopens_a_closed_record_once(monkeypatch):
     from src import state
     from src.models import Job
     old = "https://x.wd1.myworkdayjobs.com/en-US/Careers/job/USA-Remote/Engineering-Product-Manager_WD223680-2"
@@ -225,8 +225,15 @@ def test_a_workday_posting_on_another_site_of_the_tenant_reopens_a_closed_record
     assert state._reopen(rec, job) is True and rec["active"] is True
     rec.update(active=False, closed="2026-11-20")
     assert state._reopen(rec, job) is False, "it cannot flap"
+    # The same site listing it again reopens it once too (41 such records on
+    # 2026-12-17), unless the Workday cache found that page gone.
     same_site = {"active": False, "closed": "2026-11-04", "source": "workday", "url": new}
-    assert state._reopen(same_site, job) is False, "the site that closed it does not reopen it"
+    gone = {"active": False, "closed": "2026-11-04", "source": "workday", "url": new}
+    assert state._reopen(same_site, job) is True
+    same_site.update(active=False, closed="2026-11-20")
+    assert state._reopen(same_site, job) is False, "it cannot flap"
+    monkeypatch.setattr(workday, "cached_alive", lambda url: False)
+    assert state._reopen(gone, job) is False, "not on a page the cache found gone"
     indeed = {"active": False, "closed": "2026-11-04", "source": "indeed",
               "url": "https://www.indeed.com/viewjob?jk=c987456fab385e7a"}
     assert state._reopen(indeed, job) is False

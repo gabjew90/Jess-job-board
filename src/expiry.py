@@ -646,22 +646,30 @@ def sweep(seen: dict, raw_jobs: list[Job], config: dict) -> list[dict]:
     # An expired Indeed copy says nothing about the employer's own posting
     # (Flex's Axiom roles, 2026-12-17: Indeed dropped them while their
     # Workday postings stayed up, and the closed records could not reopen).
-    # While the employer lists it this run, the record stays open, and
-    # split_new gives it the employer's link.
-    # Not when another open record holds that opening (split_new gives the
-    # listing to that one, so this copy would never be relinked), nor when
-    # the cache found the record's own Workday page gone.
+    # The record stays open while the employer lists the opening this run
+    # (split_new then gives it the employer's link), or while its own
+    # employer apply page is up (Xcel, 2026-12-17: the Workday search did
+    # not list it, the page itself was live). Not when another open record
+    # holds that opening (split_new gives the listing to that one, so this
+    # copy would never be relinked), nor when the cache found the record's
+    # own Workday page gone.
     employer = _employer_listed(raw_jobs)
     holders = Counter(k for rec in seen.values() if rec.get("active", True)
                       for k in set(Opening.of(rec).keys))
     for job_id in list(dead.get("indeed", ())):
         rec = seen[job_id]
         keys = set(Opening.of(rec).keys)
-        own = rec.get("apply_url", "") if rec.get("apply_url_own") else ""
-        if (keys & employer and all(holders[k] == 1 for k in keys)
-                and not (own and workday_cached_alive(own) is False)):
+        if not all(holders[k] == 1 for k in keys):
+            continue
+        # Only Workday's page answer is trusted to hold one open: Amazon
+        # and SuccessFactors can answer a removed posting with a 200 page.
+        target = _apply_target(rec)
+        page = PROBES[target[0]]({"url": target[1]}) if target else None
+        if (page is True and target[0] == "workday") or (keys & employer and page is not False):
             dead["indeed"].discard(job_id)
             alive.add(("indeed", job_id))
+            if page is True:
+                alive.add((f"indeed via {target[0]}", job_id))
     for source, ids in dead.items():
         # The laptop's cache answers for Workday, and two runs can read the
         # same one: its answer is as old as the fetch, not the run.
