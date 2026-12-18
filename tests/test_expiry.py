@@ -515,7 +515,7 @@ def test_expired_indeed_copy_stays_open_while_the_employer_lists_it(monkeypatch)
     monkeypatch.setattr(expiry, "_indeed_expired", lambda keys: {k: True for k in keys})
     verdicts = {}
     monkeypatch.setattr(expiry, "workday_cached_alive", verdicts.get)
-    monkeypatch.setitem(expiry.PROBES, "workday", lambda r: None)
+    monkeypatch.setitem(expiry.PROBES, "workday", lambda r: verdicts.get(r["url"]))
     own = "https://x.wd1.myworkdayjobs.com/en-US/Careers/job/USA-Remote/AI-Pods_WD234945"
 
     def indeed_rec(jk, **kw):
@@ -542,3 +542,39 @@ def test_expired_indeed_copy_stays_open_while_the_employer_lists_it(monkeypatch)
     verdicts.clear()
     seen = {"copy": indeed_rec("c"), "twin": rec("workday", url=workday_copy.url, company="Flex")}
     assert expiry.sweep(seen, [workday_copy], {}) == [seen["copy"]]
+
+
+def test_expired_indeed_copy_stays_open_while_its_own_employer_page_is_up(monkeypatch):
+    # Xcel, 2026-12-17: the Workday search did not list the posting, but
+    # its own page, the record's apply link, was live.
+    monkeypatch.setattr(expiry, "_indeed_expired", lambda keys: {k: True for k in keys})
+    own = "https://xcel.wd1.myworkdayjobs.com/External/job/Denver/Siting-Agent_JR117831-1"
+    verdicts = {own: True}
+    monkeypatch.setitem(expiry.PROBES, "workday", lambda r: verdicts.get(r["url"]))
+    seen = {"a": rec("indeed", url="https://www.indeed.com/viewjob?jk=" + "a" * 16,
+                     company="Xcel", apply_url=own, apply_url_own=True)}
+    assert expiry.sweep(seen, [], {}) == [] and seen["a"]["active"] is True
+
+    # No answer from the page, and no listing: Indeed's word stands.
+    verdicts.clear()
+    assert expiry.sweep(seen, [], {}) == [seen["a"]]
+
+    # A stale wait from the page's own check is cleared when it is seen up.
+    verdicts[own] = True
+    seen["a"].pop("closed")
+    seen["a"].update(active=True, missing_since="2026-12-01T00:00:00Z", missing_source="indeed via workday",
+                     missing_hours=12)
+    assert expiry.sweep(seen, [], {}) == [] and "missing_since" not in seen["a"]
+
+    # Only Workday's page answer holds one open.
+    amazon = "https://www.amazon.jobs/en/jobs/123456"
+    monkeypatch.setitem(expiry.PROBES, "amazon", lambda r: True)
+    seen = {"c": rec("indeed", url="https://www.indeed.com/viewjob?jk=" + "c" * 16,
+                     apply_url=amazon, apply_url_own=True)}
+    assert expiry.sweep(seen, [], {}) == [seen["c"]]
+
+    # A borrowed apply link (not the record's own) says nothing.
+    seen = {"b": rec("indeed", url="https://www.indeed.com/viewjob?jk=" + "b" * 16,
+                     company="Xcel", apply_url=own, apply_url_own=False)}
+    verdicts[own] = True
+    assert expiry.sweep(seen, [], {}) == [seen["b"]]
