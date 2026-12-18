@@ -126,3 +126,47 @@ def test_a_failed_facet_set_makes_the_board_partial(monkeypatch):
     workday.fetch_direct({"workday_boards": [board], "search_terms": []})
     assert health._current["workday:flex"]["failed"] == 1
     assert summary()["workday:flex"]["status"] == "partial"
+
+
+def test_a_cut_source_with_mostly_on_topic_results_is_flagged_as_missing_roles():
+    """NVIDIA, 2026-12-17: 7 of 8 Workday searches cut, 140 of 686 read,
+    and a third of what was read on-topic. Nothing said so."""
+    for i in range(8):
+        health.searched("workday:nvidia", f"t{i}", 20, 98 if i else 10)
+        health.searched("workday:jci", f"t{i}", 20, 300)
+    health.record("workday:nvidia", ok=True, count=105)
+    health.record("workday:jci", ok=True, count=87)
+    health.record("workday:small", ok=True, count=10)
+    health.relevant({"workday:nvidia": 37, "workday:jci": 8, "workday:small": 10})
+    s = summary()
+    assert s["workday:nvidia"]["missing"] == "35% of 105 on-topic; read 140 of 686"
+    assert s["workday:jci"]["missing"] == "", "cut, but mostly off-topic"
+    assert s["workday:small"]["missing"] == "", "on-topic, but nothing was cut"
+    saved = json.loads(health.FILE.read_text())["runs"][-1]["sources"]
+    assert saved["workday:nvidia"]["relevant"] == 37 and "relevant" not in saved["workday:small"]
+
+    body = notify.build_digest([], health_summary=list(s.values()),
+                               cut_searches=[x for x in s.values() if x.get("missing")])
+    assert "searches cut short" in body and "`workday:nvidia`: 35% of 105 on-topic" in body
+    assert "workday:jci" not in body.split("searches cut short")[1]
+    assert "searches cut short" not in notify.build_digest([], health_summary=list(s.values()))
+
+
+def test_relevant_postings_are_counted_by_source_label():
+    from src import main
+    from src.models import Job
+    config = {"workday_boards": [{"host": "nvidia.wd5.myworkdayjobs.com", "tenant": "nvidia",
+                                  "site": "X", "company": "NVIDIA"}],
+              "career_sites": [{"provider": "eightfold", "company": "NVIDIA"},
+                               {"provider": "phenom", "company": "Mission Co", "keep_all": True},
+                               {"company": "Broken"}],
+              "successfactors_boards": [{"company": "PG&E"}]}
+
+    def job(source, company):
+        return Job(title="t", company=company, location="US", url=f"https://x/{source}", source=source)
+
+    kept = [job("workday", "NVIDIA"), job("workday", "NVIDIA"), job("eightfold", "NVIDIA"),
+            job("successfactors", "PG&E"), job("google-careers", "Google"),
+            job("indeed", "NVIDIA"), job("workday", "Someone else"), job("phenom", "Mission Co")]
+    assert main.relevant_by_source(kept, config) == {
+        "workday:nvidia": 2, "eightfold:NVIDIA": 1, "successfactors:PG&E": 1}
