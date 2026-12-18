@@ -142,7 +142,8 @@ def build_digest(records: list[dict],
                  reject_audit: list[dict] | None = None,
                  screen_stats: dict | None = None,
                  theme: str | None = None,
-                 window_hours: int = 24) -> str:
+                 window_hours: int = 24,
+                 cut_searches: list[dict] | None = None) -> str:
     """Render the digest from STATE RECORDS covering a rolling window, so a
     posting appears in every digest for 24h. Runs fire several times a day
     (GitHub's cron is erratic); a run-scoped digest meant anything found
@@ -300,6 +301,15 @@ def build_digest(records: list[dict],
                                else (s["error"] or "").split(": ")[0])
             lines.append("- Partly checked: "
                          + ", ".join(f"`{s['source']}` ({brief(s)})" for s in partial))
+    if cut_searches:
+        lines.append("\n## 🔎 Weekly check: searches cut short\n")
+        lines.append("These employers' searches stopped at their page limit while most of "
+                     "what they read was on-topic, so more relevant roles are likely past it. "
+                     "Narrower search terms for an employer fix this.")
+        for s in sorted(cut_searches, key=lambda s: -s.get("count", 0))[:10]:
+            lines.append(f"- `{s['source']}`: {s['missing']}")
+        if len(cut_searches) > 10:
+            lines.append(f"- …and {len(cut_searches) - 10} more on the board's source table")
     # Not a bare URL in _italics_: mail apps autolinked the plain-text part
     # with the closing "_" attached, a 404. docs/404.html catches the rest.
     lines.append(f"\n---\n[Full board: every top and strong fit, plus recent others]({dashboard_url()})")
@@ -398,14 +408,15 @@ def post_issue(records: list[dict],
                reject_audit: list[dict] | None = None,
                screen_stats: dict | None = None,
                theme: str | None = None,
-               window_hours: int = 24) -> bool:
+               window_hours: int = 24,
+               cut_searches: list[dict] | None = None) -> bool:
     """Post the digest issue; True when GitHub created it."""
     token = os.environ.get("GITHUB_TOKEN")
     repo = os.environ.get("GITHUB_REPOSITORY")
     title = digest_title(records, closed_recs, digest_floor, theme) + _outage_flag(health_summary)
     body = build_digest(records, health_summary, closed_recs,
                         digest_floor, unresolved, audit_recs, discovered,
-                        reject_audit, screen_stats, theme, window_hours)
+                        reject_audit, screen_stats, theme, window_hours, cut_searches)
 
     if not token or not repo:
         log.info("No GITHUB_TOKEN/GITHUB_REPOSITORY; printing digest instead.\n\n%s\n%s", title, body)

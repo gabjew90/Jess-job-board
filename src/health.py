@@ -51,6 +51,31 @@ def searched(source: str, term: str, read: int, total: int | None,
         log.info("UNREAD %s / %r: read %d of %s", source, term, read, total if known else "more")
 
 
+# A cut source whose postings mostly passed the relevance filter likely has
+# more on-topic roles past what it read (NVIDIA on 2026-12-17: 7 of 8
+# Workday searches cut, 140 of 686 read, 35% of what was read on-topic).
+MISSING_SHARE = 0.3
+
+
+def relevant(counts: dict[str, int]) -> None:
+    """How many of each source's postings passed the relevance filter this
+    run, keyed by source-health label."""
+    for source, n in counts.items():
+        if source in _current:
+            _current[source]["relevant"] = n
+
+
+def missing(entry: dict) -> str:
+    """'35% of 105 on-topic; read 140 of 686' for a cut source whose read
+    postings were mostly on-topic, or ""."""
+    count, rel = entry.get("count", 0), entry.get("relevant")
+    if not entry.get("cut") or rel is None or not count or rel / count < MISSING_SHARE:
+        return ""
+    read, total = entry.get("read", 0), entry.get("total", 0)
+    return (f"{rel / count:.0%} of {count} on-topic"
+            + (f"; read {read:,} of {total:,}" if total else ""))
+
+
 def _unread(entries: list[dict]) -> str:
     """'5 of 7 searches left results unread (read 100 of 2,310)', or ""."""
     _, cut, read, total, no_total = (sum(e.get(k, 0) for e in entries) for k in COVERAGE)
@@ -105,7 +130,7 @@ def save_run() -> None:
         # run and most entries would say "1 of 1".
         "sources": {k: {x: v for x, v in e.items()
                         if (e.get("failed") or x not in ("tried", "failed"))
-                        and (e.get("cut") or x not in COVERAGE)}
+                        and (e.get("cut") or x not in (*COVERAGE, "relevant"))}
                     for k, e in _current.items()},
     })
     FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -179,6 +204,7 @@ def summary() -> list[dict]:
             "error": (f"{part} of {entry['tried']} searches failed: {entry.get('error')}"
                       if part else entry.get("error")),
             "unread": _unread([entry]),
+            "missing": missing(entry),
             "last_results": last_results,
         })
     return out

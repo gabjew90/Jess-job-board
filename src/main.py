@@ -23,6 +23,32 @@ DESCRIPTION_CAP = 2000  # chars kept per job for the triage step
 # days' runs, 18 or more.
 DIGEST_GAP_HOURS = 12
 
+def relevant_by_source(kept: list[Job], config: dict) -> dict[str, int]:
+    """{source-health label: postings that passed the relevance filter}, for
+    the employer sites whose searches can be cut (health.missing). Left out:
+    Indeed and full-list boards; keep_all employers, whose every posting
+    passes; and the hyperscalers, whose counts are per search, not per
+    posting."""
+    labels: dict[tuple[str, str], str] = {}
+    for kind, provider, label in (
+            ("workday_boards", lambda e: "workday", workday.board_label),
+            ("career_sites", lambda e: e.get("provider"), career_sites.label),
+            ("successfactors_boards", lambda e: "successfactors", successfactors.label)):
+        for e in config.get(kind, []):
+            if e.get("facet_sets") or e.get("keep_all") or not e.get("company") or not provider(e):
+                continue
+            try:
+                labels.setdefault((provider(e), company_key(e["company"])), label(e))
+            except KeyError:   # a broken entry fails its own source, not the run
+                continue
+    counts: dict[str, int] = {}
+    for job in kept:
+        label = labels.get((job.source, company_key(job.company)))
+        if label:
+            counts[label] = counts.get(label, 0) + 1
+    return counts
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     config = json.loads(Path("config.json").read_text())
@@ -32,6 +58,7 @@ def main() -> None:
            + successfactors.fetch(config) + career_sites.fetch(config))
     log.info("Fetched %d raw postings", len(raw))
     triage.SHARED = shared_text(raw)
+    health.relevant(relevant_by_source(filters.apply_filters(raw, config), config))
     health.save_run()
     for s in health.summary():
         if s["status"] not in ("ok", "truncated"):   # the UNREAD lines cover those
@@ -311,8 +338,11 @@ def main() -> None:
         digest_floor = max(config.get("digest_min_score", 40), archive_floor)
         # Weekly (Mondays): sample archived records for hand-grading — the
         # archive filter's false-negative rate is invisible otherwise.
-        audit_recs, reject_audit = [], []
+        audit_recs, reject_audit, cut_searches = [], [], []
         if now.weekday() == 0:
+            # Searches cut short where what was read was mostly on-topic:
+            # weekly, as most sources are cut every day.
+            cut_searches = [s for s in health.summary() if s.get("missing")]
             import random
             archived = [r for r in seen.values()
                         if r.get("lowscore") or (not r.get("active", True)
@@ -328,7 +358,7 @@ def main() -> None:
         if notify.post_issue(window, health.summary(), closed_list,
                              digest_floor, unresolved, audit_recs, discovered,
                              reject_audit, screen_stats, theme=config.get("theme"),
-                             window_hours=hours):
+                             window_hours=hours, cut_searches=cut_searches):
             for r in closed_list:
                 r["closed_notified"] = str(r.get("closed", ""))[:10]
             for r in seen.values():   # announced, or not worth a line

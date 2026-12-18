@@ -601,7 +601,9 @@ def _health_row(s: dict) -> str:
         f'<tr><td>{e(s["source"])}</td>'
         f'<td>{_STATUS_ICON.get(s["status"], "?")} {e(s["status"])}</td>'
         f'<td>{s["count"]}</td><td>{e(s["last_results"] or "never")}</td>'
-        f'<td>{e(s.get("unread"))}</td><td>{e(s["error"])}</td></tr>'
+        f'<td>{e(s.get("unread"))}'
+        + (f'<br><b>Likely missing on-topic roles</b>: {e(s["missing"])}' if s.get("missing") else "")
+        + f'</td><td>{e(s["error"])}</td></tr>'
     )
 
 
