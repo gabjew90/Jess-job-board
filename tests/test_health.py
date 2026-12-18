@@ -1,5 +1,6 @@
 """Source health: partial failures, and what a quiet day still reports."""
 import json
+import sys
 
 import pytest
 
@@ -152,8 +153,13 @@ def test_a_cut_source_with_mostly_on_topic_results_is_flagged_as_missing_roles()
     assert "searches cut short" not in notify.build_digest([], health_summary=list(s.values()))
 
 
-def test_relevant_postings_are_counted_by_source_label():
-    from src import main
+def test_relevant_postings_are_counted_by_source_label(monkeypatch):
+    import importlib
+    import types
+    for name in ("jobspy", "pandas"):   # not installed in CI
+        if name not in sys.modules:
+            monkeypatch.setitem(sys.modules, name, types.SimpleNamespace(scrape_jobs=None))
+    main = importlib.import_module("src.main")
     from src.models import Job
     config = {"workday_boards": [{"host": "nvidia.wd5.myworkdayjobs.com", "tenant": "nvidia",
                                   "site": "X", "company": "NVIDIA"}],
