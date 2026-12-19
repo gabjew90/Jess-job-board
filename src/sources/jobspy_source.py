@@ -5,6 +5,7 @@ site never kills the run. Failures are logged loudly for the Actions log.
 """
 import logging
 import time
+from datetime import date
 
 import pandas as pd
 from jobspy import scrape_jobs
@@ -129,6 +130,8 @@ def fetch(config: dict) -> list[Job]:
                 health.record(label, ok=False, error=e)
         time.sleep(1)
 
+    jobs += _linkedin_watch(config, boards)
+
     # "indeed_search_terms" are extra phrases for the Indeed search only.
     # "search_terms" is also sent to every Workday, SuccessFactors,
     # career-site and hyperscaler board, so a phrase added there costs one
@@ -185,3 +188,87 @@ def fetch(config: dict) -> list[Job]:
                 health.record(label, ok=False, error=e)
             time.sleep(1)
     return jobs
+
+
+LINKEDIN_PAGE = 10
+LINKEDIN_RESULTS = 30   # three pages of 10: a run stays well under the burst LinkedIn refuses
+
+
+def _linkedin_watch(config: dict, boards: list) -> list[Job]:
+    """LinkedIn's public (signed-out) job search, filtered to one employer
+    by its LinkedIn company id, for employers whose own site refuses cloud
+    networks and whose Indeed searches run past their depth: Tesla (15564)
+    and Delta Electronics Americas (414254, whose Americas careers link is
+    LinkedIn), checked 2026-12-19. LinkedIn answers a burst with 429s (it
+    did after about ten requests from one address), so the window is short
+    ("linkedin_hours_old", default 48) and each posting's page is read for
+    its description only with "linkedin_descriptions" on; without it a
+    posting is scored from its title until a run reads a description. A
+    refused page is reported, never worked around (no proxies). Config: "linkedin_company_watch":
+    [{"company": "Tesla", "id": 15564, "terms": ["product manager", ...]}]."""
+    out: list[Job] = []
+    throttled = None   # LinkedIn's refusal: the rest of the watch waits for the next run
+    watch = list(config.get("linkedin_company_watch", []))
+    if watch:   # a refusal cuts off whoever comes last: take turns being first
+        turn = date.today().toordinal() % len(watch)
+        watch = watch[turn:] + watch[:turn]
+    for entry in watch:
+        label = f"linkedin-watch:{entry['company']}"
+        depth = int(entry.get("results", LINKEDIN_RESULTS))
+        seen_urls: set[str] = set()
+        tried = failed = 0
+        error = None
+        for term in entry.get("terms") or [""]:
+            tried += 1
+            if throttled:
+                failed, error = failed + 1, throttled
+                continue
+            try:
+                df = scrape_jobs(site_name=["linkedin"], search_term=term,
+                                 location=config.get("location", "United States"),
+                                 linkedin_company_ids=[int(entry["id"])],
+                                 linkedin_fetch_description=bool(config.get("linkedin_descriptions")),
+                                 results_wanted=depth,
+                                 hours_old=config.get("linkedin_hours_old", 48), verbose=0)
+                # jobspy does not raise on a 429 or a refused page: it stops
+                # and names the reason in the frame's attrs.
+                attrs = getattr(df, "attrs", {}) or {}
+                refused = attrs.get("errors", {}).get("linkedin")
+                # A throttled page can also come back as LinkedIn's empty
+                # page, which jobspy only logs: whole pages of 10 short of
+                # the depth asked may be that, so the search counts as cut.
+                stalled = 0 < len(df) < depth and len(df) % LINKEDIN_PAGE == 0
+            except Exception as e:  # noqa: BLE001 - one term must not cost the employer
+                df, refused, stalled = None, str(e), False
+            if refused:
+                log.warning("SOURCE FAILURE %s / %r: %s", label, term, refused)
+                failed, error, throttled = failed + 1, refused, refused
+            if df is None:
+                continue
+            for _, row in df.iterrows():
+                url = _s(row.get("job_url"))
+                if not url or url in seen_urls:
+                    continue
+                seen_urls.add(url)
+                out.append(Job(
+                    title=_s(row.get("title")),
+                    company=_s(row.get("company")) or entry["company"],
+                    location=_s(row.get("location")),
+                    url=url,
+                    source="linkedin",
+                    description=_s(row.get("description")),
+                    date_posted=_s(row.get("date_posted")),
+                    pay=_pay(row),
+                    work_mode=_mode(row),
+                    apply_url=workday_public_url(_s(row.get("job_url_direct")), boards),
+                ))
+            log.info("linkedin company-watch %s / %r: %d results", entry["company"], term, len(df))
+            # A search stopped by a refusal counts as cut, whatever it read.
+            health.searched(label, term, len(df), None, limit=len(df) if refused or stalled else depth)
+            time.sleep(5)   # LinkedIn answers a burst with 429s
+        if failed == tried and not seen_urls:
+            health.record(label, ok=False, error=error)
+        else:
+            health.record(label, ok=True, count=len(seen_urls), error=error,
+                          **({"tried": tried, "failed": failed} if failed else {}))
+    return out

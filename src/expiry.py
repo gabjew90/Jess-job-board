@@ -432,6 +432,36 @@ def _avature_alive(url: str) -> bool | None:
     return _page_alive(url, m.group(1)) if m else None
 
 
+class Throttled(Exception):
+    """A site refused the probe for its rate (429): no answer, and no more asking this run."""
+
+
+LINKEDIN_PROBES_PER_RUN = 8
+LINKEDIN_PROBE_PAUSE = 3
+
+
+def _linkedin_alive(url: str) -> bool | None:
+    """LinkedIn's signed-out posting view answers 404 for a posting it no
+    longer has, and shows "No longer accepting applications" for a closed
+    one. A throttled answer (429) is no answer."""
+    m = re.search(r"linkedin\.com/jobs/view/(?:[^/?]*-)?(\d+)", url)
+    if not m:
+        return None
+    try:
+        resp = requests.get(f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{m.group(1)}",
+                            headers=HEADERS, timeout=20)
+    except Exception as e:  # noqa: BLE001
+        log.debug("liveness check failed for %s: %s", url, e)
+        return None
+    if resp.status_code in (429, 999):
+        raise Throttled(f"HTTP {resp.status_code}")
+    if resp.status_code in (404, 410):
+        return False
+    if resp.status_code != 200:
+        return None
+    return "no longer accepting applications" not in resp.text.casefold()
+
+
 def _eightfold_alive(url: str) -> bool | None:
     """Eightfold's position API answers 404 for a posting it no longer has."""
     m = re.match(r"(https://[^/]+)/careers/job/(\d+)\?domain=([\w.-]+)", url)
@@ -548,6 +578,7 @@ PROBES = {
     "phenom": lambda rec: _status_alive(rec.get("url", "")),
     "oracle": lambda rec: _oracle_alive(rec.get("url", "")),
     # Not yet seen what a removed posting answers: only a 404 or 410 closes.
+    "linkedin": lambda rec: _linkedin_alive(rec.get("url", "")),
     "icims": lambda rec: _icims_alive(rec.get("url", "")),
     "avature": lambda rec: _avature_alive(rec.get("url", "")),
     # No source of this name: it reads Indeed copies' NRG-style apply links.
@@ -567,6 +598,7 @@ def probe_dead(records: dict[str, dict],
 
     alive = set() if alive is None else alive
     dead: dict[str, set[str]] = {}
+    probed_counts: dict[str, int] = {}
     if "indeed" in by_source:
         keyed = {jid: INDEED_KEY.search(rec.get("url", "")) for jid, rec in by_source["indeed"].items()}
         keyed = {jid: m.group(1) for jid, m in keyed.items() if m}
@@ -584,18 +616,42 @@ def probe_dead(records: dict[str, dict],
                      source, len(recs))
             continue
         found = set()
-        for jid, rec in recs.items():
-            time.sleep(0.3)
-            verdict = probe(rec)
+        items = list(recs.items())
+        if source == "linkedin":
+            # LinkedIn refuses a burst (429): a few a run, those waiting for
+            # a second look first, then the longest unchecked, and none
+            # after a refusal, so every record is reached in turn.
+            items.sort(key=lambda kv: (not kv[1].get("missing_since"),
+                                       kv[1].get("probed_at") or kv[1].get("first_seen", "")))
+            items = items[:LINKEDIN_PROBES_PER_RUN]
+        probed = 0
+        for jid, rec in items:
+            time.sleep(LINKEDIN_PROBE_PAUSE if source == "linkedin" else 0.3)
+            try:
+                verdict = probe(rec)
+            except Throttled as e:
+                log.warning("%s probes refused (%s): the rest wait for the next run", source, e)
+                break
+            probed += 1
+            if source == "linkedin":
+                rec["probed_at"] = _today()
             if verdict is False:
                 found.add(jid)
             elif verdict:
                 alive.add((source, jid))
         dead[source] = found
+        probed_counts[source] = probed
 
     # Indeed copies whose employer page is gone (see APPLY_LINKS), grouped
     # by employer type so each group has its own guard below.
     totals = {source: (len(recs), SUSPECT_MIN) for source, recs in by_source.items()}
+    # LinkedIn is probed a few a run, oldest checked first, so many dead is
+    # normal there; only every one of at least BOARD_SUSPECT_MIN answers
+    # "gone" looks like a broken probe.
+    n = probed_counts.get("linkedin", 0)
+    if n >= BOARD_SUSPECT_MIN and len(dead.get("linkedin", ())) == n:
+        log.warning("PROBE SUSPECT linkedin: all %d probed reported dead; closing none this run", n)
+        dead["linkedin"] = set()
     already = dead.get("indeed", set())
     groups: dict[str, dict[str, str]] = {}
     for jid, rec in by_source.get("indeed", {}).items():
@@ -719,7 +775,7 @@ def sweep(seen: dict, raw_jobs: list[Job], config: dict) -> list[dict]:
     employer = _employer_listed(raw_jobs)
     holders = Counter(k for rec in seen.values() if rec.get("active", True)
                       for k in set(Opening.of(rec).keys))
-    for job_id in list(dead.get("indeed", ())):
+    for source, job_id in [(s, j) for s in dead if s in AGGREGATOR_SOURCES for j in list(dead[s])]:
         rec = seen[job_id]
         keys = set(Opening.of(rec).keys)
         if not all(holders[k] == 1 for k in keys):
@@ -729,9 +785,9 @@ def sweep(seen: dict, raw_jobs: list[Job], config: dict) -> list[dict]:
         target = _apply_target(rec)
         page = PROBES[target[0]]({"url": target[1]}) if target else None
         if (page is True and target[0] == "workday") or (keys & employer and page is not False):
-            dead["indeed"].discard(job_id)
-            alive.add(("indeed", job_id))
-            if page is True:
+            dead[source].discard(job_id)
+            alive.add((source, job_id))
+            if page is True and source == "indeed":
                 alive.add((f"indeed via {target[0]}", job_id))
     for source, ids in dead.items():
         # The laptop's cache answers for Workday, and two runs can read the

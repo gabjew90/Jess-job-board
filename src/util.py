@@ -442,7 +442,7 @@ def role_excerpt(description: str, limit: int, shared: set[str] | frozenset = fr
 
 # Sources whose links die on their own schedule, independent of the
 # employer's posting.
-AGGREGATOR_SOURCES = {"indeed", "glassdoor", "zip_recruiter", "google"}
+AGGREGATOR_SOURCES = {"indeed", "glassdoor", "zip_recruiter", "google", "linkedin"}
 AGGREGATOR_HOSTS = ("indeed.com", "glassdoor.com", "ziprecruiter.com", "linkedin.com")
 
 
