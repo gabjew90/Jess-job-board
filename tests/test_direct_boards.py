@@ -453,3 +453,69 @@ def test_a_reopened_good_fit_is_marked_in_the_digest():
     assert "open again" not in notify.build_digest([{**r, "reopened_at": ""}], health_summary=[])
     new = {**r, "title": "New Role", "reopened_at": "", "date_posted": "2026-01-01"}
     assert "New Role" in notify.digest_title([r, new]) and "open again" in notify.digest_title([r])
+
+
+def test_a_full_company_watch_search_is_asked_again_per_topic(monkeypatch):
+    import pytest
+    pd = pytest.importorskip("pandas")
+    asked = []
+
+    def rows(prefix, n):
+        return pd.DataFrame([{"title": f"Role {i}", "company": "Tesla", "location": "US",
+                              "job_url": f"https://www.indeed.com/viewjob?jk={prefix}{i}",
+                              "description": "", "date_posted": "2026-12-18"} for i in range(n)])
+
+    def scrape_jobs(**kw):
+        q = kw["search_term"]
+        asked.append(q)
+        if " OR " in q:
+            return rows("a", 3)              # full: depth is 3
+        return rows("a", 2) if q.endswith("energy") else rows(q[-5:], 1)
+
+    jobspy_source = _jobspy_source(monkeypatch, scrape_jobs)
+    from src import health
+    monkeypatch.setattr(health, "_current", {})
+    config = {"indeed_company_watch": ["Tesla"], "results_per_term": 3, "sites": [], "search_terms": []}
+    # Off by default: one search, reported cut.
+    assert len(jobspy_source.fetch(config)) == 3
+    assert len(asked) == 1
+    assert health._current["indeed-watch:Tesla"]["cut"] == 1
+    asked.clear()
+    monkeypatch.setattr(health, "_current", {})
+    jobs = jobspy_source.fetch({**config, "indeed_watch_split": True})
+    assert asked == ['company:"Tesla" (energy OR power OR "data center")',
+                     'company:"Tesla" energy', 'company:"Tesla" power',
+                     'company:"Tesla" "data center"']
+    # The union, each posting once: 3 joint, energy's 2 repeat them, +1 +1.
+    assert len(jobs) == 5 and len({j.url for j in jobs}) == 5
+    entry = health._current["indeed-watch:Tesla"]
+    # Health counts the topic searches, none of which came back full.
+    assert entry["searches"] == 3 and entry["cut"] == 0 and entry["count"] == 5
+
+
+def test_a_split_watch_reports_blocked_topics_and_partial_failures(monkeypatch):
+    import pytest
+    pd = pytest.importorskip("pandas")
+    full = pd.DataFrame([{"title": f"R{i}", "company": "Tesla", "location": "US",
+                          "job_url": f"https://www.indeed.com/viewjob?jk=t{i}",
+                          "description": "", "date_posted": ""} for i in range(3)])
+    from src import health
+    config = {"indeed_company_watch": ["Tesla"], "results_per_term": 3, "sites": [],
+              "search_terms": [], "indeed_watch_split": True}
+    # Every topic search empty after a full joint search: blocked, still cut.
+    jobspy_source = _jobspy_source(
+        monkeypatch, lambda **kw: full if " OR " in kw["search_term"] else pd.DataFrame([]))
+    monkeypatch.setattr(health, "_current", {})
+    assert len(jobspy_source.fetch(config)) == 3
+    assert health._current["indeed-watch:Tesla"]["cut"] == 1
+
+    # A topic search that raises keeps the joint postings, recorded as partial.
+    def scrape_jobs(**kw):
+        if " OR " in kw["search_term"]:
+            return full
+        raise ConnectionError("reset")
+    jobspy_source = _jobspy_source(monkeypatch, scrape_jobs)
+    monkeypatch.setattr(health, "_current", {})
+    assert len(jobspy_source.fetch(config)) == 3
+    entry = health._current["indeed-watch:Tesla"]
+    assert entry["ok"] and entry["count"] == 3 and entry["failed"] == 1
