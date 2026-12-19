@@ -8,6 +8,7 @@ that quietly died weeks ago is visible on the dashboard and in the digest.
 """
 import json
 import logging
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -207,4 +208,95 @@ def summary() -> list[dict]:
             "missing": missing(entry),
             "last_results": last_results,
         })
+    return out
+
+
+# Watched employers whose Indeed watch found nothing for this many runs in a
+# row are listed in the weekly digest, each with what the zero means.
+SILENT_RUNS = 14
+_DIRECT_KINDS = ("ats_boards", "workday_boards", "successfactors_boards", "career_sites")
+
+
+def silent_watch(config: dict, seen: dict, runs: list[dict] | None = None) -> list[dict]:
+    """Indeed-watch employers with no results in each of the last
+    SILENT_RUNS runs, each classed by what the zero means (owner,
+    2026-12-19: a zero is not a reason to drop a strategic employer):
+
+      query failing      the watch search itself errored
+      covered directly   the employer's own site is configured and
+                         produced postings; Indeed is just empty
+      own site empty     its own site is configured and answered but had
+                         none: a verified absence
+      own site failing   its own site is configured and is failing too
+      own site not run   its own site is configured but missing from the
+                         latest run (newly added, or not recorded)
+      name mismatch      postings were tracked under another spelling of
+                         this employer, so the watch query's name may be wrong
+      quiet lately       postings were found under this very name before
+      unverified         nothing else covers it: no evidence either way
+
+    Ordered unverified and mismatch first, the classes that need work."""
+    from .util import company_key
+    runs = _load_runs() if runs is None else runs
+    recent = runs[-SILENT_RUNS:]
+    if len(recent) < SILENT_RUNS:
+        return []
+    names = [k[len(WATCH_PREFIX):] for k in recent[-1]["sources"] if k.startswith(WATCH_PREFIX)]
+    from .sources import career_sites, successfactors, workday
+    labeller = {"ats_boards": lambda e: f"{e['provider']}:{e['board']}",
+                "workday_boards": workday.board_label,
+                "successfactors_boards": successfactors.label,
+                "career_sites": career_sites.label}
+    direct: dict[str, list[str]] = {}   # company key: its own sites' health labels
+    for kind in _DIRECT_KINDS:
+        for e in config.get(kind, []):
+            try:
+                direct.setdefault(company_key(e["company"]), []).append(labeller[kind](e))
+            except (KeyError, TypeError):
+                continue
+    latest = recent[-1]["sources"]
+
+    def norm(name: str) -> str:
+        return re.sub(r"[^a-z0-9]", "", (name or "").lower())
+
+    by_key: dict[str, list[dict]] = {}
+    for r in seen.values():
+        by_key.setdefault(company_key(r.get("company", "")), []).append(r)
+
+    out = []
+    for name in names:
+        entries = [r["sources"].get(WATCH_PREFIX + name) for r in recent]
+        if any(e is None or e.get("count", 0) > 0 for e in entries):
+            continue
+        key, own = company_key(name), norm(name)
+        labels = direct.get(key, [])
+        states = [latest[label] for label in labels if label in latest]
+        recs = by_key.get(key, [])
+        # Another spelling of the same employer: one name contains the
+        # other ("Fluence" / "Fluence Energy"), not just a shared first
+        # word ("Compass Datacenters" / "Compass Group USA").
+        other = sorted({r["company"] for r in recs if norm(r["company"]) != own
+                        and (own in norm(r["company"]) or norm(r["company"]) in own)})
+        same = [r for r in recs if norm(r["company"]) == own]
+        if any(not e.get("ok", True) for e in entries):
+            kind, note = "query failing", next((e.get("error") for e in entries if e.get("error")), "")
+        elif labels and not states:
+            kind, note = "own site not run", ", ".join(labels)
+        elif states and any(st.get("count", 0) for st in states):
+            kind, note = "covered directly", ", ".join(labels)
+        elif states and all(st.get("ok") for st in states):
+            kind, note = "own site empty", ", ".join(labels)
+        elif states:
+            kind, note = "own site failing", ", ".join(labels)
+        elif other:
+            kind, note = "name mismatch", "tracked as " + "; ".join(other[:3])
+        elif same:
+            last = max((r.get("first_seen") or "") for r in same)
+            kind, note = "quiet lately", f"{len(same)} found before, last first seen {last}"
+        else:
+            kind, note = "unverified", "no direct source and nothing tracked"
+        out.append({"company": name, "class": kind, "note": note or ""})
+    order = {"unverified": 0, "name mismatch": 1, "own site failing": 2, "query failing": 3,
+             "own site not run": 4, "quiet lately": 5, "own site empty": 6, "covered directly": 7}
+    out.sort(key=lambda s: (order[s["class"]], s["company"]))
     return out

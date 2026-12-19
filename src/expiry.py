@@ -31,6 +31,8 @@ Two tiers, by how each source can be checked:
    - eightfold: the position API is 404 once removed.
    - paradox, phenom: the job page is 404 or 410 once removed.
    - oracle: the requisition-details API returns no item once removed.
+   - icims, avature: the job page; only a 404 or 410 closes (what a
+     removed posting answers there was not yet seen, 2026-12-19).
    - microsoft: the careers SPA serves expired jobs with HTTP 200, but the
      pcsx search API indexes only open positions, so searching for the
      display ID is exact.
@@ -436,7 +438,7 @@ def _smartrecruiters_alive(url: str) -> bool | None:
 
 def _jibe_alive(url: str) -> bool | None:
     """Jibe's search is fuzzy, so a hit counts only when its req_id matches."""
-    m = re.match(r"(https://[^/]+)/careers-home/jobs/([^/?]+)", url)
+    m = re.match(r"(https://[^/]+)(?:/careers-home)?/jobs/([^/?]+)", url)
     if not m:
         return None
     base, req_id = m.groups()
@@ -511,6 +513,9 @@ PROBES = {
     "paradox": lambda rec: _status_alive(rec.get("url", "")),
     "phenom": lambda rec: _status_alive(rec.get("url", "")),
     "oracle": lambda rec: _oracle_alive(rec.get("url", "")),
+    # Not yet seen what a removed posting answers: only a 404 or 410 closes.
+    "icims": lambda rec: _status_alive(rec.get("url", "")),
+    "avature": lambda rec: _status_alive(rec.get("url", "")),
     # No source of this name: it reads Indeed copies' NRG-style apply links.
     "successfactors-portal": lambda rec: _sf_legacy_alive(rec.get("url", "")),
 }

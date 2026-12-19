@@ -305,7 +305,8 @@ def main() -> None:
                        title=config.get("board_title", "Job Watcher"))
 
     if DRY_RUN:
-        dry_report(to_score, bands_before, seen, new_ids, screen_stats)
+        dry_report(to_score, bands_before, seen, new_ids, screen_stats,
+                   health.silent_watch(config, seen))
         return
 
     # One digest a day (owner, 2026-11-22): runs fire more than once a day,
@@ -351,11 +352,12 @@ def main() -> None:
         digest_floor = max(config.get("digest_min_score", 40), archive_floor)
         # Weekly (Mondays): sample archived records for hand-grading — the
         # archive filter's false-negative rate is invisible otherwise.
-        audit_recs, reject_audit, cut_searches = [], [], []
+        audit_recs, reject_audit, cut_searches, silent = [], [], [], []
         if now.weekday() == 0:
             # Searches cut short where what was read was mostly on-topic:
             # weekly, as most sources are cut every day.
             cut_searches = [s for s in health.summary() if s.get("missing")]
+            silent = health.silent_watch(config, seen)
             import random
             archived = [r for r in seen.values()
                         if r.get("lowscore") or (not r.get("active", True)
@@ -371,7 +373,8 @@ def main() -> None:
         if notify.post_issue(window, health.summary(), closed_list,
                              digest_floor, unresolved, audit_recs, discovered,
                              reject_audit, screen_stats, theme=config.get("theme"),
-                             window_hours=hours, cut_searches=cut_searches):
+                             window_hours=hours, cut_searches=cut_searches,
+                             silent=silent):
             for r in closed_list:
                 r["closed_notified"] = str(r.get("closed", ""))[:10]
             for r in seen.values():   # announced, or not worth a line
@@ -388,7 +391,8 @@ def main() -> None:
         log.info("No new or closed postings since the last digest; skipping notification.")
 
 
-def dry_report(scored: list[Job], before: dict, seen: dict, new_ids: set, screen_stats: dict) -> None:
+def dry_report(scored: list[Job], before: dict, seen: dict, new_ids: set, screen_stats: dict,
+               silent: list[dict] | None = None) -> None:
     """What a dry run found: every posting scored this run with its band
     before and after, and the title screen's counts. Written to DRY_REPORT
     and logged; the workflow puts it in the run summary."""
@@ -404,7 +408,8 @@ def dry_report(scored: list[Job], before: dict, seen: dict, new_ids: set, screen
     rows.sort(key=lambda r: (order.get(r["band"], 99), r["company"]))
     counts = {b: sum(1 for r in rows if r["band"] == b) for b in reversed(triage.BAND_ORDER)}
     DRY_REPORT.parent.mkdir(parents=True, exist_ok=True)
-    DRY_REPORT.write_text(json.dumps({"screen": screen_stats, "bands": counts, "scored": rows},
+    DRY_REPORT.write_text(json.dumps({"screen": screen_stats, "bands": counts, "scored": rows,
+                                      "silent_watch": silent or []},
                                      indent=1) + "\n")
     log.info("DRY RUN: scored %d (%s); title screen %s; no digest posted",
              len(rows), ", ".join(f"{b} {n}" for b, n in counts.items() if n), screen_stats)

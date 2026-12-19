@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 import requests
 
 from .models import Job
-from . import state, themes
+from . import health, state, themes
 from .util import best_link
 from .dashboard import BAND_SCORE, GROUP_NAMES, _band, _merge_similar, _reason, place_summary
 
@@ -143,7 +143,8 @@ def build_digest(records: list[dict],
                  screen_stats: dict | None = None,
                  theme: str | None = None,
                  window_hours: int = 24,
-                 cut_searches: list[dict] | None = None) -> str:
+                 cut_searches: list[dict] | None = None,
+                 silent: list[dict] | None = None) -> str:
     """Render the digest from STATE RECORDS covering a rolling window, so a
     posting appears in every digest for 24h. Runs fire several times a day
     (GitHub's cron is erratic); a run-scoped digest meant anything found
@@ -310,6 +311,17 @@ def build_digest(records: list[dict],
             lines.append(f"- `{s['source']}`: {s['missing']}")
         if len(cut_searches) > 10:
             lines.append(f"- …and {len(cut_searches) - 10} more on the board's source table")
+    if silent:
+        lines.append("\n## 🔇 Weekly check: watched employers with no Indeed results\n")
+        lines.append(f"No results from the Indeed watch in each of the last {health.SILENT_RUNS} runs. "
+                     "A zero is not a reason to drop an employer; what it means differs:")
+        for kind in ("unverified", "name mismatch", "own site failing", "query failing",
+                     "own site not run", "quiet lately", "own site empty", "covered directly"):
+            group = [s for s in silent if s["class"] == kind]
+            if group:
+                lines.append(f"- **{kind}** ({len(group)}): " + "; ".join(
+                    s["company"] + (f" ({s['note']})" if s["note"] and kind != "unverified" else "")
+                    for s in group))
     # Not a bare URL in _italics_: mail apps autolinked the plain-text part
     # with the closing "_" attached, a 404. docs/404.html catches the rest.
     lines.append(f"\n---\n[Full board: every top and strong fit, plus recent others]({dashboard_url()})")
@@ -409,14 +421,16 @@ def post_issue(records: list[dict],
                screen_stats: dict | None = None,
                theme: str | None = None,
                window_hours: int = 24,
-               cut_searches: list[dict] | None = None) -> bool:
+               cut_searches: list[dict] | None = None,
+               silent: list[dict] | None = None) -> bool:
     """Post the digest issue; True when GitHub created it."""
     token = os.environ.get("GITHUB_TOKEN")
     repo = os.environ.get("GITHUB_REPOSITORY")
     title = digest_title(records, closed_recs, digest_floor, theme) + _outage_flag(health_summary)
     body = build_digest(records, health_summary, closed_recs,
                         digest_floor, unresolved, audit_recs, discovered,
-                        reject_audit, screen_stats, theme, window_hours, cut_searches)
+                        reject_audit, screen_stats, theme, window_hours, cut_searches,
+                        silent)
 
     if not token or not repo:
         log.info("No GITHUB_TOKEN/GITHUB_REPOSITORY; printing digest instead.\n\n%s\n%s", title, body)

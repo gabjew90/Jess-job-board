@@ -209,7 +209,7 @@ def fetch(config: dict) -> list[Job]:
     for board in config.get("successfactors_boards", []):
         name = label(board)
         try:
-            got = fetch_board(board, config["search_terms"])
+            got = fetch_board(board, board.get("terms") or config["search_terms"])
             out.extend(got)
             log.info("%s: %d postings", name, len(got))
             health.finished(name, len(got))
