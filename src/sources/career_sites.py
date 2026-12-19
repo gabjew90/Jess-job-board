@@ -44,7 +44,7 @@ import logging
 import re
 import time
 from datetime import datetime, timezone
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import requests
 
@@ -244,6 +244,16 @@ def _jibe_pay(data: dict) -> str:
     return ""
 
 
+JIBE_COUNTRY_PAGES = 5   # pages of 100 read per term when a country filter applies
+
+
+def _jibe_us(d: dict, location: str) -> bool:
+    code = d.get("country_code") or d.get("country")
+    if isinstance(code, str) and code.strip():
+        return code.strip().upper() in _US_COUNTRY
+    return bool(_US_PLACE.search(location))
+
+
 def fetch_jibe(entry: dict, terms: list[str]) -> list[Job]:
     """Keyword search per term (full-text over descriptions). `base` is the
     careers host; postings deep-link to /careers-home/jobs/<req_id>."""
@@ -251,13 +261,23 @@ def fetch_jibe(entry: dict, terms: list[str]) -> list[Job]:
     jobs: dict[tuple, Job] = {}
 
     def search(term: str) -> None:
-        resp = requests.get(f"{base}/api/jobs", headers={**HEADERS, "Accept": "application/json"},
-                            params={"keywords": term, "page": 1, "limit": PAGE,
-                                    "sortBy": "relevance", "descending": "false",
-                                    "internal": "false"}, timeout=30)
-        resp.raise_for_status()
-        payload = resp.json()
-        results = payload.get("jobs") or []
+        # A country-filtered global site (Schneider Electric) pages on: its
+        # first 100 results for "power" are mostly outside the US.
+        pages = JIBE_COUNTRY_PAGES if entry.get("country") else 1
+        results, total = [], None
+        for page in range(1, pages + 1):
+            resp = requests.get(f"{base}/api/jobs", headers={**HEADERS, "Accept": "application/json"},
+                                params={"keywords": term, "page": page, "limit": PAGE,
+                                        "sortBy": "relevance", "descending": "false",
+                                        "internal": "false"}, timeout=30)
+            resp.raise_for_status()
+            payload = resp.json()
+            got = payload.get("jobs") or []
+            results += got
+            total = payload.get("totalCount")
+            if len(got) < PAGE or (total is not None and len(results) >= total):
+                break
+            time.sleep(1)
         for j in results:
             d = j.get("data") or {}
             desc = strip_html(d.get("description", ""))
@@ -279,10 +299,10 @@ def fetch_jibe(entry: dict, terms: list[str]) -> list[Job]:
                 pay=_jibe_pay(d) or extract_pay(desc),
                 work_mode=infer_work_mode(title, location, desc),
             )
-            if entry.get("country") == "US" and not _US_PLACE.search(location):
+            if entry.get("country") == "US" and not _jibe_us(d, location):
                 continue   # a global site: only US places (Schneider Electric)
             jobs[listing_key(job)] = job
-        health.searched(label(entry), term, len(results), payload.get("totalCount"), limit=PAGE)
+        health.searched(label(entry), term, len(results), total, limit=PAGE * pages)
         time.sleep(1)
 
     each_term(label(entry), terms, search, jobs)
@@ -743,12 +763,13 @@ def fetch_oracle(entry: dict, terms: list[str]) -> list[Job]:
 
 
 ICIMS_PAGES = 3          # iCIMS lists 20 a page; the first pages rank best
-ICIMS_DESCRIBE_MAX = 60  # job pages read per run for descriptions
+ICIMS_DESCRIBE_MAX = 100 # job pages read per run; postings past it wait for a later run
 _ICIMS_LINK = re.compile(r'href="((?:https?://[^"/]+)?/jobs/(\d+)/[^"/?]+/job)[^"]*"', re.I)
+PAGE_FAILURES_FATAL = 3  # this many job pages unread, and none read, fails the source
 
 
 def _icims_posting(html: str) -> dict:
-    """The schema.org JobPosting an iCIMS job page embeds, or {}."""
+    """The schema.org JobPosting a job page embeds, or {}."""
     for m in re.finditer(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', html, re.S | re.I):
         try:
             data = json.loads(m.group(1))
@@ -760,15 +781,90 @@ def _icims_posting(html: str) -> dict:
     return {}
 
 
+def _text(x) -> str:
+    """A schema.org value as text: a string, or a Thing's name."""
+    if isinstance(x, str):
+        return x
+    if isinstance(x, dict):
+        return x.get("name") if isinstance(x.get("name"), str) else ""
+    return ""
+
+
 def _icims_place(posting: dict) -> str:
+    """The posting's places. schema.org allows a place, its address and
+    the country to be text or objects, one or a list."""
     places = posting.get("jobLocation") or []
     places = places if isinstance(places, list) else [places]
     out = []
     for p in places:
-        a = (p or {}).get("address") or {}
-        out.append(", ".join(x for x in (a.get("addressLocality"), a.get("addressRegion"),
-                                          a.get("addressCountry")) if isinstance(x, str) and x))
-    return _first_plus([p for p in out if p])
+        if isinstance(p, str):
+            out.append(p)
+            continue
+        a = p.get("address") if isinstance(p, dict) else None
+        if isinstance(a, str):
+            out.append(a)
+        elif isinstance(a, dict):
+            out.append(", ".join(x for x in (_text(a.get("addressLocality")), _text(a.get("addressRegion")),
+                                              _text(a.get("addressCountry"))) if x))
+    return _first_plus([p.strip() for p in out if p and p.strip()])
+
+
+def _posting_countries(posting: dict) -> set[str]:
+    places = posting.get("jobLocation") or []
+    places = places if isinstance(places, list) else [places]
+    out = set()
+    for p in places:
+        a = p.get("address") if isinstance(p, dict) else None
+        if isinstance(a, dict) and _text(a.get("addressCountry")):
+            out.add(_text(a.get("addressCountry")).strip().upper())
+    return out
+
+
+_US_COUNTRY = {"US", "USA", "UNITED STATES", "UNITED STATES OF AMERICA", "U.S."}
+
+
+def _posting_in(country: str | None, posting: dict, location: str) -> bool:
+    """Whether a posting is in `country` (only "US" is supported). The
+    JobPosting's addressCountry decides when given; else the place text."""
+    if country != "US":
+        return True
+    named = _posting_countries(posting)
+    if named:
+        return bool(named & _US_COUNTRY)
+    return bool(_US_PLACE.search(location))
+
+
+def _clean_page(html: str) -> str:
+    """A job page without scripts, styles, header, nav, footer and forms:
+    those hold the site's search filters and country picker."""
+    html = re.sub(r"<(script|style|header|nav|footer|form)\b[^>]*>.*?</\1>", " ", html, flags=re.S | re.I)
+    return html
+
+
+class _PageReads:
+    """Counts job pages read and unread, so a site that serves its search
+    but refuses every job page fails the source instead of reporting an
+    empty one."""
+    def __init__(self, source: str):
+        self.source, self.ok, self.failed = source, 0, 0
+
+    def get(self, url: str, **kw):
+        try:
+            resp = requests.get(url, headers=HEADERS, timeout=30, **kw)
+            resp.raise_for_status()
+            self.ok += 1
+            time.sleep(0.5)
+            return resp
+        except requests.RequestException as e:
+            self.failed += 1
+            log.warning("%s: job page %s unread: %s", self.source, url, e)
+            return None
+
+    def check(self) -> None:
+        if self.failed >= PAGE_FAILURES_FATAL and not self.ok:
+            raise RuntimeError(f"all {self.failed} job pages unread")
+        if self.failed:
+            log.warning("%s: %d of %d job pages unread", self.source, self.failed, self.ok + self.failed)
 
 
 def fetch_icims(entry: dict, terms: list[str]) -> list[Job]:
@@ -777,8 +873,9 @@ def fetch_icims(entry: dict, terms: list[str]) -> list[Job]:
     when an aggregator copied them). The search page's iframe view
     (in_iframe=1) lists 20 postings a page as links to /jobs/<id>/<slug>/job;
     each job page embeds a schema.org JobPosting with the title, place and
-    full description. Config: {"provider": "icims", "company": ...,
-    "base": "https://careers-delta-americas.icims.com"}."""
+    full description. `country` ("US") keeps only postings in that country.
+    Config: {"provider": "icims", "company": ...,
+    "base": "https://careers-delta-americas.icims.com", "country": "US"}."""
     base = entry["base"].rstrip("/")
     found: dict[str, str] = {}   # posting id: job page URL
 
@@ -800,31 +897,39 @@ def fetch_icims(entry: dict, terms: list[str]) -> list[Job]:
         health.searched(label(entry), term, read, None, limit=20 * ICIMS_PAGES)
 
     each_term(label(entry), terms, search, found)
+    if len(found) > ICIMS_DESCRIBE_MAX:
+        # No stub records from the URL alone: a stub's title and place
+        # differ from the full page's, so it would come back as a new role.
+        log.warning("%s: %d postings found, %d read this run", label(entry), len(found), ICIMS_DESCRIBE_MAX)
+    reads = _PageReads(label(entry))
     jobs: dict[tuple, Job] = {}
-    for n, (pid, url) in enumerate(found.items()):
-        posting, title = {}, ""
-        if n < ICIMS_DESCRIBE_MAX:
-            try:
-                resp = requests.get(url, headers=HEADERS, params={"in_iframe": 1}, timeout=30)
-                resp.raise_for_status()
-                posting = _icims_posting(resp.text)
-                time.sleep(0.5)
-            except requests.RequestException as e:
-                log.warning("icims:%s: job page %s unread: %s", entry["company"], pid, e)
-        title = strip_html(posting.get("title") or "") or \
-            url.rsplit("/", 2)[-2].replace("-", " ").title()
-        desc = strip_html(posting.get("description") or "")
-        location = _icims_place(posting)
-        job = Job(title=title, company=entry["company"], location=location, url=url,
-                  source="icims", description=desc, pay=extract_pay(desc),
-                  date_posted=(posting.get("datePosted") or "")[:10],
-                  work_mode=infer_work_mode(title, location, desc))
+    for pid, url in list(found.items())[:ICIMS_DESCRIBE_MAX]:
+        resp = reads.get(url, params={"in_iframe": 1})
+        if resp is None:
+            continue
+        try:
+            posting = _icims_posting(resp.text)
+            title = strip_html(_text(posting.get("title"))) or \
+                unquote(url.rsplit("/", 2)[-2]).replace("-", " ").title()
+            desc = strip_html(_text(posting.get("description")))
+            location = _icims_place(posting)
+            if not _posting_in(entry.get("country"), posting, location):
+                continue
+            job = Job(title=title, company=entry["company"], location=location, url=url,
+                      source="icims", description=desc, pay=extract_pay(desc),
+                      date_posted=_text(posting.get("datePosted"))[:10],
+                      work_mode=infer_work_mode(title, location, desc))
+        except Exception as e:  # noqa: BLE001 - one odd page must not cost the source
+            log.warning("%s: job page %s skipped: %s", label(entry), url, e)
+            continue
         jobs[listing_key(job)] = job
+    reads.check()
     return list(jobs.values())
 
 
 AVATURE_PAGES = 3
-AVATURE_PER_TERM = 8     # job pages read per term, so every term gets its share
+AVATURE_PER_TERM = 8     # postings kept per term, so every term gets its share
+AVATURE_READS_PER_TERM = 20  # job pages read per term at most (global sites: most are dropped)
 _AVATURE_LINK = re.compile(r'href="((?:https?://[^"/]+)?/[a-z]{2}_[A-Z]{2}/[^"/]+/FolderDetail/([^"/]+)/(\d+))"', re.I)
 _US_STATES = ("Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|"
               "Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|"
@@ -834,27 +939,62 @@ _US_STATES = ("Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|D
               "Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming|District of Columbia")
 _US_CODES = ("AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|"
              "NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC")
+# "City, ST" alone: every code but DE and IN, which are also Germany and India.
+_US_CODES_ALONE = "|".join(c for c in _US_CODES.split("|") if c not in ("DE", "IN"))
 # A US place in a location field: "Andover, Massachusetts, United States",
-# "San Jose, CA, US", "Austin, Texas", "U.S. Remote", "US-NC-Morrisville".
-# A bare state code is not enough: "Berlin, DE", "Mumbai, IN", "Toronto, CA".
-_US_PLACE = re.compile(rf"\b(United States|USA)\b|U\.S\.(?!\w)|,\s*US\b|\b({_US_STATES})\b"
-                       rf"|,\s*({_US_CODES})\s+\d{{5}}\b|\bUS-({_US_CODES})\b|^US\b")
+# "San Jose, CA, US", "Houston, TX", "Austin, Texas", "U.S. Remote",
+# "US-NC-Morrisville". Not "Berlin, DE", "Mumbai, IN", "Toronto, ON, CA",
+# "Tbilisi, Georgia".
+_US_PLACE = re.compile(rf"\b(United States|USA)\b|U\.S\.(?!\w)|,\s*US\b"
+                       rf"|(?<!Tbilisi, )(?<!Batumi, )\b({_US_STATES})\b"
+                       rf"|,\s*({_US_CODES})\s+\d{{5}}\b|\bUS-({_US_CODES})\b|^US\b"
+                       rf"|^[^,]+,\s*({_US_CODES_ALONE})\s*$")
 
 
 def fetch_avature(entry: dict, terms: list[str]) -> list[Job]:
     """Avature careers sites (Siemens Energy, audit 2026-12-19: it posts
     nothing on Indeed). The search page lists postings as links to
     /<locale>/<portal>/FolderDetail/<slug>/<id>; each job page is read for
-    its description and place. `country` ("US") keeps only postings whose
-    page names that country. Config: {"provider": "avature", "company":
-    ..., "base": "https://jobs.siemens-energy.com", "portal": "en_US/jobs",
-    "country": "US"}."""
+    its description and place. `country` ("US") keeps only postings in
+    that country; on a global site most results are elsewhere, so a term
+    reads job pages until AVATURE_PER_TERM are kept (or
+    AVATURE_READS_PER_TERM are read). Config: {"provider": "avature",
+    "company": ..., "base": "https://jobs.siemens-energy.com",
+    "portal": "en_US/jobs", "country": "US"}."""
     base = entry["base"].rstrip("/")
     portal = entry.get("portal", "en_US/jobs").strip("/")
-    found: dict[str, tuple[str, str]] = {}   # id: (url, slug)
+    country = entry.get("country")
+    seen: set[str] = set()
+    jobs: dict[tuple, Job] = {}
+    reads = _PageReads(label(entry))
+
+    def read(pid: str, url: str, slug: str) -> Job | None:
+        resp = reads.get(url)
+        if resp is None:
+            return None
+        try:
+            posting = _icims_posting(resp.text)   # schema.org JobPosting, when the site embeds one
+            html = _clean_page(resp.text)
+            location = _icims_place(posting)
+            if not location:
+                # No JobPosting: the text after the posting's "Location" label.
+                lines = re.sub(r"<[^>]+>", "\n", html)
+                lm = re.search(r"\bLocations?\b[ \t]*:?\s*([^\n]{3,120})", lines)
+                location = strip_html(lm.group(1)).strip() if lm else ""
+            if not _posting_in(country, posting, location):
+                return None
+            title = strip_html(_text(posting.get("title"))) or unquote(slug).replace("-", " ")
+            desc = strip_html(_text(posting.get("description"))) or strip_html(html)[:8000]
+            return Job(title=title, company=entry["company"], location=location or country or "",
+                       url=url, source="avature", description=desc, pay=extract_pay(desc),
+                       date_posted=_text(posting.get("datePosted"))[:10],
+                       work_mode=infer_work_mode(title, location, desc))
+        except Exception as e:  # noqa: BLE001 - one odd page must not cost the source
+            log.warning("%s: job page %s skipped: %s", label(entry), url, e)
+            return None
 
     def search(term: str) -> None:
-        read, added = 0, [0]
+        listed, kept, opened = 0, 0, 0
         for page in range(AVATURE_PAGES):
             resp = requests.get(f"{base}/{portal}/SearchJobs/", headers=HEADERS, timeout=30,
                                 params={"search": term, "jobOffset": page * 10})
@@ -862,46 +1002,23 @@ def fetch_avature(entry: dict, terms: list[str]) -> list[Job]:
             ids = {}
             for m in _AVATURE_LINK.finditer(resp.text):
                 ids.setdefault(m.group(3), (requests.compat.urljoin(base + "/", m.group(1)), m.group(2)))
-            new = {k: v for k, v in ids.items() if k not in found}
-            read += len(ids)
-            taken = dict(list(new.items())[:AVATURE_PER_TERM - added[0]])
-            found.update(taken)
-            added[0] += len(taken)
+            listed += len(ids)
             time.sleep(1)
-            if not new or added[0] >= AVATURE_PER_TERM:
+            for pid, (url, slug) in ids.items():
+                if pid in seen or kept >= AVATURE_PER_TERM or opened >= AVATURE_READS_PER_TERM:
+                    continue
+                seen.add(pid)
+                opened += 1
+                job = read(pid, url, slug)
+                if job:
+                    jobs[listing_key(job)] = job
+                    kept += 1
+            if not ids or kept >= AVATURE_PER_TERM or opened >= AVATURE_READS_PER_TERM:
                 break
-        health.searched(label(entry), term, read, None, limit=10 * AVATURE_PAGES)
+        health.searched(label(entry), term, listed, None, limit=10 * AVATURE_PAGES)
 
-    each_term(label(entry), terms, search, found)
-    jobs: dict[tuple, Job] = {}
-    country = entry.get("country")
-    for pid, (url, slug) in found.items():
-        try:
-            resp = requests.get(url, headers=HEADERS, timeout=30)
-            resp.raise_for_status()
-            time.sleep(0.5)
-        except requests.RequestException as e:
-            log.warning("avature:%s: job page %s unread: %s", entry["company"], pid, e)
-            continue
-        posting = _icims_posting(resp.text)   # schema.org JobPosting, when the site embeds one
-        page = strip_html(re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", resp.text, flags=re.S | re.I))
-        location = _icims_place(posting)
-        if not location:
-            # No JobPosting: the text after the page's "Location" label,
-            # not the whole page (its header and country picker name the US).
-            lines = re.sub(r"<[^>]+>", "\n", re.sub(r"<(script|style)[^>]*>.*?</\1>", " ",
-                                                    resp.text, flags=re.S | re.I))
-            lm = re.search(r"\bLocations?\b[ \t]*:?\s*([^\n]{3,120})", lines)
-            location = strip_html(lm.group(1)).strip() if lm else ""
-        if country == "US" and not _US_PLACE.search(location):
-            continue
-        title = strip_html(posting.get("title") or "") or slug.replace("-", " ")
-        desc = strip_html(posting.get("description") or "") or page[:8000]
-        job = Job(title=title, company=entry["company"], location=location or country or "",
-                  url=url, source="avature", description=desc, pay=extract_pay(desc),
-                  date_posted=(posting.get("datePosted") or "")[:10],
-                  work_mode=infer_work_mode(title, location, desc))
-        jobs[listing_key(job)] = job
+    each_term(label(entry), terms, search, seen)
+    reads.check()
     return list(jobs.values())
 
 

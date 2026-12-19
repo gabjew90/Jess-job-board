@@ -31,8 +31,9 @@ Two tiers, by how each source can be checked:
    - eightfold: the position API is 404 once removed.
    - paradox, phenom: the job page is 404 or 410 once removed.
    - oracle: the requisition-details API returns no item once removed.
-   - icims, avature: the job page; only a 404 or 410 closes (what a
-     removed posting answers there was not yet seen, 2026-12-19).
+   - icims, avature: the job page closes on a 404 or 410, a redirect away
+     from the posting, or a "no longer available" notice (a removed
+     posting's page was not yet seen live, 2026-12-19).
    - microsoft: the careers SPA serves expired jobs with HTTP 200, but the
      pcsx search API indexes only open positions, so searching for the
      display ID is exact.
@@ -398,6 +399,39 @@ def _status_alive(url: str, headers: dict | None = None) -> bool | None:
         return None
 
 
+_GONE_NOTICE = re.compile(
+    r"no longer (available|accepting|open|active|posted)|(position|job|requisition|opening) "
+    r"(has been |is )?(filled|closed|expired|removed)|job (you are looking for|you requested) "
+    r"(is|was|could not|cannot|can't)|this (job|posting) (has )?(expired|closed)", re.I)
+
+
+def _page_alive(url: str, posting_id: str) -> bool | None:
+    """For iCIMS and Avature job pages, which answer a removed posting with
+    a 404, a redirect to the search page, or a 200 page with a notice."""
+    try:
+        resp = requests.get(url, headers=HEADERS, timeout=20)
+    except Exception as e:  # noqa: BLE001
+        log.debug("liveness check failed for %s: %s", url, e)
+        return None
+    if resp.status_code in (404, 410):
+        return False
+    if resp.status_code != 200:
+        return None
+    if posting_id and posting_id not in (resp.url or url):
+        return False          # sent on to the search page
+    return not _GONE_NOTICE.search(resp.text)
+
+
+def _icims_alive(url: str) -> bool | None:
+    m = re.search(r"/jobs/(\d+)/", url)
+    return _page_alive(url, m.group(1)) if m else None
+
+
+def _avature_alive(url: str) -> bool | None:
+    m = re.search(r"/FolderDetail/[^/]+/(\d+)", url)
+    return _page_alive(url, m.group(1)) if m else None
+
+
 def _eightfold_alive(url: str) -> bool | None:
     """Eightfold's position API answers 404 for a posting it no longer has."""
     m = re.match(r"(https://[^/]+)/careers/job/(\d+)\?domain=([\w.-]+)", url)
@@ -514,8 +548,8 @@ PROBES = {
     "phenom": lambda rec: _status_alive(rec.get("url", "")),
     "oracle": lambda rec: _oracle_alive(rec.get("url", "")),
     # Not yet seen what a removed posting answers: only a 404 or 410 closes.
-    "icims": lambda rec: _status_alive(rec.get("url", "")),
-    "avature": lambda rec: _status_alive(rec.get("url", "")),
+    "icims": lambda rec: _icims_alive(rec.get("url", "")),
+    "avature": lambda rec: _avature_alive(rec.get("url", "")),
     # No source of this name: it reads Indeed copies' NRG-style apply links.
     "successfactors-portal": lambda rec: _sf_legacy_alive(rec.get("url", "")),
 }

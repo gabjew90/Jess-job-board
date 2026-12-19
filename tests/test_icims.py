@@ -1,3 +1,4 @@
+import pytest
 """iCIMS careers-site provider, offline: the search page's job links and the
 job page's schema.org JobPosting."""
 import json
@@ -67,13 +68,73 @@ def test_avature_keeps_us_postings_and_reads_every_term(monkeypatch):
              "base": "https://jobs.siemens-energy.com", "country": "US"}
     jobs = career_sites.fetch_avature(entry, ["a", "b"])
     per_term = career_sites.AVATURE_PER_TERM
-    assert len(jobs) == 2 * (per_term - 1), "each term gets its share; the German posting is dropped"
+    assert len(jobs) == 2 * per_term, "a non-US posting does not use up a term's share"
     assert all(j.location == "Orlando, FL 32826" for j in jobs)
 
 
 def test_us_place_pattern():
     us = ["San Jose, CA, US", "Austin, Texas", "Andover, Massachusetts, United States",
-          "U.S. Remote", "Raleigh, NC 27601", "US-NC-Morrisville"]
-    other = ["Erlangen, Germany", "Berlin, DE", "Mumbai, IN", "Toronto, ON, CA"]
+          "U.S. Remote", "Raleigh, NC 27601", "US-NC-Morrisville", "Houston, TX", "Charlotte, NC"]
+    other = ["Erlangen, Germany", "Berlin, DE", "Mumbai, IN", "Toronto, ON, CA", "Toronto, ON",
+             "Tbilisi, Georgia"]
     assert all(career_sites._US_PLACE.search(p) for p in us)
     assert not any(career_sites._US_PLACE.search(p) for p in other)
+
+
+def test_odd_json_ld_and_country_filter_on_icims(monkeypatch):
+    pages = {
+        "1": {"@type": "JobPosting", "title": "PM Power", "jobLocation": "Fremont, CA"},
+        "2": {"@type": "JobPosting", "title": "PM Power MX",
+              "jobLocation": {"address": {"addressLocality": "Tijuana", "addressCountry": "MX"}}},
+        "3": {"@type": "JobPosting", "title": "PM Grid",
+              "jobLocation": [{"address": "Plano, TX"}, None]},
+    }
+    links = "".join(f'<a href="/jobs/{i}/role-{i}/job">x</a>' for i in pages)
+
+    def get(url, params=None, **kw):
+        if url.endswith("/jobs/search"):
+            return Resp(links)
+        pid = url.split("/jobs/")[1].split("/")[0]
+        return Resp('<script type="application/ld+json">' + json.dumps(pages[pid]) + "</script>")
+    monkeypatch.setattr(career_sites.requests, "get", get)
+    monkeypatch.setattr(career_sites.time, "sleep", lambda s: None)
+    entry = {"provider": "icims", "company": "Delta", "base": "https://x.icims.com", "country": "US"}
+    jobs = career_sites.fetch_icims(entry, ["power"])
+    assert sorted(j.title for j in jobs) == ["PM Grid", "PM Power"]
+
+
+def test_a_site_that_refuses_every_job_page_fails(monkeypatch):
+    links = "".join(f'<a href="/jobs/{i}/role/job">x</a>' for i in range(5))
+
+    def get(url, params=None, **kw):
+        if url.endswith("/jobs/search"):
+            return Resp(links)
+        raise career_sites.requests.HTTPError("403")
+    monkeypatch.setattr(career_sites.requests, "get", get)
+    monkeypatch.setattr(career_sites.time, "sleep", lambda s: None)
+    entry = {"provider": "icims", "company": "Delta", "base": "https://x.icims.com"}
+    with pytest.raises(RuntimeError):
+        career_sites.fetch_icims(entry, ["power"])
+
+
+def test_removed_icims_and_avature_pages_close(monkeypatch):
+    from src import expiry
+
+    class R:
+        def __init__(self, code, url, text=""):
+            self.status_code, self.url, self.text = code, url, text
+    live = "https://x.icims.com/jobs/1348/pm/job"
+    answers = {
+        "live": R(200, live, "<h1>Product Manager</h1>"),
+        "notice": R(200, live, "Sorry, this job is no longer available."),
+        "redirect": R(200, "https://x.icims.com/jobs/search?ss=1", "Search jobs"),
+        "gone": R(404, live),
+        "error": R(503, live),
+    }
+    for case, want in (("live", True), ("notice", False), ("redirect", False),
+                       ("gone", False), ("error", None)):
+        monkeypatch.setattr(expiry.requests, "get", lambda *a, _r=answers[case], **k: _r)
+        assert expiry.PROBES["icims"]({"url": live}) is want, case
+    monkeypatch.setattr(expiry.requests, "get",
+                        lambda *a, **k: R(200, "https://j.com/en_US/jobs/SearchJobs/"))
+    assert expiry.PROBES["avature"]({"url": "https://j.com/en_US/jobs/FolderDetail/PM/7731"}) is False
