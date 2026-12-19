@@ -418,7 +418,10 @@ def _oracle_alive(url: str) -> bool | None:
                             headers={**HEADERS, "Accept": "application/json"}, timeout=20)
         if resp.status_code != 200:
             return None
-        return bool(resp.json().get("items"))
+        items = resp.json().get("items")
+        if not isinstance(items, list):
+            return None   # not the answer this API gives: unknown, not gone
+        return bool(items)
     except Exception as e:  # noqa: BLE001
         log.debug("oracle liveness check failed for %s: %s", url, e)
         return None

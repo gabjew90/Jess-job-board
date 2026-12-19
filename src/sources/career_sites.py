@@ -648,6 +648,17 @@ def fetch_phenom(entry: dict, terms: list[str]) -> list[Job]:
 
 
 ORACLE_PAGE = 25   # the most Oracle Recruiting returns per request
+ORACLE_MAX_PAGES = 4
+
+
+def _oracle_places(r: dict) -> list[tuple[str, str]]:
+    """(place, country code) for the primary and every secondary location."""
+    return [(r.get("PrimaryLocation") or "", r.get("PrimaryLocationCountry") or "")] + [
+        (x.get("Name") or "", x.get("CountryCode") or "") for x in r.get("secondaryLocations") or []]
+
+
+def _oracle_countries(r: dict) -> set[str]:
+    return {c for _, c in _oracle_places(r)}
 ORACLE_API = "/hcmRestApi/resources/latest/"
 
 
@@ -668,26 +679,32 @@ def oracle_job_url(host: str, site: str, rid: str) -> str:
 def fetch_oracle(entry: dict, terms: list[str]) -> list[Job]:
     """Oracle Recruiting Cloud sites (Vertiv on 2026-12-18: Indeed's company
     search stopped at 50 and missed a Sr. Product Manager, Data Center
-    Infrastructure the site listed). The keyword search matches any word,
-    so it can find most of the site; ranked by relevance, the first page
-    holds the titles that match the term. `country` ("US") keeps only
-    postings with a place in it."""
+    Infrastructure the site listed). The keyword search matches any word
+    of the term, so it finds much of the site; ranked by relevance, the
+    first pages hold the titles that match it best. `country` ("US") keeps
+    only postings with a place in it, and lists those places first."""
     host, site = entry["host"].rstrip("/"), entry["site"]
     country = entry.get("country")
     found: dict[str, dict] = {}
 
     def search(term: str) -> None:
-        data = _oracle_get(host, "recruitingCEJobRequisitions",
-                           f"findReqs;siteNumber={site},keyword=%22{quote(term)}%22,"
-                           f"limit={ORACLE_PAGE},offset=0,sortBy=RELEVANCY")
-        reqs = data.get("requisitionList") or []
-        for r in reqs:
-            places = [r.get("PrimaryLocationCountry")] + [
-                x.get("CountryCode") for x in r.get("secondaryLocations") or []]
-            if not country or country in places:
-                found.setdefault(str(r["Id"]), r)
-        time.sleep(0.5)
-        health.searched(label(entry), term, len(reqs), data.get("TotalJobsCount"), limit=ORACLE_PAGE)
+        kept = read = 0
+        # Ranked worldwide, so a page can be mostly other countries: read
+        # on, within ORACLE_MAX_PAGES, until the term has a page's worth kept.
+        for page in range(ORACLE_MAX_PAGES):
+            data = _oracle_get(host, "recruitingCEJobRequisitions",
+                               f"findReqs;siteNumber={site},keyword={quote(term)},"
+                               f"limit={ORACLE_PAGE},offset={page * ORACLE_PAGE},sortBy=RELEVANCY")
+            reqs = data.get("requisitionList") or []
+            read += len(reqs)
+            for r in reqs:
+                if not country or country in _oracle_countries(r):
+                    kept += 1
+                    found.setdefault(str(r["Id"]), r)
+            time.sleep(0.5)
+            if len(reqs) < ORACLE_PAGE or kept >= ORACLE_PAGE:
+                break
+        health.searched(label(entry), term, read, data.get("TotalJobsCount"), limit=ORACLE_PAGE)
 
     refused = each_term(label(entry), terms, search, found)
     jobs: dict[tuple, Job] = {}
@@ -706,12 +723,17 @@ def fetch_oracle(entry: dict, terms: list[str]) -> list[Job]:
             except (requests.RequestException, ValueError) as e:
                 log.warning("oracle:%s: descriptions stopped: %s", entry["company"], e)
                 describe = False
-        title, location = r.get("Title", ""), r.get("PrimaryLocation") or ""
+        title = r.get("Title", "")
+        places = _oracle_places(r)
+        location = _first_plus([p for p, c in places if p and (not country or c == country)]
+                               + [p for p, c in places if p and country and c != country])
+        # A "(Remote)" title outranks the site's field, often left at On-Site.
+        remote = re.search(r"\bremote\b", f"{title} {location}", re.I)
         job = Job(title=title, company=entry["company"], location=location,
                   url=oracle_job_url(host, site, rid), source="oracle", description=desc,
                   pay=extract_pay(desc), date_posted=(r.get("PostedDate") or "")[:10],
-                  work_mode=_mode((r.get("WorkplaceType") or "").lower().replace("-", " "),
-                                  title, location, desc))
+                  work_mode="remote" if remote else _mode(
+                      (r.get("WorkplaceType") or "").lower().replace("-", " "), title, location, desc))
         jobs[listing_key(job)] = job
     return list(jobs.values())
 
