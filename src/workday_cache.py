@@ -118,8 +118,11 @@ def unscored(jobs: list[Job], config: dict, seen: dict, screened: dict) -> list[
     records = Tracked(tracked)
     targets = screen._targets(config)
 
+    monitored = screen._monitored(config)
+
     def is_new(j: Job) -> bool:
-        if j.job_id in screened and company_key(j.company) not in targets:
+        if (j.job_id in screened and company_key(j.company) not in targets
+                and not screen.protected(j, config, monitored)):
             return False
         # The match split_new makes; one the owner closed does not absorb
         # a relisting.
@@ -131,9 +134,9 @@ def unscored(jobs: list[Job], config: dict, seen: dict, screened: dict) -> list[
     fresh = [j for j in jobs if is_new(j)]
     kept = filters.apply_filters(fresh, config)
     kept_ids = {j.job_id for j in kept}
-    signals = [k.lower() for k in config.get("rescue_title_keywords", [])]
-    rescuable = [j for j in fresh if j.job_id not in kept_ids and j.job_id not in screened
-                 and any(s in j.title.lower() for s in signals)
+    rescuable = [j for j in fresh if j.job_id not in kept_ids
+                 and (j.job_id not in screened or screen.protected(j, config, monitored))
+                 and filters.rescue_signal(j.title, config)
                  and not filters.is_excluded(j, config["title_exclusions"])]
     for j in kept + rescuable:
         first.setdefault((group_key(j.company, j.title), posting_key(j.url)), j)

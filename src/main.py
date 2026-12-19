@@ -58,6 +58,7 @@ def main() -> None:
            + successfactors.fetch(config) + career_sites.fetch(config))
     log.info("Fetched %d raw postings", len(raw))
     triage.SHARED = shared_text(raw)
+    triage.STRETCH = bool(config.get("stretch_roles"))
     health.relevant(relevant_by_source(filters.apply_filters(raw, config), config))
     health.save_run()
     for s in health.summary():

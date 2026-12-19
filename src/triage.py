@@ -65,9 +65,7 @@ Do not mention the profile, its rules or section names, bands, scores,
 with a comma or a semicolon, not a dash or a slash (hyphenated terms such
 as combined-cycle are fine).
 
-seniority_match = false when the role is below (or far above) the level
-the profile's seniority calibration targets, e.g. technician, junior or
-trade roles.
+{seniority}
 
 pay = the salary/compensation range exactly as stated in the posting text,
 compact (e.g. "$153,000–$180,000/yr"); "" if the posting doesn't state pay.
@@ -76,6 +74,32 @@ it is unambiguous; "" otherwise. Never guess either field.
 
 Postings:
 {postings}"""
+
+SENIORITY_DEFAULT = """seniority_match = false when the role is below (or far above) the level
+the profile's seniority calibration targets, e.g. technician, junior or
+trade roles."""
+
+# Config "stretch_roles" (owner, 2026-12-18; Job-watcher only): a role above
+# the target level is a stretch, not a mismatch. The default above marked
+# it a mismatch, and finalize() capped it at weak, below the digest floor:
+# 23 records were buried that way, among them a VP of a BESS business and a
+# VP of data center product. Below-level roles keep the cap.
+SENIORITY_STRETCH = """seniority_match = false ONLY when the role is below the level the
+profile's seniority calibration targets, e.g. technician, junior,
+entry-level or trade roles. A role above that level (director, VP,
+general manager, head of a business unit or product line) is a stretch,
+not a mismatch: seniority_match = true, and its band follows the
+profile's rules for its function and domain, so an executive role outside
+the candidate's function or domain still bands low. Begin the rationale of a stretch
+role with "Stretch:"."""
+
+# Set from config "stretch_roles" by the caller (main, eval_runner).
+STRETCH = False
+
+
+def _seniority() -> str:
+    return SENIORITY_STRETCH if STRETCH else SENIORITY_DEFAULT
+
 
 def available() -> bool:
     return shutil.which("claude") is not None
@@ -269,7 +293,7 @@ def _score_chunk(chunk: list[Job], profile: str, feedback: str) -> dict[str, dic
         for j in chunk
     )
     raw = _run_claude(SCORE_PROMPT.format(profile=profile, feedback=feedback,
-                                          postings=postings), SCORE_MODEL)
+                                          seniority=_seniority(), postings=postings), SCORE_MODEL)
     out: dict[str, dict] = {}
     for item in _parse_json(raw):
         band = str(item.get("band", "")).lower().strip()
@@ -301,7 +325,8 @@ def scoring_fingerprint(feedback_text: str) -> dict:
     from datetime import datetime, timezone
     rubric = PROFILE.read_text() + "\n" + feedback_text
     policy = "\n".join([SCORE_PROMPT, str(POLICY_VERSION), SENIORITY_CAP,
-                        json.dumps(BAND_SCORE, sort_keys=True)])
+                        json.dumps(BAND_SCORE, sort_keys=True)]
+                       + ([SENIORITY_STRETCH] if STRETCH else []))
     return {
         "model": SCORE_MODEL,
         "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),

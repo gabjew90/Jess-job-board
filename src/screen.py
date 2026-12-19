@@ -45,6 +45,13 @@ CHUNK = 120
 # so a backlog (a newly added 2,000-posting board; the first run judged
 # 4,641 titles in 89 minutes) is worked off across runs, not in one.
 MAX_JUDGED_PER_RUN = 600
+# Protected titles the keyword filter rejected that go to the scorer
+# unjudged in one run (target employers first); the rest wait for the next
+# run, and one never remembered as a drop is judged meanwhile. History
+# (Nov 22 to Dec 18) had 28 such titles among 11,294 drops, and 12 of
+# 2,656 Workday postings: this bounds a bad day, not a normal one.
+MAX_PROMOTED_PER_RUN = 25
+_SENIOR = re.compile(r"\b(chief|director|head|vp|svp|evp|vice president|general manager|president)\b", re.I)
 AUDIT_PASSED_OVER = 3   # titles turned away unjudged that join the weekly audit's pool
 SCREEN_MODEL = os.environ.get("JOBWATCH_SCREEN_MODEL", "claude-haiku-4-5-20251001")
 
@@ -118,6 +125,28 @@ def _mark(j: Job) -> str:
 
 def _targets(config: dict) -> set[str]:
     return {company_key(c) for c in config.get("target_employers", [])}
+
+
+def _monitored(config: dict) -> set[str]:
+    """Every employer the board watches by name: target employers, the
+    Indeed company watch, and every board and careers site in config."""
+    names = list(config.get("target_employers", [])) + list(config.get("indeed_company_watch", []))
+    for kind in ("ats_boards", "workday_boards", "successfactors_boards", "career_sites"):
+        names += [e.get("company", "") for e in config.get(kind, [])]
+    return {company_key(n) for n in names if n}
+
+
+def protected(j: Job, config: dict, monitored: set[str] | None = None) -> bool:
+    """A leadership title (filters.leadership_title: product line, product
+    portfolio, product-management leadership, commercialization, business
+    unit) at a monitored employer. The screen never decides these on the
+    title: it dropped "Global Product Line Manager - Modular" at Axiom
+    (2026-12-15) while the same title for AI Pods banded top, and Eaton's
+    "3 Phase UPS Product Line Manager" (2026-12-12). The scorer reads the
+    description instead."""
+    if monitored is None:
+        monitored = _monitored(config)
+    return filters.leadership_title(j.title, config) and company_key(j.company) in monitored
 
 
 def load() -> dict:
@@ -213,15 +242,32 @@ def apply(raw: list[Job], kept: list[Job], seen: dict, config: dict
     # only; at Anthropic it dropped "Data Center Power Generation and
     # Microgrids Engineer" (2026-10-30), a role the owner applied to.
     targets = _targets(config)
+    monitored = _monitored(config)
+    new_terms = bool(config.get("title_terms") or config.get("description_terms"))
+    plain = {**config, "title_terms": [], "description_terms": []}
+
+    def shielded(j: Job) -> bool:
+        return at_target(j) or protected(j, config, monitored)
 
     def at_target(j: Job) -> bool:
         # A Workday posting must pass on its title. Its description is there
         # only because the laptop fetched it for a possible rescue, and
         # boilerplate passes most: "Senior Vice President, Legal" at a data
         # center company would skip the screen.
-        return company_key(j.company) in targets and (
-            j.source != "workday" or not j.description
-            or bool(filters.apply_filters([replace(j, description="")], config)))
+        # A pass owed only to the whole-word term lists (title_terms,
+        # description_terms) skips the screen only with a leadership or
+        # senior title: "Chief Engineer, MV Switchgear" at Fluidstack, not
+        # "Manufacturing Engineer, Inverter Soldering" at Tesla or "Principal
+        # Applied Scientist, Transformer Models" at Microsoft.
+        if company_key(j.company) not in targets:
+            return False
+        if j.source != "workday" and not new_terms:
+            return True   # a board without the term lists: as before
+        probe = replace(j, description="") if j.source == "workday" and j.description else j
+        if filters.apply_filters([probe], plain):
+            return True
+        return ((filters.leadership_title(j.title, config) or bool(_SENIOR.search(j.title)))
+                and bool(filters.apply_filters([probe], config)))
 
     # A posting already tracked passed the gate the day it was stored, by
     # keyword or by a rescue, and the screen judges only untracked ones.
@@ -255,7 +301,7 @@ def apply(raw: list[Job], kept: list[Job], seen: dict, config: dict
     # a new location, the screen dropped that copy, and the record could
     # never reopen (Jess-job-board, 2026-12-16).
     held = [j for j in kept if j.job_id in screened
-            and j.job_id not in tracked_ids and not at_target(j)]
+            and j.job_id not in tracked_ids and not shielded(j)]
     held_ids = {j.job_id for j in held}
     kept = [j for j in kept if j.job_id not in held_ids | hidden_ids]
     kept_ids = {j.job_id for j in kept}
@@ -265,6 +311,21 @@ def apply(raw: list[Job], kept: list[Job], seen: dict, config: dict
                   if j.job_id not in seen and j.job_id not in screened
                   and j.job_id not in tracked_ids
                   and not filters.is_excluded(j, config["title_exclusions"])]
+    # A protected leadership title the keyword filter rejected goes to the
+    # scorer unjudged, a remembered drop included, so its description is
+    # read rather than its title guessed at.
+    promoted = list({j.job_id: j for j in raw
+                     if j.job_id not in seen and j.job_id not in tracked_ids
+                     and j.job_id not in kept_ids and protected(j, config, monitored)
+                     and not filters.is_excluded(j, config["title_exclusions"])}.values())
+    promoted.sort(key=lambda j: company_key(j.company) not in targets)
+    promoted = promoted[:MAX_PROMOTED_PER_RUN]
+    for j in promoted:
+        j.priority = filters.is_priority(j, config["priority_topics"])
+    kept += promoted
+    kept_ids |= {j.job_id for j in promoted}
+    promoted_ids = {j.job_id for j in promoted}
+    candidates = [j for j in candidates if j.job_id not in promoted_ids]
     # Dedupe by identity: the same req arrives from several sources.
     unseen = list({j.job_id: j for j in candidates}.values())
     # A rescue (keyword-rejected, screen says keep) also needs a leadership
@@ -274,21 +335,25 @@ def apply(raw: list[Job], kept: list[Job], seen: dict, config: dict
     # a scope word is almost always an individual-contributor role. Those
     # are turned away without asking: until 2026-12-15 they were judged
     # too, took over half the run's slots and left a growing backlog.
-    signals = [k.lower() for k in config.get("rescue_title_keywords", [])]
     passes = [j for j in unseen if j.job_id in kept_ids]
     rescuable = [j for j in unseen if j.job_id not in kept_ids
-                 and any(s in j.title.lower() for s in signals)]
+                 and filters.rescue_signal(j.title, config)]
     asked = {j.job_id for j in passes + rescuable}
     passed_over = [j for j in unseen if j.job_id not in asked]
     # Keyword passes first: one left out of a full run is scored unscreened.
-    unseen = [j for j in passes if not at_target(j)] + rescuable
+    unseen = [j for j in passes if not shielded(j)] + rescuable
     if len(unseen) > MAX_JUDGED_PER_RUN:
         log.info("Title screen: %d unseen titles, judging %d this run",
                  len(unseen), MAX_JUDGED_PER_RUN)
         unseen = unseen[:MAX_JUDGED_PER_RUN]
     verdicts = judge(unseen)
     stats = {"screened": len(verdicts), "rescued": 0, "dropped": 0,
-             "held": len(held), "available": bool(verdicts) or not unseen}
+             "held": len(held), "protected": len(promoted),
+             "available": bool(verdicts) or not unseen}
+    if promoted:
+        log.info("Title screen: %d leadership titles at watched employers sent to the "
+                 "scorer unjudged: %s", len(promoted),
+                 "; ".join(f"{j.title[:60]} @ {j.company[:30]}" for j in promoted[:20]))
     # A few for the weekly audit; all of them would crowd out the drops.
     passed_over = random.sample(passed_over, min(AUDIT_PASSED_OVER, len(passed_over)))
     if not unseen:
