@@ -28,6 +28,8 @@ DIGEST_GAP_HOURS = 12
 # stops: no digest is posted, and the workflow commits nothing. Its scoring
 # calls are spent again by the next real run.
 DRY_RUN = os.environ.get("JOBWATCH_DRY_RUN") == "1"
+# A hand-started run (owner, 2026-12-19) can send its digest inside the gap.
+FORCE_DIGEST = os.environ.get("JOBWATCH_FORCE_DIGEST") == "1"
 DRY_REPORT = Path("data/dry_run.json")
 
 def relevant_by_source(kept: list[Job], config: dict) -> dict[str, int]:
@@ -343,7 +345,7 @@ def main() -> None:
     # Elapsed time, not the calendar day: a digest posted just after UTC
     # midnight (a hand-run in the owner's evening) must not cost the next
     # morning's. The owner's runs on one day sit a few hours apart.
-    if last and hours < DIGEST_GAP_HOURS:
+    if last and hours < DIGEST_GAP_HOURS and not FORCE_DIGEST:
         log.info("Last digest %dh ago (%s); %d postings and %d closures wait "
                  "for the next one", hours, last, len(window), len(closed_list))
     elif window or closed_list or notify.outage_due(
