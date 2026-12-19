@@ -679,8 +679,9 @@ def oracle_job_url(host: str, site: str, rid: str) -> str:
 def fetch_oracle(entry: dict, terms: list[str]) -> list[Job]:
     """Oracle Recruiting Cloud sites (Vertiv on 2026-12-18: Indeed's company
     search stopped at 50 and missed a Sr. Product Manager, Data Center
-    Infrastructure the site listed). The keyword search matches any word
-    of the term, so it finds much of the site; ranked by relevance, the
+    Infrastructure the site listed). The keyword search wants every word
+    of the term somewhere in the full text, quoted or not, so totals run
+    to thousands and every search reads as cut; ranked by relevance, the
     first pages hold the titles that match it best. `country` ("US") keeps
     only postings with a place in it, and lists those places first."""
     host, site = entry["host"].rstrip("/"), entry["site"]
