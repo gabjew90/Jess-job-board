@@ -1,6 +1,7 @@
 """Daily pipeline: scrape → filter → dedupe → persist → dashboard → notify."""
 import json
 import logging
+import os
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -22,6 +23,12 @@ DESCRIPTION_CAP = 2000  # chars kept per job for the triage step
 # one a day). Two runs on the same day sit 1-3 hours apart; consecutive
 # days' runs, 18 or more.
 DIGEST_GAP_HOURS = 12
+# A dry run (owner, 2026-12-19: test a change without waiting for the
+# evening run) does everything up to the digest, then writes DRY_REPORT and
+# stops: no digest is posted, and the workflow commits nothing. Its scoring
+# calls are spent again by the next real run.
+DRY_RUN = os.environ.get("JOBWATCH_DRY_RUN") == "1"
+DRY_REPORT = Path("data/dry_run.json")
 
 def relevant_by_source(kept: list[Job], config: dict) -> dict[str, int]:
     """{source-health label: postings that passed the relevance filter}, for
@@ -201,6 +208,7 @@ def main() -> None:
                      len(rescore_jobs), total, cutoff)
 
     to_score = new_jobs + rescue_jobs + flagged_jobs + rescore_jobs
+    bands_before = {j.job_id: (seen.get(j.job_id) or {}).get("band") for j in to_score}
     scores = triage.score(to_score, fb["text"])
     # A re-score that drops a top, strong or possible record two or more
     # bands is checked once more (triage.confirm_drops).
@@ -296,6 +304,10 @@ def main() -> None:
                        theme=config.get("theme"),
                        title=config.get("board_title", "Job Watcher"))
 
+    if DRY_RUN:
+        dry_report(to_score, bands_before, seen, new_ids, screen_stats)
+        return
+
     # One digest a day (owner, 2026-11-22): runs fire more than once a day,
     # and a rolling 24h window sent the same roles twice. A later run the
     # same day posts nothing; what it found waits for the next digest,
@@ -376,5 +388,28 @@ def main() -> None:
         log.info("No new or closed postings since the last digest; skipping notification.")
 
 
+def dry_report(scored: list[Job], before: dict, seen: dict, new_ids: set, screen_stats: dict) -> None:
+    """What a dry run found: every posting scored this run with its band
+    before and after, and the title screen's counts. Written to DRY_REPORT
+    and logged; the workflow puts it in the run summary."""
+    rows = []
+    for j in scored:
+        rec = seen.get(j.job_id) or {}
+        rows.append({"title": j.title, "company": j.company, "source": j.source,
+                     "kind": "new" if j.job_id in new_ids else "re-score",
+                     "band_before": before.get(j.job_id), "band": rec.get("band"),
+                     "score": rec.get("score"), "rationale": rec.get("rationale", ""),
+                     "url": rec.get("url") or j.url})
+    order = {b: i for i, b in enumerate(reversed(triage.BAND_ORDER))}
+    rows.sort(key=lambda r: (order.get(r["band"], 99), r["company"]))
+    counts = {b: sum(1 for r in rows if r["band"] == b) for b in reversed(triage.BAND_ORDER)}
+    DRY_REPORT.parent.mkdir(parents=True, exist_ok=True)
+    DRY_REPORT.write_text(json.dumps({"screen": screen_stats, "bands": counts, "scored": rows},
+                                     indent=1) + "\n")
+    log.info("DRY RUN: scored %d (%s); title screen %s; no digest posted",
+             len(rows), ", ".join(f"{b} {n}" for b, n in counts.items() if n), screen_stats)
+
+
 if __name__ == "__main__":
     main()
+
