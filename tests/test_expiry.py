@@ -578,3 +578,17 @@ def test_expired_indeed_copy_stays_open_while_its_own_employer_page_is_up(monkey
                      company="Xcel", apply_url=own, apply_url_own=False)}
     verdicts[own] = True
     assert expiry.sweep(seen, [], {}) == [seen["b"]]
+
+
+def test_a_closed_linkedin_copy_stays_open_while_the_employer_lists_it(monkeypatch):
+    monkeypatch.setitem(expiry.PROBES, "linkedin", lambda r: False)
+    monkeypatch.setattr(expiry.time, "sleep", lambda s: None)
+    own = "https://careers-delta-americas.icims.com/jobs/1290/product-manager/job"
+    seen = {"li": rec("linkedin", url="https://www.linkedin.com/jobs/view/42", company="Delta Electronics Americas",
+                      apply_url=own, apply_url_own=True, missing_since="2026-12-16T22:13:23Z",
+                      missing_source="linkedin", missing_hours=12)}
+    listed = Job(title="Director, Power", company="Delta Electronics Americas", location="US",
+                 source="icims", url=own)
+    assert expiry.sweep(seen, [listed], {}) == []
+    assert seen["li"]["active"] is True
+    assert expiry.sweep(seen, [], {}) == [seen["li"]], "closes once the employer no longer lists it"

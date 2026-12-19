@@ -80,7 +80,7 @@ def suppressed(rec: dict) -> bool:
 
 
 # Sources that are an employer's own job search, each with a liveness probe.
-FRONT_ENDS = ("eightfold", "paradox", "phenom", "oracle")
+FRONT_ENDS = ("eightfold", "paradox", "phenom", "oracle", "icims", "avature")
 
 
 def _market_closed(rec: dict) -> bool:

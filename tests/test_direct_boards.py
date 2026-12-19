@@ -519,3 +519,117 @@ def test_a_split_watch_reports_blocked_topics_and_partial_failures(monkeypatch):
     assert len(jobspy_source.fetch(config)) == 3
     entry = health._current["indeed-watch:Tesla"]
     assert entry["ok"] and entry["count"] == 3 and entry["failed"] == 1
+
+
+def test_watch_depth_is_its_own_setting(monkeypatch):
+    import pytest
+    pd = pytest.importorskip("pandas")
+    asked = []
+
+    def scrape(**kw):
+        asked.append((kw["search_term"], kw["results_wanted"]))
+        return pd.DataFrame([])
+    jobspy_source = _jobspy_source(monkeypatch, scrape)
+    jobspy_source.fetch({"indeed_company_watch": ["Tesla"], "results_per_term": 50,
+                         "watch_results_per_term": 200, "sites": ["indeed"], "search_terms": ["grid"]})
+    assert asked[0][1] == 200, "the watch asks for its own depth"
+    assert len(asked) > 1 and all(n == 50 for q, n in asked[1:]), "topic searches keep results_per_term"
+
+
+def test_a_watch_search_of_whole_pages_short_of_its_depth_counts_as_cut(monkeypatch):
+    import pytest
+    pd = pytest.importorskip("pandas")
+    from src import health
+    asked = []
+
+    def scrape(**kw):
+        q = kw["search_term"]
+        asked.append(q)
+        n = 100 if " OR " in q else 3   # page 2 refused: 100 of 200 asked
+        return pd.DataFrame([{"title": f"R{i}", "company": "Tesla", "location": "US",
+                              "job_url": f"https://www.indeed.com/viewjob?jk={q[-4:]}{i}"} for i in range(n)])
+    jobspy_source = _jobspy_source(monkeypatch, scrape)
+    monkeypatch.setattr(health, "_current", {})
+    config = {"indeed_company_watch": ["Tesla"], "watch_results_per_term": 200, "sites": [],
+              "search_terms": []}
+    jobspy_source.fetch(config)
+    assert health._current["indeed-watch:Tesla"]["cut"] == 1, "100 of 200 may be a refused page"
+    asked.clear()
+    jobspy_source.fetch({**config, "indeed_watch_split": True})
+    assert len(asked) == 4, "and it is split by topic"
+    assert jobspy_source._maybe_cut(99, 200) is False and jobspy_source._maybe_cut(0, 200) is False
+
+
+def test_linkedin_watch_filters_by_company_id_and_reports_failures(monkeypatch):
+    import pytest
+    pd = pytest.importorskip("pandas")
+    from src import health
+    calls = []
+
+    def scrape(**kw):
+        calls.append(kw)
+        if kw["site_name"] != ["linkedin"]:
+            return pd.DataFrame([])
+        df = pd.DataFrame([{"title": "Staff PM, Powercore", "company": "Tesla", "location": "Palo Alto, CA",
+                            "job_url": f"https://www.linkedin.com/jobs/view/{n}", "description": "SST"}
+                           for n in (1, 2)])
+        if kw["search_term"] == "energy":   # jobspy's way: rows so far, the reason in attrs
+            df.attrs = {"errors": {"linkedin": "response status code 429"}}
+        if kw["search_term"] == "product manager":   # 10 of 30, then a throttled empty page jobspy only logs
+            df = pd.concat([df] * 5, ignore_index=True)
+        return df
+    jobspy_source = _jobspy_source(monkeypatch, scrape)
+    monkeypatch.setattr(health, "_current", {})
+    jobs = jobspy_source.fetch({"indeed_company_watch": [], "sites": [], "search_terms": [],
+                                "linkedin_company_watch": [{"company": "Tesla", "id": 15564,
+                                                            "terms": ["product manager", "energy", "grid"]}]})
+    li = [c for c in calls if c["site_name"] == ["linkedin"]]
+    assert all(c["linkedin_company_ids"] == [15564] and c["hours_old"] == 48
+               and c["linkedin_fetch_description"] is False for c in li)
+    assert len(jobs) == 2 and all(j.source == "linkedin" for j in jobs), "each posting once"
+    entry = health._current["linkedin-watch:Tesla"]
+    assert entry["ok"] and entry["count"] == 2 and entry["failed"] == 2, "a refusal ends the run's watch"
+    assert [c["search_term"] for c in li] == ["product manager", "energy"]
+    assert entry["cut"] == 2, "a refused or stalled search counts as cut"
+
+
+def test_linkedin_probe(monkeypatch):
+    import pytest
+    from src import expiry
+
+    class R:
+        def __init__(self, code, text=""):
+            self.status_code, self.text = code, text
+    answers = {"1": R(200, "<p>Apply</p>"), "2": R(200, "No longer accepting applications"),
+               "3": R(404), "4": R(429)}
+    monkeypatch.setattr(expiry.requests, "get", lambda url, **kw: answers[url.rsplit("/", 1)[-1]])
+    probe = expiry.PROBES["linkedin"]
+    assert [probe({"url": f"https://www.linkedin.com/jobs/view/{n}"}) for n in "123"] == [True, False, False]
+    with pytest.raises(expiry.Throttled):
+        probe({"url": "https://www.linkedin.com/jobs/view/4"})
+    assert probe({"url": "https://www.linkedin.com/jobs/view/staff-pm-at-tesla-3"}) is False
+
+
+def test_linkedin_probes_are_few_rotated_and_stop_at_a_refusal(monkeypatch):
+    from src import expiry
+    monkeypatch.setattr(expiry.time, "sleep", lambda s: None)
+    asked = []
+
+    def probe(rec):
+        asked.append(rec["n"])
+        if rec["n"] == 4:
+            raise expiry.Throttled("HTTP 429")
+        return None if rec["n"] == 2 else rec["n"] != 0
+    monkeypatch.setitem(expiry.PROBES, "linkedin", probe)
+    recs = {f"j{n}": {"n": n, "source": "linkedin", "url": "u", "probed_at": f"2026-12-{10 + n:02d}"}
+            for n in range(12)}
+    recs["j5"]["probed_at"] = "2026-11-01"
+    recs["j9"]["missing_since"] = "2026-12-18T04:00:00Z"
+    dead = expiry.probe_dead(recs)
+    assert asked == [9, 5, 0, 1, 2, 3, 4], "a second look first, then oldest checked; none after a refusal"
+    assert dead["linkedin"] == {"j0"}
+    assert recs["j2"]["probed_at"] != "2026-12-12", "an unclear answer still moves the rotation on"
+    assert recs["j4"]["probed_at"] == "2026-12-14", "a refused probe is tried first next run"
+    # Every one of five or more probed "gone": a broken probe, not five closures.
+    monkeypatch.setitem(expiry.PROBES, "linkedin", lambda rec: False)
+    assert expiry.probe_dead(recs)["linkedin"] == set()
