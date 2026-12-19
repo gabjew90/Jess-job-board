@@ -41,6 +41,10 @@ def _mode(row) -> str:
                            _s(row.get("description")))
 
 
+# The watch query's topics, asked one at a time when the joint search is full.
+WATCH_TOPICS = ("energy", "power", '"data center"')
+
+
 def fetch(config: dict) -> list[Job]:
     jobs: list[Job] = []
     boards = config.get("workday_boards", [])
@@ -48,37 +52,66 @@ def fetch(config: dict) -> list[Job]:
     # burial-proof targeted queries — topic searches take a ranked slice per
     # term and Indeed's ranking routinely buries watched companies' roles.
     depth = config.get("results_per_term", DEFAULT_RESULTS)
+    # A big employer fills one search before its on-topic roles run out
+    # (Tesla, Vertiv, Oracle, Eaton, Apple: exactly 50 each on 2026-12-18,
+    # and Tesla's Powercore role was past them). With "indeed_watch_split"
+    # on, a search that comes back full is asked again one topic at a time.
+    split = config.get("indeed_watch_split", False)
     for company in config.get("indeed_company_watch", []):
-        query = f'company:"{company}" (energy OR power OR "data center")'
         # Per-company health keys: jobspy returns an EMPTY FRAME (not an
         # exception) when Indeed blocks a request, so a shared key would
         # hide a mid-roster block behind the roster's total.
         label = f"indeed-watch:{company}"
+        joint = f'company:"{company}" (energy OR power OR "data center")'
+        queries = [joint]
+        seen_urls: set[str] = set()
+        topic_read = None   # set once the joint search is split
         try:
-            df = scrape_jobs(site_name=["indeed"], search_term=query,
-                             location=config.get("location", "United States"),
-                             results_wanted=depth,
-                             hours_old=config.get("watch_hours_old", 168),
-                             country_indeed="USA", verbose=0)
-            for _, row in df.iterrows():
-                jobs.append(Job(
-                    title=_s(row.get("title")),
-                    company=_s(row.get("company")),
-                    location=_s(row.get("location")),
-                    url=_s(row.get("job_url")),
-                    source="indeed",
-                    description=_s(row.get("description")),
-                    date_posted=_s(row.get("date_posted")),
-                    pay=_pay(row),
-                    work_mode=_mode(row),
-                    apply_url=workday_public_url(_s(row.get("job_url_direct")), boards),
-                ))
-            log.info("jobspy company-watch %r: %d results", company, len(df))
-            health.searched(label, query, len(df), None, limit=depth)   # Indeed gives no total
-            health.record(label, ok=True, count=len(df))
+            while queries:
+                query = queries.pop(0)
+                if query is not joint:
+                    time.sleep(1)   # Indeed answers a burst with empty frames
+                df = scrape_jobs(site_name=["indeed"], search_term=query,
+                                 location=config.get("location", "United States"),
+                                 results_wanted=depth,
+                                 hours_old=config.get("watch_hours_old", 168),
+                                 country_indeed="USA", verbose=0)
+                for _, row in df.iterrows():
+                    url = _s(row.get("job_url"))
+                    if url and url in seen_urls:
+                        continue
+                    seen_urls.add(url)
+                    jobs.append(Job(
+                        title=_s(row.get("title")),
+                        company=_s(row.get("company")),
+                        location=_s(row.get("location")),
+                        url=url,
+                        source="indeed",
+                        description=_s(row.get("description")),
+                        date_posted=_s(row.get("date_posted")),
+                        pay=_pay(row),
+                        work_mode=_mode(row),
+                        apply_url=workday_public_url(_s(row.get("job_url_direct")), boards),
+                    ))
+                log.info("jobspy company-watch %r: %d results", query, len(df))
+                if query is joint and split and len(df) >= depth:
+                    queries += [f'company:"{company}" {t}' for t in WATCH_TOPICS]
+                    topic_read = 0
+                    continue
+                if topic_read is not None:
+                    topic_read += len(df)
+                health.searched(label, query, len(df), None, limit=depth)   # Indeed gives no total
+            if topic_read == 0:
+                # Topics of a full search all came back empty: Indeed blocked
+                # them, so the joint search stays the one answer, and was cut.
+                health.searched(label, joint, len(seen_urls), None, limit=depth)
+            health.record(label, ok=True, count=len(seen_urls))
         except Exception as e:  # noqa: BLE001 - per-source isolation by design
             log.warning("SOURCE FAILURE company-watch %r: %s", company, e)
-            health.record(label, ok=False, error=e)
+            if seen_urls:   # earlier searches' postings are kept: partial
+                health.record(label, ok=True, count=len(seen_urls), error=e, tried=2, failed=1)
+            else:
+                health.record(label, ok=False, error=e)
         time.sleep(1)
 
     # "indeed_search_terms" are extra phrases for the Indeed search only.
