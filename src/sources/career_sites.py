@@ -928,6 +928,7 @@ def fetch_icims(entry: dict, terms: list[str]) -> list[Job]:
 
 
 AVATURE_PAGES = 3
+AVATURE_PAGE_SIZE = 20
 AVATURE_PER_TERM = 8     # postings kept per term, so every term gets its share
 AVATURE_READS_PER_TERM = 20  # job pages read per term at most (global sites: most are dropped)
 _AVATURE_LINK = re.compile(r'href="((?:https?://[^"/]+)?/[a-z]{2}_[A-Z]{2}/[^"/]+/FolderDetail/([^"/]+)/(\d+))"', re.I)
@@ -951,19 +952,65 @@ _US_PLACE = re.compile(rf"\b(United States|USA)\b|U\.S\.(?!\w)|,\s*US\b"
                        rf"|^[^,]+,\s*({_US_CODES_ALONE})\s*$")
 
 
+_AVATURE_FIELD_OPEN = re.compile(r'<div class="article__content__view__field\b([^"]*)">\s*'
+                                 r'<div class="article__content__view__field__value">', re.I)
+_DIV_TAG = re.compile(r"<(/?)div\b[^>]*>", re.I)
+
+
+def _avature_values(html: str, cls: str) -> list[str]:
+    """The inner HTML of each job-page field whose class list has `cls`,
+    nested <div>s and all."""
+    out = []
+    for m in _AVATURE_FIELD_OPEN.finditer(html):
+        if cls not in m.group(1).split():
+            continue
+        depth, start = 1, m.end()
+        for t in _DIV_TAG.finditer(html, start):
+            depth += -1 if t.group(1) else 1
+            if depth == 0:
+                out.append(html[start:t.start()])
+                break
+    return out
+
+
+def _avature_place(html: str) -> str:
+    """"Orlando, Florida, United States" from a job page's
+    "posting-location" fields (country, then region, then city), with any
+    "additional-posting-locations" as "(+N more)"."""
+    main = ", ".join(reversed([v for v in (strip_html(x).strip() for x in
+                                           _avature_values(html, "posting-location")) if v]))
+    more = []
+    for block in _avature_values(html, "additional-posting-locations"):
+        for group in re.findall(r'<ul class="MultipleDataSetFields">(.*?)</ul>', block, re.S):
+            vals = [strip_html(v).strip() for v in
+                    re.findall(r'class="MultipleDataSetFieldValue">(.*?)</span>', group, re.S)]
+            more.append(", ".join(reversed([v for v in vals if v])))
+    return _first_plus([main] + more)
+
+
+def _avature_text(html: str) -> str:
+    """A job page's description: its rich-text fields."""
+    return "\n".join(strip_html(v).strip() for v in _avature_values(html, "field--rich-text")).strip()
+
+
 def fetch_avature(entry: dict, terms: list[str]) -> list[Job]:
-    """Avature careers sites (Siemens Energy, audit 2026-12-19: it posts
-    nothing on Indeed). The search page lists postings as links to
-    /<locale>/<portal>/FolderDetail/<slug>/<id>; each job page is read for
-    its description and place. `country` ("US") keeps only postings in
-    that country; on a global site most results are elsewhere, so a term
-    reads job pages until AVATURE_PER_TERM are kept (or
-    AVATURE_READS_PER_TERM are read). Config: {"provider": "avature",
-    "company": ..., "base": "https://jobs.siemens-energy.com",
-    "portal": "en_US/jobs", "country": "US"}."""
+    """Avature careers sites (Omterra, formerly Siemens Energy and Siemens
+    Gamesa, audit 2026-12-19: it posts nothing on Indeed). The search page
+    <portal>/Jobs?search=<term>&folderOffset=<n> lists 20 postings a page
+    as links to /<locale>/<portal>/FolderDetail/<slug>/<id>; each job page
+    is read for its description and place (its JobPosting carries only the
+    title and date; the place is in "posting-location" fields, checked live
+    2026-12-19). `params` adds the site's own search filters, such as its
+    country field. `country` ("US") keeps only postings in that country; on
+    a global site most results are elsewhere, so a term reads job pages
+    until AVATURE_PER_TERM are kept (or AVATURE_READS_PER_TERM are read).
+    Config: {"provider": "avature", "company": ...,
+    "base": "https://jobs.omterra.com", "portal": "en_US/jobs",
+    "params": {"29454": "1899100"}, "country": "US"}."""
     base = entry["base"].rstrip("/")
     portal = entry.get("portal", "en_US/jobs").strip("/")
     country = entry.get("country")
+    size = int(entry.get("page_size", AVATURE_PAGE_SIZE))   # postings a search page lists
     seen: set[str] = set()
     jobs: dict[tuple, Job] = {}
     reads = _PageReads(label(entry))
@@ -975,7 +1022,7 @@ def fetch_avature(entry: dict, terms: list[str]) -> list[Job]:
         try:
             posting = _icims_posting(resp.text)   # schema.org JobPosting, when the site embeds one
             html = _clean_page(resp.text)
-            location = _icims_place(posting)
+            location = _icims_place(posting) or _avature_place(html)
             if not location:
                 # No JobPosting: the text after the posting's "Location" label.
                 lines = re.sub(r"<[^>]+>", "\n", html)
@@ -984,7 +1031,8 @@ def fetch_avature(entry: dict, terms: list[str]) -> list[Job]:
             if not _posting_in(country, posting, location):
                 return None
             title = strip_html(_text(posting.get("title"))) or unquote(slug).replace("-", " ")
-            desc = strip_html(_text(posting.get("description"))) or strip_html(html)[:8000]
+            desc = strip_html(_text(posting.get("description"))) or _avature_text(html) \
+                or strip_html(html)[:8000]
             return Job(title=title, company=entry["company"], location=location or country or "",
                        url=url, source="avature", description=desc, pay=extract_pay(desc),
                        date_posted=_text(posting.get("datePosted"))[:10],
@@ -995,14 +1043,18 @@ def fetch_avature(entry: dict, terms: list[str]) -> list[Job]:
 
     def search(term: str) -> None:
         listed, kept, opened = 0, 0, 0
+        term_ids: set[str] = set()
         for page in range(AVATURE_PAGES):
-            resp = requests.get(f"{base}/{portal}/SearchJobs/", headers=HEADERS, timeout=30,
-                                params={"search": term, "jobOffset": page * 10})
+            resp = requests.get(f"{base}/{portal}/Jobs", headers=HEADERS, timeout=30,
+                                params={**entry.get("params", {}), "search": term,
+                                        "folderOffset": page * size})
             resp.raise_for_status()
             ids = {}
             for m in _AVATURE_LINK.finditer(resp.text):
                 ids.setdefault(m.group(3), (requests.compat.urljoin(base + "/", m.group(1)), m.group(2)))
-            listed += len(ids)
+            fresh = ids.keys() - term_ids   # a site that ignores the offset repeats page 1
+            term_ids.update(ids)
+            listed += len(fresh)
             time.sleep(1)
             for pid, (url, slug) in ids.items():
                 if pid in seen or kept >= AVATURE_PER_TERM or opened >= AVATURE_READS_PER_TERM:
@@ -1013,9 +1065,9 @@ def fetch_avature(entry: dict, terms: list[str]) -> list[Job]:
                 if job:
                     jobs[listing_key(job)] = job
                     kept += 1
-            if not ids or kept >= AVATURE_PER_TERM or opened >= AVATURE_READS_PER_TERM:
+            if not fresh or kept >= AVATURE_PER_TERM or opened >= AVATURE_READS_PER_TERM:
                 break
-        health.searched(label(entry), term, listed, None, limit=10 * AVATURE_PAGES)
+        health.searched(label(entry), term, listed, None, limit=size * AVATURE_PAGES)
 
     each_term(label(entry), terms, search, seen)
     reads.check()

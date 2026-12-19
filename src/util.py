@@ -33,7 +33,13 @@ COMPANY_ALIASES = {
     # Axiom is Flex's spin-off. Indeed names it "Axiom Solutions International";
     # the Flex Workday board names its listed postings "Flex (Axiom)".
     "flex": ("flextronics", "flex ltd", "axiom solutions"),
+    # Siemens Energy and Siemens Gamesa became Omterra (2026); the old careers
+    # host redirects, and posting ids carry over.
+    "omterra": ("omterra", "siemens energy", "siemens gamesa"),
 }
+
+# Careers hosts renamed with their employer: the same posting ids on both.
+HOST_ALIASES = {"jobs.siemens-energy.com": "jobs.omterra.com"}
 
 
 _GENERIC_FIRST = {
@@ -118,6 +124,7 @@ def posting_key(url: str) -> tuple[str, str] | None:
         return None
     parts = urlparse(url)
     host, bare = (parts.hostname or "").lower(), url.split("?")[0].split("#")[0].rstrip("/")
+    host = HOST_ALIASES.get(host, host)
     m = _WORKDAY_REQ.search(bare)
     if m:
         code = m.group(1)
