@@ -30,6 +30,7 @@ Two tiers, by how each source can be checked:
    - jibe: the site's own search by req_id returns the posting or nothing.
    - eightfold: the position API is 404 once removed.
    - paradox, phenom: the job page is 404 or 410 once removed.
+   - oracle: the requisition-details API returns no item once removed.
    - microsoft: the careers SPA serves expired jobs with HTTP 200, but the
      pcsx search API indexes only open positions, so searching for the
      display ID is exact.
@@ -404,6 +405,25 @@ def _eightfold_alive(url: str) -> bool | None:
     return _status_alive(f"{base}/api/pcsx/position_details?position_id={pid}&domain={domain}")
 
 
+def _oracle_alive(url: str) -> bool | None:
+    """Oracle Recruiting's details API answers 200 with no items for a
+    requisition the site no longer lists."""
+    m = re.match(r"(https://[^/]+)/hcmUI/CandidateExperience/en/sites/([^/]+)/job/(\d+)", url)
+    if not m:
+        return None
+    host, site, rid = m.groups()
+    try:
+        resp = requests.get(f"{host}/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails"
+                            f"?onlyData=true&finder=ById;Id=%22{rid}%22,siteNumber={site}",
+                            headers={**HEADERS, "Accept": "application/json"}, timeout=20)
+        if resp.status_code != 200:
+            return None
+        return bool(resp.json().get("items"))
+    except Exception as e:  # noqa: BLE001
+        log.debug("oracle liveness check failed for %s: %s", url, e)
+        return None
+
+
 def _smartrecruiters_alive(url: str) -> bool | None:
     m = re.match(r"https://jobs\.smartrecruiters\.com/([^/]+)/(\d+)", url)
     if not m:
@@ -487,6 +507,7 @@ PROBES = {
     "eightfold": lambda rec: _eightfold_alive(rec.get("url", "")),
     "paradox": lambda rec: _status_alive(rec.get("url", "")),
     "phenom": lambda rec: _status_alive(rec.get("url", "")),
+    "oracle": lambda rec: _oracle_alive(rec.get("url", "")),
     # No source of this name: it reads Indeed copies' NRG-style apply links.
     "successfactors-portal": lambda rec: _sf_legacy_alive(rec.get("url", "")),
 }

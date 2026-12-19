@@ -6,6 +6,9 @@ JSON endpoints — the vendor platforms behind them:
 - hibob    ({slug}.careers.hibob.com; IREN)
 - adp      (ADP WorkforceNow recruitment; Applied Digital)
 - jibe     (Jibe/iCIMS careers sites; AMD)
+- oracle    (Oracle Recruiting Cloud "CandidateExperience" sites; Vertiv,
+           Oracle). Public REST search, one page of 25 per term, with a
+           detail call per kept posting for its description.
 - eightfold, paradox, phenom (the employer's own job search in front of
            Workday, which refuses automated requests: NVIDIA, Micron, HP;
            GE Vernova, Hitachi, Xcel Energy; ABB, QTS). Keyword searches
@@ -32,6 +35,8 @@ Config "career_sites": one entry per employer —
   {"provider": "paradox", "company": ..., "base": ..., "country": "US"}
   {"provider": "phenom",  "company": ..., "base": "https://careers.x.com/us/en",
    "country": "United States of America"}
+  {"provider": "oracle",  "company": ..., "host": "https://x.fa.us2.oraclecloud.com",
+   "site": "CX_1", "country": "US"}
 Optional "keep_all": true bypasses the keyword filter (mission-pure employers).
 """
 import json
@@ -39,6 +44,7 @@ import logging
 import re
 import time
 from datetime import datetime, timezone
+from urllib.parse import quote
 
 import requests
 
@@ -641,10 +647,80 @@ def fetch_phenom(entry: dict, terms: list[str]) -> list[Job]:
     return list(jobs.values())
 
 
+ORACLE_PAGE = 25   # the most Oracle Recruiting returns per request
+ORACLE_API = "/hcmRestApi/resources/latest/"
+
+
+def _oracle_get(host: str, resource: str, finder: str) -> dict:
+    """Oracle's finder takes ';' and ',' literally, so the URL is built by
+    hand; only the values inside it are quoted."""
+    resp = requests.get(f"{host}{ORACLE_API}{resource}?onlyData=true&expand=all&finder={finder}",
+                        headers={**HEADERS, "Accept": "application/json"}, timeout=30)
+    resp.raise_for_status()
+    items = resp.json().get("items") or []
+    return items[0] if items else {}
+
+
+def oracle_job_url(host: str, site: str, rid: str) -> str:
+    return f"{host}/hcmUI/CandidateExperience/en/sites/{site}/job/{rid}"
+
+
+def fetch_oracle(entry: dict, terms: list[str]) -> list[Job]:
+    """Oracle Recruiting Cloud sites (Vertiv on 2026-12-18: Indeed's company
+    search stopped at 50 and missed a Sr. Product Manager, Data Center
+    Infrastructure the site listed). The keyword search matches any word,
+    so it can find most of the site; ranked by relevance, the first page
+    holds the titles that match the term. `country` ("US") keeps only
+    postings with a place in it."""
+    host, site = entry["host"].rstrip("/"), entry["site"]
+    country = entry.get("country")
+    found: dict[str, dict] = {}
+
+    def search(term: str) -> None:
+        data = _oracle_get(host, "recruitingCEJobRequisitions",
+                           f"findReqs;siteNumber={site},keyword=%22{quote(term)}%22,"
+                           f"limit={ORACLE_PAGE},offset=0,sortBy=RELEVANCY")
+        reqs = data.get("requisitionList") or []
+        for r in reqs:
+            places = [r.get("PrimaryLocationCountry")] + [
+                x.get("CountryCode") for x in r.get("secondaryLocations") or []]
+            if not country or country in places:
+                found.setdefault(str(r["Id"]), r)
+        time.sleep(0.5)
+        health.searched(label(entry), term, len(reqs), data.get("TotalJobsCount"), limit=ORACLE_PAGE)
+
+    refused = each_term(label(entry), terms, search, found)
+    jobs: dict[tuple, Job] = {}
+    describe = not refused
+    for rid, r in found.items():
+        desc = r.get("ShortDescriptionStr") or ""
+        if describe:
+            try:
+                time.sleep(0.5)
+                d = _oracle_get(host, "recruitingCEJobRequisitionDetails",
+                                f'ById;Id=%22{rid}%22,siteNumber={site}')
+                full = " ".join(strip_html(d.get(k) or "") for k in (
+                    "ExternalDescriptionStr", "ExternalResponsibilitiesStr",
+                    "ExternalQualificationsStr", "CorporateDescriptionStr")).strip()
+                desc = full or desc
+            except (requests.RequestException, ValueError) as e:
+                log.warning("oracle:%s: descriptions stopped: %s", entry["company"], e)
+                describe = False
+        title, location = r.get("Title", ""), r.get("PrimaryLocation") or ""
+        job = Job(title=title, company=entry["company"], location=location,
+                  url=oracle_job_url(host, site, rid), source="oracle", description=desc,
+                  pay=extract_pay(desc), date_posted=(r.get("PostedDate") or "")[:10],
+                  work_mode=_mode((r.get("WorkplaceType") or "").lower().replace("-", " "),
+                                  title, location, desc))
+        jobs[listing_key(job)] = job
+    return list(jobs.values())
+
+
 PROVIDERS = {
     "eightfold": fetch_eightfold,
     "paradox": fetch_paradox,
     "phenom": fetch_phenom,
+    "oracle": fetch_oracle,
     "paylocity": fetch_paylocity,
     "radancy": fetch_radancy,
     "hibob": fetch_hibob,
