@@ -34,12 +34,16 @@ from pathlib import Path
 from . import feedback, screen, triage
 
 
+def _config() -> dict:
+    try:
+        return json.loads(Path("config.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
 def _authors() -> list[str]:
     """The same feedback authors the daily run trusts (config.json)."""
-    try:
-        return json.loads(Path("config.json").read_text()).get("feedback_authors", [])
-    except (OSError, ValueError):
-        return []
+    return _config().get("feedback_authors", [])
 from .models import Job
 
 CASES = Path("eval/cases.json")
@@ -72,6 +76,8 @@ def run_scoring() -> int:
     if not jobs:
         print("no scoring cases yet — nothing to check")
         return 0
+    # Grade with the same seniority policy the daily run uses.
+    triage.STRETCH = bool(_config().get("stretch_roles"))
     results = triage.score(jobs, feedback.load(_authors())["text"])
 
     order = triage.BAND_ORDER

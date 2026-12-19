@@ -129,7 +129,7 @@ def _wants_description(jobs: dict[str, Job], config: dict, pilot: dict) -> list[
     resting = {pid for pid, (n, last) in pilot["unread"].items() if n >= DESCRIPTION_TRIES and last > rested}
     seen = state.load()
     tracked, dropped = state.Tracked(seen), screen.load()
-    signals = [k.lower() for k in config.get("rescue_title_keywords", [])]
+    monitored = screen._monitored(config)
     ranked = []
     for pid, job in jobs.items():
         if pid in resting or filters.is_excluded(job, config["title_exclusions"]):
@@ -139,8 +139,14 @@ def _wants_description(jobs: dict[str, Job], config: dict, pilot: dict) -> list[
             if (rec.get("rescore") or "score" not in rec) and state.may_rescore(rec):
                 ranked.append((0, pid))
         elif pid not in described:
-            likely = filters.apply_filters([job], config) or any(s in job.title.lower() for s in signals)
-            ranked.append((3 if job.job_id in dropped else 1 if likely else 2, pid))
+            likely = filters.apply_filters([job], config) or filters.rescue_signal(job.title, config)
+            # A protected title goes to the scorer whatever the screen said
+            # before (screen.protected), so it needs its description first.
+            if job.job_id in dropped and not screen.protected(job, config, monitored):
+                rank = 3
+            else:
+                rank = 1 if likely else 2
+            ranked.append((rank, pid))
     return [pid for _, pid in sorted(ranked, key=lambda r: r[0])]
 
 
