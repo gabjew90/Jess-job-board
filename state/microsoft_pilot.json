@@ -1,5 +1,5 @@
 {
- "turn": 3,
+ "turn": 4,
  "runs": [
   {
    "date": "2026-12-17 01:05",
@@ -246,6 +246,160 @@
      "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
     }
    ]
+  },
+  {
+   "date": "2026-12-19 22:35",
+   "depth": 2,
+   "counts": false,
+   "requests": 18,
+   "refused": 10,
+   "stopped": true,
+   "descriptions": 0,
+   "searches": [
+    {
+     "term": "gas turbine project",
+     "page": 1,
+     "ids": [
+      "1970393557053723",
+      "1970393556940469",
+      "1970393556977363",
+      "1970393556977368",
+      "1970393557138415",
+      "1970393557138397",
+      "1970393557075519",
+      "1970393557138204",
+      "1970393557139070",
+      "1970393557053794"
+     ],
+     "total": 25
+    },
+    {
+     "term": "power origination",
+     "page": 1,
+     "ids": [],
+     "total": 0
+    },
+    {
+     "term": "energy project development",
+     "page": 1,
+     "ids": [
+      "1970393557131217",
+      "1970393557041555",
+      "1970393557115350",
+      "1970393557053428",
+      "1970393557037526",
+      "1970393557076523",
+      "1970393557136355",
+      "1970393557037531",
+      "1970393557132615",
+      "1970393557131257"
+     ],
+     "total": 682
+    },
+    {
+     "term": "power infrastructure development",
+     "page": 1,
+     "ids": [
+      "1970393556869925",
+      "1970393556941916",
+      "1970393557071868",
+      "1970393557076181",
+      "1970393557006864",
+      "1970393557132021",
+      "1970393557076103",
+      "1970393556943137",
+      "1970393557070075",
+      "1970393557109260"
+     ],
+     "total": 640
+    },
+    {
+     "term": "power project development",
+     "page": 1,
+     "ids": [
+      "1970393557131217",
+      "1970393557131257",
+      "1970393557139491",
+      "1970393557138382",
+      "1970393557078440",
+      "1970393557053428",
+      "1970393557037526",
+      "1970393557076523",
+      "1970393557136355",
+      "1970393557037531"
+     ],
+     "total": 794
+    },
+    {
+     "term": "data center power",
+     "page": 1,
+     "ids": [
+      "1970393557109460",
+      "1970393557114270",
+      "1970393557050299",
+      "1970393557075457",
+      "1970393557076007",
+      "1970393557130843",
+      "1970393557075669",
+      "1970393557114698",
+      "1970393557077625",
+      "1970393557136481"
+     ],
+     "total": 460
+    },
+    {
+     "term": "onsite power generation",
+     "page": 1,
+     "ids": [
+      "1970393557006864",
+      "1970393557132021",
+      "1970393556639567",
+      "1970393557076191",
+      "1970393557025694",
+      "1970393557138286",
+      "1970393556933528",
+      "1970393556972093",
+      "1970393557131257",
+      "1970393557019464"
+     ],
+     "total": 115
+    },
+    {
+     "term": "gas turbine project",
+     "page": 2,
+     "ids": [],
+     "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
+    },
+    {
+     "term": "energy project development",
+     "page": 2,
+     "ids": [
+      "1970393557139491",
+      "1970393556999252",
+      "1970393557138382",
+      "1970393557136331",
+      "1970393557114689",
+      "1970393556983479",
+      "1970393557139343",
+      "1970393557114696",
+      "1970393557139908",
+      "1970393557115357"
+     ],
+     "total": 682
+    },
+    {
+     "term": "power infrastructure development",
+     "page": 2,
+     "ids": [],
+     "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
+    },
+    {
+     "term": "power project development",
+     "page": 2,
+     "ids": [],
+     "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
+    }
+   ]
   }
  ],
  "names": {
@@ -291,7 +445,32 @@
   "1970393557136355": "Senior Business Development Manager - Copilot",
   "1970393557138397": "Construction Quality Manager",
   "1970393557138415": "Construction Quality Manager",
-  "1970393557139070": "Critical Environment Technician Manager (Night Shift)"
+  "1970393557139070": "Critical Environment Technician Manager (Night Shift)",
+  "1970393556869925": "Principal Signal and Power Integrity Engineer",
+  "1970393556941916": "Principal Signal & Power Engineer (Die to Die and Chiplet Design)",
+  "1970393557071868": "Principal Engineer, AI SoC Power Delivery Network Design",
+  "1970393557076181": "Senior Hardware Signal & Power Integrity Engineer",
+  "1970393557076103": "Principal Software Engineer, Services & Backend Infrastructure - AI Experiences, Microsoft Edge",
+  "1970393556943137": "Senior Software Engineer - Metrics Infrastructure",
+  "1970393557070075": "Senior Quantum Software Engineer - HPC Infrastructure",
+  "1970393557109260": "Principal Software Engineer, AI Gateway (AI Infrastructure & Performance)",
+  "1970393557139491": "Principal Software Development Engineer",
+  "1970393557138382": "Head of Business Development & Strategic Partnerships - Minecraft",
+  "1970393557078440": "Senior Director, Partner Development Management",
+  "1970393557075457": "Research Intern - Data Center and AI Networking",
+  "1970393557076007": "Regional Managing Director, Data Center Community, Southern Virginia",
+  "1970393557130843": "Data Center Technician Manager",
+  "1970393557114698": "Data Center Operations Specialist - Rapid Response",
+  "1970393557077625": "Data Center Technician (Nightshift)",
+  "1970393557136481": "Data Center Technician",
+  "1970393556999252": "Senior Business Development Manager - Azure Dedicated & Networking",
+  "1970393557136331": "Senior Business Development Manager - Health",
+  "1970393557114689": "Director Business Development - Next Gen Technologies",
+  "1970393556983479": "Sales & Business Development Manager",
+  "1970393557139343": "Director, Organization Development",
+  "1970393557114696": "Senior Business Development Manager",
+  "1970393557139908": "Business Development Success Manager",
+  "1970393557115357": "Energy Analytics Program Manager"
  },
  "described": [],
  "unread": {}
