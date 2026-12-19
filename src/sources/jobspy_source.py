@@ -41,6 +41,15 @@ def _mode(row) -> str:
                            _s(row.get("description")))
 
 
+# Indeed's page size in jobspy: a frame of whole pages short of the depth
+# asked may be a later page refused mid-burst, not the end of the results.
+INDEED_PAGE = 100
+
+
+def _maybe_cut(n: int, wanted: int) -> bool:
+    return n >= wanted or (n > 0 and n % INDEED_PAGE == 0)
+
+
 # The watch query's topics, asked one at a time when the joint search is full.
 WATCH_TOPICS = ("energy", "power", '"data center"')
 
@@ -57,6 +66,10 @@ def fetch(config: dict) -> list[Job]:
     # and Tesla's Powercore role was past them). With "indeed_watch_split"
     # on, a search that comes back full is asked again one topic at a time.
     split = config.get("indeed_watch_split", False)
+    # The watch's own depth: 50 was this project's setting, not Indeed's
+    # (jobspy pages on with Indeed's cursor), and 17 watch searches still
+    # came back full at 50 on 2026-12-19.
+    watch_depth = config.get("watch_results_per_term", depth)
     for company in config.get("indeed_company_watch", []):
         # Per-company health keys: jobspy returns an EMPTY FRAME (not an
         # exception) when Indeed blocks a request, so a shared key would
@@ -73,7 +86,7 @@ def fetch(config: dict) -> list[Job]:
                     time.sleep(1)   # Indeed answers a burst with empty frames
                 df = scrape_jobs(site_name=["indeed"], search_term=query,
                                  location=config.get("location", "United States"),
-                                 results_wanted=depth,
+                                 results_wanted=watch_depth,
                                  hours_old=config.get("watch_hours_old", 168),
                                  country_indeed="USA", verbose=0)
                 for _, row in df.iterrows():
@@ -94,17 +107,19 @@ def fetch(config: dict) -> list[Job]:
                         apply_url=workday_public_url(_s(row.get("job_url_direct")), boards),
                     ))
                 log.info("jobspy company-watch %r: %d results", query, len(df))
-                if query is joint and split and len(df) >= depth:
+                cut = _maybe_cut(len(df), watch_depth)
+                if query is joint and split and cut:
                     queries += [f'company:"{company}" {t}' for t in WATCH_TOPICS]
                     topic_read = 0
                     continue
                 if topic_read is not None:
                     topic_read += len(df)
-                health.searched(label, query, len(df), None, limit=depth)   # Indeed gives no total
+                # Indeed gives no total; a possibly cut search counts as cut.
+                health.searched(label, query, len(df), None, limit=len(df) if cut else watch_depth)
             if topic_read == 0:
                 # Topics of a full search all came back empty: Indeed blocked
                 # them, so the joint search stays the one answer, and was cut.
-                health.searched(label, joint, len(seen_urls), None, limit=depth)
+                health.searched(label, joint, len(seen_urls), None, limit=watch_depth)
             health.record(label, ok=True, count=len(seen_urls))
         except Exception as e:  # noqa: BLE001 - per-source isolation by design
             log.warning("SOURCE FAILURE company-watch %r: %s", company, e)

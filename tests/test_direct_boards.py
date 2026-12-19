@@ -519,3 +519,42 @@ def test_a_split_watch_reports_blocked_topics_and_partial_failures(monkeypatch):
     assert len(jobspy_source.fetch(config)) == 3
     entry = health._current["indeed-watch:Tesla"]
     assert entry["ok"] and entry["count"] == 3 and entry["failed"] == 1
+
+
+def test_watch_depth_is_its_own_setting(monkeypatch):
+    import pytest
+    pd = pytest.importorskip("pandas")
+    asked = []
+
+    def scrape(**kw):
+        asked.append((kw["search_term"], kw["results_wanted"]))
+        return pd.DataFrame([])
+    jobspy_source = _jobspy_source(monkeypatch, scrape)
+    jobspy_source.fetch({"indeed_company_watch": ["Tesla"], "results_per_term": 50,
+                         "watch_results_per_term": 200, "sites": ["indeed"], "search_terms": ["grid"]})
+    assert asked[0][1] == 200, "the watch asks for its own depth"
+    assert len(asked) > 1 and all(n == 50 for q, n in asked[1:]), "topic searches keep results_per_term"
+
+
+def test_a_watch_search_of_whole_pages_short_of_its_depth_counts_as_cut(monkeypatch):
+    import pytest
+    pd = pytest.importorskip("pandas")
+    from src import health
+    asked = []
+
+    def scrape(**kw):
+        q = kw["search_term"]
+        asked.append(q)
+        n = 100 if " OR " in q else 3   # page 2 refused: 100 of 200 asked
+        return pd.DataFrame([{"title": f"R{i}", "company": "Tesla", "location": "US",
+                              "job_url": f"https://www.indeed.com/viewjob?jk={q[-4:]}{i}"} for i in range(n)])
+    jobspy_source = _jobspy_source(monkeypatch, scrape)
+    monkeypatch.setattr(health, "_current", {})
+    config = {"indeed_company_watch": ["Tesla"], "watch_results_per_term": 200, "sites": [],
+              "search_terms": []}
+    jobspy_source.fetch(config)
+    assert health._current["indeed-watch:Tesla"]["cut"] == 1, "100 of 200 may be a refused page"
+    asked.clear()
+    jobspy_source.fetch({**config, "indeed_watch_split": True})
+    assert len(asked) == 4, "and it is split by topic"
+    assert jobspy_source._maybe_cut(99, 200) is False and jobspy_source._maybe_cut(0, 200) is False
