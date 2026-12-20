@@ -29,6 +29,7 @@ import random
 import re
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path
 
 from . import filters, triage
@@ -134,6 +135,32 @@ def _monitored(config: dict) -> set[str]:
     for kind in ("ats_boards", "workday_boards", "successfactors_boards", "career_sites"):
         names += [e.get("company", "") for e in config.get(kind, [])]
     return {company_key(n) for n in names if n}
+
+
+@lru_cache(maxsize=16)
+def _pattern(text: str) -> re.Pattern:
+    # A bad pattern in config fails the run loudly.
+    return re.compile(text, re.I)
+
+
+def described(j: Job, config: dict) -> bool:
+    """config "description_protected": {employer: pattern}. A posting at
+    that employer whose description matches is scored rather than judged on
+    its title. NVIDIA names energy-strategy roles "Engineer": the screen
+    dropped "DSX Energy Engineer" (2026-11-03) and "DSX Delivery Energy
+    Engineer" (2026-12-18), and both banded top once scored (2026-12-20).
+    Off when unset, and for a posting without a description. Not for
+    Workday postings: their descriptions are fetched only for a possible
+    rescue, and boilerplate matches (see at_target in apply). NVIDIA's own
+    careers site (Eightfold) lists the same roles with their descriptions.
+    A keyword reject that matches goes to the scorer like a protected title,
+    within MAX_PROMOTED_PER_RUN."""
+    rules = config.get("description_protected") or {}
+    if not rules or not j.description or j.source == "workday":
+        return False
+    key = company_key(j.company)
+    return any(company_key(name) == key and _pattern(text).search(j.description)
+               for name, text in rules.items())
 
 
 def protected(j: Job, config: dict, monitored: set[str] | None = None) -> bool:
@@ -247,7 +274,8 @@ def apply(raw: list[Job], kept: list[Job], seen: dict, config: dict
     plain = {**config, "title_terms": [], "description_terms": []}
 
     def shielded(j: Job) -> bool:
-        return at_target(j) or protected(j, config, monitored)
+        return (at_target(j) or protected(j, config, monitored)
+                or described(j, config))
 
     def at_target(j: Job) -> bool:
         # A Workday posting must pass on its title. Its description is there
@@ -311,12 +339,13 @@ def apply(raw: list[Job], kept: list[Job], seen: dict, config: dict
                   if j.job_id not in seen and j.job_id not in screened
                   and j.job_id not in tracked_ids
                   and not filters.is_excluded(j, config["title_exclusions"])]
-    # A protected leadership title the keyword filter rejected goes to the
-    # scorer unjudged, a remembered drop included, so its description is
-    # read rather than its title guessed at.
+    # A protected leadership title, or a described posting, that the keyword
+    # filter rejected goes to the scorer unjudged, a remembered drop
+    # included, so its description is read rather than its title guessed at.
     promoted = list({j.job_id: j for j in raw
                      if j.job_id not in seen and j.job_id not in tracked_ids
-                     and j.job_id not in kept_ids and protected(j, config, monitored)
+                     and j.job_id not in kept_ids
+                     and (protected(j, config, monitored) or described(j, config))
                      and not filters.is_excluded(j, config["title_exclusions"])}.values())
     promoted.sort(key=lambda j: company_key(j.company) not in targets)
     promoted = promoted[:MAX_PROMOTED_PER_RUN]
