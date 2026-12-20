@@ -2,6 +2,7 @@
 import json
 
 import pytest
+from unittest import mock
 
 from src import expiry
 from src.sources import career_sites
@@ -242,3 +243,58 @@ def test_pay_with_the_currency_after_the_figure():
     from src.util import extract_pay
     assert extract_pay("The base salary range is 240,000 USD - 442,000 USD for Level 5.") == "$240,000–$442,000"
     assert extract_pay("Ships 100,000 USD of product") == ""
+
+
+def test_eightfold_pages_read_deeper_for_one_employer(monkeypatch):
+    starts = []
+
+    def get(url, **kw):
+        params = kw.get("params") or {}
+        if url.endswith("/search"):
+            starts.append(params["start"])
+            body = {"data": {"count": 100, "positions": [
+                {"id": params["start"] + i, "name": f"Role {params['start'] + i}"} for i in range(10)]}}
+        else:
+            body = {"data": {"jobDescription": ""}}
+        r = mock.Mock(status_code=200)
+        r.json.return_value = body
+        r.raise_for_status = lambda: None
+        return r
+
+    monkeypatch.setattr(career_sites.requests, "get", get)
+    monkeypatch.setattr(career_sites.time, "sleep", lambda s: None)
+    entry = {"company": "NVIDIA", "base": "https://jobs.nvidia.com", "domain": "nvidia.com"}
+    assert len(career_sites.fetch_eightfold({**entry, "pages": 4}, ["a"])) == 40
+    assert starts == [0, 10, 20, 30]
+    starts.clear()
+    career_sites.fetch_eightfold(entry, ["a"])
+    assert starts == [0, 10]
+
+
+def test_eightfold_descriptions_stopping_shows_as_partial(monkeypatch):
+    from src import health
+
+    def get(url, **kw):
+        r = mock.Mock(status_code=200 if url.endswith("/search") else 429)
+        r.json.return_value = {"data": {"count": 2, "positions": [
+            {"id": 1, "name": "A"}, {"id": 2, "name": "B"}]}}
+        r.raise_for_status = lambda: None
+        return r
+
+    monkeypatch.setattr(health, "_current", {})
+    monkeypatch.setattr(career_sites.requests, "get", get)
+    monkeypatch.setattr(career_sites.time, "sleep", lambda s: None)
+    jobs = career_sites.fetch_eightfold(
+        {"provider": "eightfold", "company": "NVIDIA", "base": "https://jobs.nvidia.com",
+         "domain": "nvidia.com"}, ["a"])
+    entry = health._current["eightfold:NVIDIA"]
+    assert len(jobs) == 2 and entry["failed"] == 1 and "descriptions stopped" in entry["error"]
+
+
+def test_description_protection_is_off_without_the_config_key():
+    from src import screen
+    from src.models import Job
+    role = Job(title="DSX Delivery Energy Engineer", company="NVIDIA", location="US",
+               url="https://x/1", source="eightfold", description="a flexible grid asset")
+    assert not screen.described(role, {})
+    assert screen.described(role, {"description_protected": {"NVIDIA": r"\bgrid asset\b"}})

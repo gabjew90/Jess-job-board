@@ -523,11 +523,14 @@ def fetch_eightfold(entry: dict, terms: list[str]) -> list[Job]:
     (NVIDIA: "creationTs")."""
     base, domain = entry["base"].rstrip("/"), entry["domain"]
     country = entry.get("location", "United States")
+    # `pages` reads deeper for an employer whose searches fill (NVIDIA:
+    # 13 of 15 terms stopped at 20 of up to 594 results, 2026-12-19).
+    pages = entry.get("pages", PAGES_PER_TERM)
     found: dict[str, dict] = {}
 
     def search(term: str) -> None:
         read = 0
-        for page in range(PAGES_PER_TERM):
+        for page in range(pages):
             resp = requests.get(f"{base}/api/pcsx/search", headers=HEADERS, timeout=30,
                                 params={"domain": domain, "query": term, "start": page * 10,
                                         "location": country})
@@ -540,7 +543,7 @@ def fetch_eightfold(entry: dict, terms: list[str]) -> list[Job]:
             time.sleep(0.5)
             if len(positions) < 10:
                 break
-        health.searched(label(entry), term, read, data.get("count"), limit=PAGES_PER_TERM * 10)
+        health.searched(label(entry), term, read, data.get("count"), limit=pages * 10)
 
     refused = each_term(label(entry), terms, search, found)
     jobs: dict[tuple, Job] = {}
@@ -559,6 +562,9 @@ def fetch_eightfold(entry: dict, terms: list[str]) -> list[Job]:
           except (requests.RequestException, RuntimeError, ValueError) as e:
             # The positions are worth keeping without their descriptions.
             log.warning("eightfold:%s: descriptions stopped: %s", entry["company"], e)
+            # Shown as partial: the rest go unread, and screen.described()
+            # cannot protect a posting without its description.
+            health.record(label(entry), ok=False, error=f"descriptions stopped: {e}")
             describe = False
         posted = pos.get(entry.get("date_field", "postedTs"))
         title = pos.get("name", "")
