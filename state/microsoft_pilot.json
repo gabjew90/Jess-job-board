@@ -1,5 +1,5 @@
 {
- "turn": 4,
+ "turn": 5,
  "runs": [
   {
    "date": "2026-12-17 01:05",
@@ -400,6 +400,120 @@
      "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
     }
    ]
+  },
+  {
+   "date": "2026-12-20 22:49",
+   "depth": 2,
+   "counts": false,
+   "requests": 14,
+   "refused": 8,
+   "stopped": true,
+   "descriptions": 0,
+   "searches": [
+    {
+     "term": "power origination",
+     "page": 1,
+     "ids": [],
+     "total": 0
+    },
+    {
+     "term": "energy project development",
+     "page": 1,
+     "ids": [
+      "1970393557131217",
+      "1970393557041555",
+      "1970393557115350",
+      "1970393557053428",
+      "1970393557076523",
+      "1970393557136355",
+      "1970393557132615",
+      "1970393557139491",
+      "1970393557131257",
+      "1970393556999252"
+     ],
+     "total": 662
+    },
+    {
+     "term": "power infrastructure development",
+     "page": 1,
+     "ids": [
+      "1970393556869925",
+      "1970393556941916",
+      "1970393557071868",
+      "1970393557076181",
+      "1970393557006864",
+      "1970393557132021",
+      "1970393557076103",
+      "1970393556943137",
+      "1970393557070075",
+      "1970393557109260"
+     ],
+     "total": 621
+    },
+    {
+     "term": "power project development",
+     "page": 1,
+     "ids": [
+      "1970393557131217",
+      "1970393557139491",
+      "1970393557131257",
+      "1970393557138382",
+      "1970393557078440",
+      "1970393557053428",
+      "1970393557076523",
+      "1970393557136355",
+      "1970393557132615",
+      "1970393556999252"
+     ],
+     "total": 773
+    },
+    {
+     "term": "data center power",
+     "page": 1,
+     "ids": [
+      "1970393557109460",
+      "1970393557075457",
+      "1970393557114698",
+      "1970393557075669",
+      "1970393557130843",
+      "1970393557077625",
+      "1970393556944663",
+      "1970393557115426",
+      "1970393557115447",
+      "1970393557132018"
+     ],
+     "total": 441
+    },
+    {
+     "term": "onsite power generation",
+     "page": 1,
+     "ids": [
+      "1970393557006864",
+      "1970393557132021",
+      "1970393556639567",
+      "1970393557076191",
+      "1970393557025694",
+      "1970393557138286",
+      "1970393556933528",
+      "1970393556972093",
+      "1970393557131257",
+      "1970393557019464"
+     ],
+     "total": 114
+    },
+    {
+     "term": "gas turbine project",
+     "page": 1,
+     "ids": [],
+     "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
+    },
+    {
+     "term": "energy project development",
+     "page": 2,
+     "ids": [],
+     "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
+    }
+   ]
   }
  ],
  "names": {
@@ -470,7 +584,8 @@
   "1970393557139343": "Director, Organization Development",
   "1970393557114696": "Senior Business Development Manager",
   "1970393557139908": "Business Development Success Manager",
-  "1970393557115357": "Energy Analytics Program Manager"
+  "1970393557115357": "Energy Analytics Program Manager",
+  "1970393557132018": "Data Center Technician"
  },
  "described": [],
  "unread": {}
