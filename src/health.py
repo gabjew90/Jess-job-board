@@ -300,3 +300,66 @@ def silent_watch(config: dict, seen: dict, runs: list[dict] | None = None) -> li
              "own site not run": 4, "quiet lately": 5, "own site empty": 6, "covered directly": 7}
     out.sort(key=lambda s: (order[s["class"]], s["company"]))
     return out
+
+
+# A source failing this many runs in a row is a chronic incident (owner,
+# 2026-12-21): named in the digest the day it becomes one and every Monday
+# while it lasts. Nothing is retired automatically, strategic or not: a
+# strategic source is retired only once replacement coverage is shown.
+CHRONIC_RUNS = 3
+
+
+def _source_companies(config: dict) -> dict[str, str]:
+    """{health label: employer} for every direct source in config."""
+    from .sources import career_sites, successfactors, workday
+    labeller = {"ats_boards": lambda e: f"{e['provider']}:{e['board']}",
+                "workday_boards": workday.board_label,
+                "successfactors_boards": successfactors.label,
+                "career_sites": career_sites.label}
+    out = {}
+    for kind in _DIRECT_KINDS:
+        for e in config.get(kind, []):
+            try:
+                out[labeller[kind](e)] = e["company"]
+            except (KeyError, TypeError):
+                continue
+    return out
+
+
+def chronic(config: dict, runs: list[dict] | None = None) -> list[dict]:
+    """Sources whose latest CHRONIC_RUNS or more recorded runs all failed
+    (status failed: no attempt worked), longest first. Each: source,
+    company, runs (the streak), since (its first failed run), reached (the
+    run that made it chronic), last_ok, last_results, error, strategic
+    (a target or Tier 1 employer, or a main feed). Indeed-watch entries are
+    left out: the roster rolls them up and silent_watch reports them."""
+    from .util import company_key
+    runs = _load_runs() if runs is None else runs
+    if not runs:
+        return []
+    companies = _source_companies(config)
+    strategic = {company_key(c) for c in
+                 config.get("target_employers", []) + config.get("tier1_employers", [])}
+    out = []
+    for source, entry in runs[-1]["sources"].items():
+        if source.startswith(WATCH_PREFIX) or entry.get("ok", True):
+            continue
+        fails, last_ok = [], None
+        for r in reversed(runs):
+            e = r["sources"].get(source)
+            if e is None:
+                continue          # not run that time: neither breaks nor extends
+            if e.get("ok"):
+                last_ok = r["date"]
+                break
+            fails.append(r["date"])
+        if len(fails) < CHRONIC_RUNS:
+            continue
+        company = companies.get(source) or source.split(":", 1)[-1]
+        last_results = next((r["date"][:10] for r in reversed(runs)
+                             if r["sources"].get(source, {}).get("count", 0) > 0), None)
+        out.append({"source": source, "company": company, "runs": len(fails),
+                    "since": fails[-1], "reached": fails[-CHRONIC_RUNS], "last_ok": last_ok,
+                    "last_results": last_results, "error": entry.get("error") or "",
+                    "strategic": company_key(company) in strategic or ":" not in source})
+    return sorted(out, key=lambda s: (not s["strategic"], -s["runs"]))
