@@ -97,13 +97,26 @@ def replay_both(config: dict, seen: dict) -> dict[str, dict[str, str]]:
 
 # ---- new applications --------------------------------------------------
 
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+# A Workday requisition at the end of the path: _R24223, _WD230494-3,
+# _NX-5353, _JR2031272 (a trailing -3 is a copy number, not the req).
+_WORKDAY_REQ = re.compile(r"_([a-z]{1,4}-?\d{3,})(?:-\d{1,2})?(?:[/?#]|$)")
+
+
 def _ids(url: str) -> set[str]:
-    """The posting ids in a URL: digit runs of 5+ and UUIDs. Boards serve
-    one posting under several paths (Oracle's /CX/ and /CX_1/), so these,
-    not the whole URL, identify it."""
+    """The posting ids in a URL: a UUID (Ashby, Lever), a Workday
+    requisition, else digit runs of 5+ (Greenhouse, Oracle, Tesla, Meta).
+    Boards serve one posting under several paths (Oracle's /CX/ and
+    /CX_1/), and employers retitle postings, so these, not the URL or the
+    title, identify it. Digits inside a UUID or a requisition are not
+    read again as ids of their own."""
     url = (url or "").lower()
-    return set(re.findall(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", url)
-               ) | set(re.findall(r"\d{5,}", url))
+    out = set(_UUID.findall(url))
+    rest = _UUID.sub(" ", url)
+    reqs = set(_WORKDAY_REQ.findall(rest))
+    out |= {r.replace("-", "") for r in reqs}
+    rest = _WORKDAY_REQ.sub(" ", rest)
+    return out | set(re.findall(r"\d{5,}", rest))
 
 
 def submitted(log_path: Path = LOG) -> list[dict]:
@@ -123,11 +136,17 @@ def submitted(log_path: Path = LOG) -> list[dict]:
 
 
 def find_record(app: dict, seen: dict) -> str | None:
+    """The stored record of an application's posting: by posting id, so a
+    retitled posting is still found and two requisitions under one title
+    stay apart; the earliest record when several sources stored it. By
+    exact title and company only when the URL carries no id at all."""
     ids = _ids(app["url"])
     if ids:
-        for key, rec in seen.items():
-            if ids & (_ids(rec.get("url", "")) | _ids(rec.get("apply_url", ""))):
-                return key
+        # The same posting stored from two sources: the earliest record.
+        hits = [key for key, rec in seen.items()
+                if ids & (_ids(rec.get("url", "")) | _ids(rec.get("apply_url", "")))]
+        return min(hits, key=lambda k: (seen[k].get("first_seen", ""),
+                                        seen[k].get("first_seen_at") or ""), default=None)
     title = _clean_title(app["title"]).lower()
     for key, rec in seen.items():
         if (rec.get("title", "").lower() == title
@@ -193,6 +212,32 @@ def weekly(config: dict, seen: dict) -> dict | None:
         return None
 
 
+def timing(cases: list[dict], seen: dict) -> list[str]:
+    """The four timing measures, unknowns kept apart."""
+    def stored_before(c):
+        rec = seen.get(c.get("record") or "") or {}
+        first = rec.get("first_seen_at") or rec.get("first_seen") or ""
+        if not first:
+            return None
+        when = c.get("applied_at") or c["applied"]
+        return first[:len(when)] < when if len(when) > 10 else first[:10] <= when
+    surfaced = [c for c in cases if c["outcome"] == "Correctly surfaced before application"]
+    lags = [c.get("surfaced_lag_days") for c in surfaced]
+    found = Counter({True: "yes", False: "no", None: "unknown"}[c.get("surfaced_before_he_found_it")]
+                    for c in cases)
+    disc = Counter({True: "yes", False: "no", None: "unknown"}[stored_before(c)] for c in cases)
+    return [
+        "Timing:",
+        f"  discovered before application: {dict(disc)}",
+        f"  top/strong before application: {len(surfaced)} of {len(cases)}",
+        f"  surfaced before he found it himself: {dict(found)}",
+        "  surfaced, calendar days after posting (of those surfaced): "
+        f"0-1 days {sum(1 for x in lags if x is not None and x <= 1)}, "
+        f"2 days {sum(1 for x in lags if x == 2)}, "
+        f"3+ days {sum(1 for x in lags if x is not None and x > 2)}, "
+        f"unknown {sum(1 for x in lags if x is None)}"]
+
+
 def report(config: dict, seen: dict, screened: dict) -> str:
     data = load()
     cases = data["cases"]
@@ -203,6 +248,7 @@ def report(config: dict, seen: dict, screened: dict) -> str:
     if events:
         lines.append("Earlier failures on the way (events):")
         lines += [f"  {n:3}  {cause}" for cause, n in events.most_common()]
+    lines += timing(cases, seen)
     rows = replay(config, seen, cases)
     lines.append("Today's gates (title-only replay): "
                  + ", ".join(f"{g} {n}" for g, n in Counter(r["gate"] for r in rows).most_common()))

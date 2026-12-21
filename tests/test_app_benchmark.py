@@ -88,3 +88,75 @@ def test_weekly_digest_section():
 def test_weekly_never_raises(monkeypatch):
     monkeypatch.setattr(ab, "pending", lambda *a, **k: 1 / 0)
     assert ab.weekly(CONFIG, SEEN) is None
+
+
+# ---- stable posting ids ------------------------------------------------------
+
+def test_every_case_is_found_by_its_posting_id_whatever_its_title():
+    """Employers retitle postings (Crusoe's 'Principal Hardware Product
+    Manager - Spark' became 'Group Product Manager - Spark'; Tesla's req
+    287350, Vantage's R24223): the benchmark finds each case by its posting
+    id, never by its title."""
+    if not SEEN:
+        pytest.skip("no state")
+    for c in DATA["cases"]:
+        assert ab._ids(c.get("posting_url") or c["url"]) & set(c["posting_ids"]), c["id"]
+        if c.get("record"):
+            app = {"url": c.get("posting_url") or c["url"], "title": "Renamed by the employer",
+                   "company": c["company"]}
+            assert ab.find_record(app, SEEN) == c["record"], c["id"]
+
+
+def test_ids_by_board():
+    assert ab._ids("https://jobs.ashbyhq.com/crusoe/41edbcf8-0dfc-4bfc-a76d-881e421a64e4") == {
+        "41edbcf8-0dfc-4bfc-a76d-881e421a64e4"}      # no digit runs read out of the UUID
+    assert ab._ids("https://x.wd1.myworkdayjobs.com/en-US/A/job/USA-Remote/"
+                   "Global-Product-Line-Manager----Modular_WD230494-3") == {"wd230494"}
+    assert ab._ids("https://nextracker.wd5.myworkdayjobs.com/en-US/n/job/NJ/"
+                   "Director--Product-Management--BESS_NX-5353") == {"nx5353"}
+    assert ab._ids("https://www.tesla.com/careers/search/job/287350?source=Indeed") == {"287350"}
+
+
+def test_a_retitled_posting_is_the_same_case():
+    seen = {"r1": {"title": "Principal Hardware Product Manager - Spark", "company": "Crusoe",
+                   "url": "https://jobs.ashbyhq.com/Crusoe/41edbcf8-0dfc-4bfc-a76d-881e421a64e4",
+                   "first_seen": "2026-09-30"}}
+    app = {"url": "https://jobs.ashbyhq.com/crusoe/41edbcf8-0dfc-4bfc-a76d-881e421a64e4",
+           "title": "Group Product Manager - Spark", "company": "Crusoe"}
+    assert ab.find_record(app, seen) == "r1"
+
+
+def test_distinct_requisitions_with_one_title_stay_apart():
+    """Intersect posted three 'Power Developer' roles; he applied to one."""
+    lever = "https://jobs.lever.co/intersect/"
+    seen = {k: {"title": "Power Developer", "company": "Intersect", "url": lever + u,
+                "first_seen": d}
+            for k, u, d in (("a", "fea82305-0000-4000-8000-000000000001", "2026-09-01"),
+                            ("b", "13caf800-6fd1-4173-b492-82011baee049", "2026-10-04"),
+                            ("c", "68bc1e17-91e0-42a1-a6c3-9494acb19d09", "2026-12-17"))}
+    app = {"url": lever + "13caf800-6fd1-4173-b492-82011baee049",
+           "title": "Power Developer", "company": "Intersect"}
+    assert ab.find_record(app, seen) == "b"
+    # An id no record carries is not matched by title.
+    assert ab.find_record({**app, "url": lever + "00000000-0000-4000-8000-000000000000"}, seen) is None
+    # Similar Workday titles, different requisitions.
+    wd = "https://x.wd5.myworkdayjobs.com/en-US/s/job/CA/"
+    seen = {"e": {"title": "DSX Energy Engineer", "company": "NVIDIA",
+                  "url": wd + "DSX-Energy-Engineer_JR2028854", "first_seen": "2026-12-20"},
+            "d": {"title": "DSX Delivery Energy Engineer", "company": "NVIDIA",
+                  "url": wd + "DSX-Delivery-Energy-Engineer_JR2031272", "first_seen": "2026-12-20"}}
+    assert ab.find_record({"url": wd + "x_JR2031272", "title": "DSX Energy Engineer",
+                           "company": "NVIDIA"}, seen) == "d"
+
+
+def test_one_posting_from_two_sources_is_its_earliest_record():
+    seen = {"indeed": {"title": "Sr Principal PM, Energy Systems", "company": "Vantage",
+                       "url": "https://www.indeed.com/viewjob?jk=446a0a96cfb1fb02",
+                       "apply_url": "https://vantagedc.wd1.myworkdayjobs.com/x/job/D/Senior-Director_R24223",
+                       "first_seen": "2026-12-06"},
+            "workday": {"title": "Senior Director, Energy Systems", "company": "Vantage Data Centers",
+                        "url": "https://vantagedc.wd1.myworkdayjobs.com/x/job/D/Senior-Director_R24223",
+                        "first_seen": "2026-08-18"}}
+    app = {"url": "https://vantagedc.wd1.myworkdayjobs.com/en-US/Vantage/job/D/S_R24223",
+           "title": "x", "company": "Vantage"}
+    assert ab.find_record(app, seen) == "workday"

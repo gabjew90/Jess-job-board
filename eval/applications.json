@@ -23,7 +23,12 @@
    "outcome": "Insufficient historical evidence",
    "surfaced_at": null,
    "band_then": null,
-   "evidence": "Never stored on this board: no record and no entry in any committed screened_out.json. Anthropic's Greenhouse board was added to this config on 2026-12-12, after the application and after the posting closed (2026-12-09, per Job-watcher's record). Before that only broad searches could have found it, and their keyword rejects were not recorded."
+   "evidence": "Never stored on this board: no record and no entry in any committed screened_out.json. Anthropic's Greenhouse board was added to this config on 2026-12-12, after the application and after the posting closed (2026-12-09, per Job-watcher's record). Before that only broad searches could have found it, and their keyword rejects were not recorded.",
+   "posting_ids": [
+    "5468374008"
+   ],
+   "surfaced_before_he_found_it": false,
+   "posted": null
   }
  ]
 }
