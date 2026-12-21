@@ -201,7 +201,7 @@ def pending(seen: dict, screened: dict, cases: list[dict] | None = None,
 
 
 def weekly(config: dict, seen: dict) -> dict | None:
-    """For the Monday digest: applications not yet classified, and cases
+    """For the week's first digest: applications not yet classified, and cases
     today's gates would lose. None when it cannot be worked out (it never
     holds up the digest)."""
     try:

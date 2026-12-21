@@ -41,7 +41,24 @@ def last_digest() -> str:
 
 def mark_digest(at: str) -> None:
     DIGEST_FILE.parent.mkdir(parents=True, exist_ok=True)
-    DIGEST_FILE.write_text(json.dumps({"last_posted_at": at}) + "\n")
+    DIGEST_FILE.write_text(json.dumps({"last_posted_at": at, **_weekly()}) + "\n")
+
+
+def last_weekly() -> str:
+    """The ISO week whose digest carried the weekly sections, or ""."""
+    try:
+        return json.loads(DIGEST_FILE.read_text()).get("weekly", "")
+    except (OSError, ValueError):
+        return ""
+
+
+def _weekly() -> dict:
+    return {"weekly": w} if (w := last_weekly()) else {}
+
+
+def mark_weekly(week: str) -> None:
+    """Called after mark_digest or mark_outage, which wrote the file."""
+    DIGEST_FILE.write_text(json.dumps({**json.loads(DIGEST_FILE.read_text()), "weekly": week}) + "\n")
 
 
 def last_outage() -> str:
@@ -56,7 +73,8 @@ def mark_outage(at: str) -> None:
     """Kept apart from the digest's own time: an outage mail must not make
     the day's next run hold back the roles it finds."""
     DIGEST_FILE.parent.mkdir(parents=True, exist_ok=True)
-    DIGEST_FILE.write_text(json.dumps({"last_posted_at": last_digest(), "outage_posted_at": at}) + "\n")
+    DIGEST_FILE.write_text(json.dumps({"last_posted_at": last_digest(), "outage_posted_at": at,
+                                       **_weekly()}) + "\n")
 
 
 def prune(state: dict, retention_days: int) -> dict:
@@ -370,8 +388,10 @@ def _own_key(job: Job, opening: Opening) -> str:
     return hashlib.sha1("|".join((job.title_id, *own)).encode()).hexdigest()[:16]
 
 
-def split_new(jobs: list[Job], state: dict) -> list[Job]:
+def split_new(jobs: list[Job], state: dict, merged: dict[str, str] | None = None) -> list[Job]:
     """Return only jobs not already in state, and record them in state.
+    `merged`, when given, is filled with the state key of the record each
+    other job was merged into, by job id.
 
     State stores metadata (not descriptions) so the dashboard can render
     history without bloating the file.
@@ -381,6 +401,7 @@ def split_new(jobs: list[Job], state: dict) -> list[Job]:
     tracked = Tracked(state)
     new = []
     updated = 0
+    into: dict[str, int] = {}
 
     # Of two openings with one title, the one in a record's own city claims
     # a record that names no employer id.
@@ -405,6 +426,7 @@ def split_new(jobs: list[Job], state: dict) -> list[Job]:
                 # The owner closed that one; a relisting is a new opening.
                 twin = None
             if twin is not None:
+                into[job.job_id] = id(twin)
                 updated += _reopen(twin, job)
                 _adopt_link(twin, job, listed)
                 _add_place(twin, job)
@@ -413,6 +435,7 @@ def split_new(jobs: list[Job], state: dict) -> list[Job]:
                 continue
         else:
             rec = same
+            into[job.job_id] = id(rec)
             updated += _reopen(rec, job)
             # This posting's own apply link is current, and marked as its
             # own: expiry may close the record when that page is gone, but
@@ -468,6 +491,9 @@ def split_new(jobs: list[Job], state: dict) -> list[Job]:
         }
         tracked.add(state[job.job_id])
         new.append(job)
+    if merged is not None:
+        keys = {id(rec): key for key, rec in state.items()}
+        merged.update({jid: keys[rec] for jid, rec in into.items() if rec in keys})
     if updated:
         log.info("State: filled or improved fields on %d tracked record(s)", updated)
     return new

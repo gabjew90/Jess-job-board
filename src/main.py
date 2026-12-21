@@ -103,7 +103,9 @@ def main() -> None:
 
     kept = [j for j in kept if not feedback.matches(j, fb["hide"])]
     closed_recs = expiry.sweep(seen, raw, config)
-    new_jobs = state_mod.split_new(kept, seen)
+    gate_ids = {id(j): j.job_id for j in raw}   # split_new may re-key a posting
+    merged: dict[str, str] = {}
+    new_jobs = state_mod.split_new(kept, seen, merged)
     seen = state_mod.prune(seen, config.get("state_retention_days", 180))
     successfactors.backfill_pay(seen, config.get("pay_backfill_per_run", 40))
     log.info("%d NEW postings (%d tracked total)", len(new_jobs), len(seen))
@@ -118,10 +120,11 @@ def main() -> None:
     # Rescue records left unscored by previously failed triage chunks:
     # they'd otherwise never be scored again (score() only sees new jobs).
     new_ids = {j.job_id for j in new_jobs}
-    # Every posting fetched, its decision and its description, for tracing
+    # Every posting fetched, its path, outcome and description, for tracing
     # a miss later (uploaded as a 90-day artifact; not committed).
     screen_stats["archive"] = run_archive.write(
-        raw, screen.DECISIONS, keyword_ids, {j.job_id for j in kept}, new_ids, config)
+        raw, screen.DECISIONS, keyword_ids, {j.job_id for j in kept}, new_ids, config,
+        gate_ids, merged, set(screen._tier1_ids))
     desc_by_id = {j.job_id: j.description for j in raw if j.description}
     # A record merged from another source's copy is keyed by that copy's
     # id, so the description this run fetched is also found by the
@@ -286,6 +289,7 @@ def main() -> None:
         else:
             r.pop("spotlight", None)
     state_mod.save(seen)
+    run_archive.add_bands(seen)
 
     # Learn coverage: companies repeatedly surfacing strong/top roles that we
     # only see via aggregators get their direct board found and wired in, so
@@ -358,16 +362,18 @@ def main() -> None:
             health.summary(), now, DIGEST_GAP_HOURS):
         # Digest floor never sits below the archive floor.
         digest_floor = max(config.get("digest_min_score", 40), archive_floor)
-        # Weekly (Mondays): sample archived records for hand-grading — the
+        # Weekly, with the first digest of each ISO week (Mondays only, a week
+        # whose run started after midnight UTC went without): sample archived records for hand-grading — the
         # archive filter's false-negative rate is invisible otherwise.
         audit_recs, reject_audit, cut_searches, silent = [], [], [], []
         benchmark = None
         # A source failing run after run: the day it becomes chronic, then
-        # Mondays while it lasts.
+        # weekly while it lasts.
+        weekly_due = state_mod.last_weekly() != eval_sample.week(now)
         chronic = [c for c in health.chronic(config)
-                   if now.weekday() == 0 or c["reached"].replace(" ", "T") > since[:16]]
+                   if weekly_due or c["reached"].replace(" ", "T") > since[:16]]
         sample = []
-        if now.weekday() == 0:
+        if weekly_due:
             benchmark = app_benchmark.weekly(config, seen)
             sample = eval_sample.draw(seen, int(config.get("eval_sample_size", 0)), now)
             # Searches cut short where what was read was mostly on-topic:
@@ -404,6 +410,8 @@ def main() -> None:
             state_mod.save(seen)
             mark = state_mod.mark_digest if window or closed_list else state_mod.mark_outage
             mark(now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+            if weekly_due:
+                state_mod.mark_weekly(eval_sample.week(now))
     else:
         log.info("No new or closed postings since the last digest; skipping notification.")
 

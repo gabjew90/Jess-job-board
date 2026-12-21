@@ -52,7 +52,9 @@ jobs:
 
       # Every posting fetched, its decision and description (src/run_archive.py):
       # evidence for tracing a miss. An artifact, never committed.
+      # A failed upload must not cost the run its commit below.
       - name: Upload run archive
+        continue-on-error: true
         if: ${{ always() && hashFiles('archive/run_archive.jsonl.gz') != '' }}
         uses: actions/upload-artifact@v4
         with:

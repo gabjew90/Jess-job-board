@@ -19,18 +19,19 @@ screen drop that a fix reversed).
   yet classified with what the stored evidence suggests.
 - `tests/test_app_benchmark.py` fails CI if a change would lose an
   applied-to role before the scorer.
-- The Monday digest lists unclassified applications. The apply-job skill's
+- The week's first digest lists unclassified applications. The apply-job skill's
   last step adds each new submission.
 - The run archive (90-day artifact per run, `src/run_archive.py`) is what
   turns "insufficient historical evidence" into a cause for applications
-  from now on: it records every fetched posting's decision.
+  from now on: it records every fetched posting's path
+  through the gates and, apart from it, its outcome and band.
 
 Applications are chosen by the owner and rules get fitted to them, so this
 measure flatters any change made with it in view. Hence 2.
 
 ## 2. Independent sample (`src/eval_sample.py`)
 
-Each Monday the digest shows `eval_sample_size` postings drawn at random
+The first digest of each week shows `eval_sample_size` postings drawn at random
 from the week's new records, spread over the bands weakest first (weak,
 possible, strong, misfit, top), with two links each: ✓ yes / ✗ no, "would
 you want to see this?". A tap opens a pre-filled issue titled `eval:`;
@@ -47,7 +48,7 @@ run archive.
 
 Design, for the least effort that still gives a usable signal:
 
-- **What she sees**: the Monday digest's "Weekly sample" section with
+- **What she sees**: the week's first digest's "Weekly sample" section with
   `eval_sample_size: 8` in her config. Eight rows, each with ✓ / ✗. About
   two minutes a week; nothing to write.
 - **How it is used**: the tally is a measurement, not a rule. When it shows
@@ -61,5 +62,5 @@ Design, for the least effort that still gives a usable signal:
 - **Applications**: when she applies to something, a ✅ on the board, or a
   line in an `applications/log.md` like Gabriel's, lets her benchmark grow
   the same way.
-- **If she skips a week**, nothing breaks: the next Monday draws a new
+- **If she skips a week**, nothing breaks: the next week draws a new
   sample.

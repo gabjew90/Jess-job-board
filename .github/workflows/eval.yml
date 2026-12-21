@@ -11,7 +11,8 @@ on:
       - "src/triage.py"
       - "src/screen.py"
       - "src/eval_runner.py"
-      - "eval/**"
+      - "eval/cases.json"
+      - "eval/screen_cases.json"
       - ".github/workflows/eval.yml"
   push:
     branches: [main]
@@ -21,7 +22,8 @@ on:
       - "src/triage.py"
       - "src/screen.py"
       - "src/eval_runner.py"
-      - "eval/**"
+      - "eval/cases.json"
+      - "eval/screen_cases.json"
       - ".github/workflows/eval.yml"
   workflow_dispatch:
 

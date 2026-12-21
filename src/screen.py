@@ -137,8 +137,8 @@ doubt, KEEP: the next pass reads the description."""
 # scorer unjudged per run (config "tier1_promoted_per_run").
 TIER1_PROMOTED_PER_RUN = 25
 _tier1_ids: set[str] = set()   # postings judge() marks as Tier 1 this run
-# What `apply` decided for each posting it turned away or sent on by an
-# exception, by job id, for the run archive (src/run_archive.py).
+# How each posting went through `apply`, by job id, for the run archive (the
+# path names are listed in src/run_archive.py).
 DECISIONS: dict[str, str] = {}
 
 
@@ -429,6 +429,14 @@ def apply(raw: list[Job], kept: list[Job], seen: dict, config: dict
                            and filters.rescue_signal(j.title, config)
                            and not filters.is_excluded(j, config["title_exclusions"])}.values())
     tier1_promoted = tier1_promoted[:int(config.get("tier1_promoted_per_run", TIER1_PROMOTED_PER_RUN))]
+    # Untracked keyword passes, until the screen judges them.
+    for j in kept:
+        if j.job_id not in tracked_ids:
+            DECISIONS[j.job_id] = (
+                "unjudged" if not shielded(j) else
+                "shielded" if at_target(j) or protected(j, config, monitored) or described(j, config)
+                else "tier1_shielded")
+    DECISIONS.update(dict.fromkeys(tracked_ids - hidden_ids, "tracked"))
     DECISIONS.update(dict.fromkeys((j.job_id for j in promoted), "promoted"))
     DECISIONS.update(dict.fromkeys((j.job_id for j in tier1_promoted), "tier1_promoted"))
     promoted += tier1_promoted
@@ -478,6 +486,7 @@ def apply(raw: list[Job], kept: list[Job], seen: dict, config: dict
     stale.sort(key=lambda j: company_key(j.company) not in targets | tier1)
     rejudge = stale[:max(0, int(config.get("screen_rejudge_per_run", REJUDGE_PER_RUN)))]
     rejudge_ids = {j.job_id for j in rejudge}
+    tier1_rest_ids = {j.job_id for j in tier1_rest}
     # Keyword passes first: one left out of a full run is scored unscreened.
     unseen = [j for j in passes if not shielded(j)] + rejudge + rescuable
     if len(unseen) > MAX_JUDGED_PER_RUN:
@@ -487,6 +496,9 @@ def apply(raw: list[Job], kept: list[Job], seen: dict, config: dict
             if j.job_id not in kept_ids:
                 DECISIONS.setdefault(j.job_id, "deferred")   # a remembered drop stays one
         unseen = unseen[:MAX_JUDGED_PER_RUN]
+    for j in unseen:   # until a verdict comes back
+        if j.job_id not in kept_ids:
+            DECISIONS.setdefault(j.job_id, "rescue_unjudged")
     verdicts = judge(unseen)
     stats = {"screened": len(verdicts), "rescued": 0, "dropped": 0,
              "held": len(held), "protected": len(promoted),
@@ -525,11 +537,13 @@ def apply(raw: list[Job], kept: list[Job], seen: dict, config: dict
                 stats["restored"] += 1
                 DECISIONS[j.job_id] = "restored"
             else:
-                DECISIONS[j.job_id] = "rescued"
-        elif not keep:
+                DECISIONS[j.job_id] = "tier1_rescued" if j.job_id in tier1_rest_ids else "rescued"
+        elif keep:
+            DECISIONS[j.job_id] = "passed_screen"
+        else:
             drop_ids.add(j.job_id)
             screened[j.job_id] = _mark(j, version)
-            DECISIONS[j.job_id] = "screen_drop"
+            DECISIONS[j.job_id] = "dropped_again" if j.job_id in rejudge_ids else "screen_drop"
     stats["rescued"] = len(rescued) - stats["restored"]
     stats["dropped"] = sum(1 for j in kept if j.job_id in drop_ids)
     kept = [j for j in kept if j.job_id not in drop_ids] + rescued

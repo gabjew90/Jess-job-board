@@ -312,7 +312,7 @@ def build_digest(records: list[dict],
     if chronic:
         lines.append("\n## 🧯 Sources failing run after run\n")
         lines.append(f"Each failed its last {health.CHRONIC_RUNS} or more runs. Listed the day it "
-                     "starts and every Monday while it lasts. Nothing is retired "
+                     "starts and weekly while it lasts. Nothing is retired "
                      "automatically: fix it, or retire it once another source is shown "
                      "to cover the same roles (★ strategic employer).")
         for s in chronic[:15]:

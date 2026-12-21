@@ -303,7 +303,7 @@ def silent_watch(config: dict, seen: dict, runs: list[dict] | None = None) -> li
 
 
 # A source failing this many runs in a row is a chronic incident (owner,
-# 2026-12-21): named in the digest the day it becomes one and every Monday
+# 2026-12-21): named in the digest the day it becomes one and weekly
 # while it lasts. Nothing is retired automatically, strategic or not: a
 # strategic source is retired only once replacement coverage is shown.
 CHRONIC_RUNS = 3

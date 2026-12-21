@@ -101,7 +101,7 @@ def test_every_case_is_found_by_its_posting_id_whatever_its_title():
         pytest.skip("no state")
     for c in DATA["cases"]:
         assert ab._ids(c.get("posting_url") or c["url"]) & set(c["posting_ids"]), c["id"]
-        if c.get("record"):
+        if c.get("record") in SEEN:   # records closed 180 days ago are pruned
             app = {"url": c.get("posting_url") or c["url"], "title": "Renamed by the employer",
                    "company": c["company"]}
             assert ab.find_record(app, SEEN) == c["record"], c["id"]
