@@ -97,9 +97,10 @@ Reading them:
   2026-11-22 or without a usable date, so it may be among the title-screen
   drops of that time, which kept no title (they expire by 2027-01-20). It is
   shown for a grade as `C:absent_old`: a "yes" is a miss, its cause unknown.
-  "Posted too recently": under two days, so the next fetch may bring it.
+  "Posted too recently": some date on the page is under two days old, so
+  the next fetch may bring it.
 - A page's date is the earliest it gives, and still may be a restamp. When
-  half an employer's pages carry one date, none is used (Equinix).
+  half an employer's pages carry one date, that date is not used (Equinix).
 - "Not fetched" is not "missed": searches by term leave out most of a
   large employer on purpose. Only a "yes" makes one a miss.
 - A miss needs its cause established before a fix. The first one (Trane

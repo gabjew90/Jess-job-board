@@ -266,16 +266,36 @@ def _site(pages):
             **{f"https://a/{s}/job/{i}": h for s, i, h in pages}}
 
 
-def test_a_sites_restamped_dates_are_not_used():
+def test_a_sites_restamped_date_is_not_used():
     page = lambda t, day: f'<title>{t} | Acme</title>"datePosted":"{day}" "addressCountry":"US"'
-    words = ["energy", "power", "grid", "solar", "battery", "storage"]
-    same = _site([(f"{w}-lead", 1000001 + i, page(f"{w} lead", "2026-12-21")) for i, w in enumerate(words)])
-    c = et.check({"company": "Acme", "sitemap": "s"}, [], {}, NOW, same.__getitem__, pause=0)
-    assert c["dates_unreliable"] and c["leads"] == {"absent_old": 6}       # not "too new"
-    assert {a["posted"] for a in c["absent"]} == {""}
-    spread = _site([(f"{w}-lead", 1000001 + i, page(f"{w} lead", f"2026-12-0{i + 1}")) for i, w in enumerate(words)])
-    c = et.check({"company": "Acme", "sitemap": "s"}, [], {}, NOW, spread.__getitem__, pause=0)
-    assert not c["dates_unreliable"] and c["leads"] == {"absent": 6}
+    words = ["energy", "power", "grid", "solar", "battery", "storage", "fuel", "cooling"]
+
+    def go(days):
+        site = _site([(f"{w}-lead", 1000001 + i, page(f"{w} lead", d)) for i, (w, d) in enumerate(zip(words, days))])
+        return et.check({"company": "Acme", "sitemap": "s"}, [], {}, NOW, site.__getitem__, pause=0)
+    c = go(["2026-12-10"] * 5 + ["2026-12-01", "2026-12-02", "2026-12-03"])
+    assert c["restamped"] == "2026-12-10" and c["leads"] == {"absent_old": 5, "absent": 3}
+    assert sorted({a["posted"] for a in c["absent"]}) == ["", "2026-12-01", "2026-12-02", "2026-12-03"]
+    c = go([f"2026-12-0{i + 1}" for i in range(8)])
+    assert not c["restamped"] and c["leads"] == {"absent": 8}
+    # Three real postings yesterday are neither a restamp nor a miss.
+    assert go(["2026-12-21"] * 3 + ["2026-12-01", "2026-12-02"])["leads"] == {"too new": 3, "absent": 2}
+    assert go(["2026-12-21"] * 8)["leads"] == {"too new": 8}
+
+
+def test_a_requisition_drafted_earlier_and_posted_today_is_too_new():
+    site = _site([("energy-lead", 1000001, '<title>Energy Lead | Acme</title>"datePosted":"2026-12-21" '
+                   '"dateCreated":"2026-12-01T00:00:00" "addressCountry":"US"')])
+    c = et.check({"company": "Acme", "sitemap": "s"}, [], {}, NOW, site.__getitem__, pause=0)
+    assert c["leads"] == {"too new": 1}
+
+
+def test_the_source_warning_is_never_cut_from_the_digest():
+    group = {"stored": 10, "keyword_reject": 10, "absent": 10, "absent_old": 10, "unclear": 10, "too new": 10}
+    c = {"employer": "Trane Technologies", "listed": 1078, "leads": group, "others": group, "unreadable": 12,
+         "cut_short": True, "troubled": "partial"}
+    body = notify.build_digest([], [], tracks={"rejects": [], "checks": [c], "absent": []})
+    assert "may only mean late" in body
 
 
 def test_the_earliest_date_a_page_gives_is_taken():

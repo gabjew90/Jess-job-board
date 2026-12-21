@@ -204,9 +204,9 @@ def _norm(title: str) -> str:
 
 
 def page_facts(html: str) -> dict:
-    """Title, country ("US" if any place is, "other", or "") and date off a
-    posting page. Sites restamp "datePosted", so the earliest of the dates a
-    page gives is taken; even that may be later than the first posting."""
+    """Title, country ("US" if any place is, "other", or "") and dates off a
+    posting page. Sites restamp "datePosted", so "posted" is the earliest
+    date a page gives; it may be a draft's, so "latest" is kept as well."""
     title = re.search(r"<title[^>]*>([^<]+)", html)
     codes = {c.strip().upper() for c in re.findall(
         r'addressCountry"\s*(?::|content=)\s*(?:\{[^}]*?"name"\s*:\s*)?"([^"]+)"', html)
@@ -219,7 +219,7 @@ def page_facts(html: str) -> dict:
     cuts = [m.start() for m in re.finditer(r"\s+\|\s+|\s+Job Details\b|\s+- Jobs - ", text)]
     names = [text[:c] for c in cuts] + [text]
     return {"title": names[0], "names": names, "country": "US" if us else "other" if codes else "",
-            "posted": min(filter(None, days), default="")}
+            "posted": min(filter(None, days), default=""), "latest": max(days, default="")}
 
 
 def _day(posted: str) -> str:
@@ -318,17 +318,18 @@ def check(employer: dict, rows: list[dict], seen: dict, now: datetime, get=_get,
             continue
         out["country_unknown"] += not country
         pages.append((url, group, facts, country))
-    # Half the pages dated the same day: the site restamped them.
-    days = Counter(f["posted"] for _, _, f, _ in pages if f["posted"])
-    restamped = sum(days.values()) >= 5 and max(days.values()) * 2 >= sum(days.values())
-    out["dates_unreliable"] = restamped
+    # Half the pages dated the same day: the site restamped those.
+    days = Counter(f["posted"] for _, _, f, _ in pages if f["posted"]).most_common()
+    dated = sum(n for _, n in days)
+    restamp = days[0][0] if dated >= 8 and days[0][1] * 2 >= dated else ""
+    out["restamped"] = restamp
     for url, group, facts, country in pages:
         state = next((ids[i] for i in sorted(_ids(url)) if i in ids), None)
-        posted = "" if restamped else facts["posted"]
+        posted = facts["posted"] if facts["posted"] != restamp else ""
         if state is None and titles & _spellings(facts["names"]):
             state = "unclear"
-        if state is None and posted > fresh:
-            state = "too new"           # the next fetch may bring it
+        if state is None and facts["latest"] > fresh:
+            state = "too new"           # or restamped; the next fetch may bring it
         if state is None and posted <= unnamed:
             state = "absent_old"        # or undated: may be one of the unnamed old drops
         state = state or "absent"

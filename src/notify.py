@@ -367,7 +367,7 @@ def build_digest(records: list[dict],
         lines.append("\n## 🎯 Weekly check: employers' own listings against the board\n")
         lines.append("A sample of each employer's public list, which the watcher does not "
                      "otherwise read. Most large employers' roles are left unfetched on purpose.")
-        lines += [f"- {_esc(eval_tracks.coverage_line(c), 420)}" for c in tracks["checks"]]
+        lines += [f"- {_esc(eval_tracks.coverage_line(c))}" for c in tracks["checks"]]
         if tracks["absent"]:
             lines.append("\nNot fetched this run and not on record. Would you want to see these?\n")
             lines += [graded(r) + taps(r) for r in tracks["absent"]]
