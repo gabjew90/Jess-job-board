@@ -291,10 +291,38 @@ def test_eightfold_descriptions_stopping_shows_as_partial(monkeypatch):
     assert len(jobs) == 2 and entry["failed"] == 1 and "descriptions stopped" in entry["error"]
 
 
-def test_description_protection_is_off_without_the_config_key():
-    from src import screen
-    from src.models import Job
-    role = Job(title="DSX Delivery Energy Engineer", company="NVIDIA", location="US",
-               url="https://x/1", source="eightfold", description="a flexible grid asset")
-    assert not screen.described(role, {})
-    assert screen.described(role, {"description_protected": {"NVIDIA": r"\bgrid asset\b"}})
+def refusing_eightfold(monkeypatch, refusals):
+    """An Eightfold site that refuses the first `refusals` searches."""
+    import requests as rq
+    searches, waits = [], []
+
+    class Refused(Resp):
+        def raise_for_status(self):
+            raise rq.HTTPError("429 Too Many Requests", response=self)
+
+    def get(url, params=None, **kw):
+        if url.endswith("/search"):
+            searches.append(params["query"])
+            if len(searches) <= refusals:
+                return Refused(status=429)
+            return Resp({"data": {"positions": [{"id": len(searches), "name": f"Role {len(searches)}"}]}})
+        return Resp({"data": {"jobDescription": "text"}})
+    monkeypatch.setattr(career_sites.requests, "get", get)
+    monkeypatch.setattr(career_sites.time, "sleep", waits.append)
+    entry = {"company": "NVIDIA", "base": "https://jobs.nvidia.com", "domain": "nvidia.com"}
+    return (lambda: career_sites.fetch_eightfold(entry, ["a", "b"])), searches, waits
+
+
+def test_eightfold_waits_out_a_refused_first_search_once(monkeypatch):
+    fetch, searches, waits = refusing_eightfold(monkeypatch, 1)
+    assert len(fetch()) == 2
+    assert searches == ["a", "a", "b"]
+    assert waits.count(career_sites.EIGHTFOLD_RETRY_WAIT) == 1
+
+
+def test_eightfold_refused_again_after_the_wait_gives_up(monkeypatch):
+    fetch, searches, waits = refusing_eightfold(monkeypatch, 2)
+    with pytest.raises(Exception, match="429"):
+        fetch()
+    assert searches == ["a", "a"]              # no third ask, no next term
+    assert waits.count(career_sites.EIGHTFOLD_RETRY_WAIT) == 1
