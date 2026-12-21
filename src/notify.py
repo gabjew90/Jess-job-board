@@ -11,9 +11,9 @@ from datetime import date, datetime, timedelta, timezone
 import requests
 
 from .models import Job
-from . import health, state, themes
+from . import eval_sample, health, state, themes
 from .util import best_link
-from .dashboard import BAND_SCORE, GROUP_NAMES, _band, _merge_similar, _reason, place_summary
+from .dashboard import BAND_SCORE, GROUP_NAMES, REPO, _band, _merge_similar, _reason, place_summary
 
 POSSIBLE_CAP = 25  # one-line rows per lower rating before "…and N more"
 
@@ -144,7 +144,10 @@ def build_digest(records: list[dict],
                  theme: str | None = None,
                  window_hours: int = 24,
                  cut_searches: list[dict] | None = None,
-                 silent: list[dict] | None = None) -> str:
+                 silent: list[dict] | None = None,
+                 benchmark: dict | None = None,
+                 chronic: list[dict] | None = None,
+                 sample: list[dict] | None = None) -> str:
     """Render the digest from STATE RECORDS covering a rolling window, so a
     posting appears in every digest for 24h. Runs fire several times a day
     (GitHub's cron is erratic); a run-scoped digest meant anything found
@@ -152,6 +155,10 @@ def build_digest(records: list[dict],
     th = themes.get(theme)
     lines = [f"[![{th['tagline']}]({dashboard_url()}banner.svg)]({dashboard_url()})",
              ""]
+    if late := cache_late(health_summary):
+        lines += [f"> ⚠️ **Workday postings are stale**: {late}. Every Workday employer's "
+                  "postings and closures are as of then; check the laptop's "
+                  "\"Workday cache\" task.", ""]
     # Digest floor: don't itemize clear misfits, just count them.
     visible = _above_floor(records, digest_floor)
     omitted = len(records) - len(visible)
@@ -302,6 +309,19 @@ def build_digest(records: list[dict],
                                else (s["error"] or "").split(": ")[0])
             lines.append("- Partly checked: "
                          + ", ".join(f"`{s['source']}` ({brief(s)})" for s in partial))
+    if chronic:
+        lines.append("\n## 🧯 Sources failing run after run\n")
+        lines.append(f"Each failed its last {health.CHRONIC_RUNS} or more runs. Listed the day it "
+                     "starts and weekly while it lasts. Nothing is retired "
+                     "automatically: fix it, or retire it once another source is shown "
+                     "to cover the same roles (★ strategic employer).")
+        for s in chronic[:15]:
+            error = re.sub(r" for url: \S+", "", s.get("error") or "")[:90]
+            lines.append(f"- {'★ ' if s.get('strategic') else ''}`{s['source']}`: "
+                         f"{s['runs']} runs since {s['since'][:10]}, last results "
+                         f"{s.get('last_results') or 'never'}" + (f" ({_esc(error)})" if error else ""))
+        if len(chronic) > 15:
+            lines.append(f"- …and {len(chronic) - 15} more on the board's source table")
     if cut_searches:
         lines.append("\n## 🔎 Weekly check: searches cut short\n")
         lines.append("These employers' searches stopped at their page limit while most of "
@@ -322,6 +342,31 @@ def build_digest(records: list[dict],
                 lines.append(f"- **{kind}** ({len(group)}): " + "; ".join(
                     s["company"] + (f" ({s['note']})" if s["note"] and kind != "unverified" else "")
                     for s in group))
+    if sample:
+        now = datetime.now(timezone.utc)
+        lines.append("\n## 🎯 Weekly sample: would you want to see these?\n")
+        lines.append("A few postings drawn at random across the ratings, to measure the "
+                     "board, not to steer it: one tap each, nothing else needed. The "
+                     "answers never change a rating.")
+        for r in sample:
+            lines.append(f"- [{_esc(r.get('title'), 70)}]({best_link(r)})"
+                         + _dots(_esc(r.get('company')), _place(r))
+                         + f" · rated {r.get('band')} — "
+                         f"[✓ yes]({eval_sample.grade_url(REPO, r, 'yes', now)}) · "
+                         f"[✗ no]({eval_sample.grade_url(REPO, r, 'no', now)})")
+    if benchmark and (benchmark.get("pending") or benchmark.get("lost")):
+        lines.append("\n## 🎯 Weekly check: applications\n")
+        if benchmark.get("lost"):
+            lines.append("**Today's filters would lose a role you applied to** "
+                         "(eval/applications.json): "
+                         + ", ".join(f"`{r['id']}` ({r['gate']})" for r in benchmark["lost"]))
+        if benchmark.get("pending"):
+            lines.append("Applications not yet in the benchmark, with what the stored "
+                         "evidence suggests. Confirm each into eval/applications.json "
+                         "(`python -m src.app_benchmark`).")
+            for a in benchmark["pending"][:10]:
+                lines.append(f"- {a['applied']} {_esc(a['company'])}: {_esc(a['title'], 70)}"
+                             f" — {a['suggested']} ({_esc(a['why'], 120)})")
     # Not a bare URL in _italics_: mail apps autolinked the plain-text part
     # with the closing "_" attached, a 404. docs/404.html catches the rest.
     lines.append(f"\n---\n[Full board: every top and strong fit, plus recent others]({dashboard_url()})")
@@ -403,11 +448,25 @@ def outage_due(health_summary: list[dict] | None, now: datetime, gap_hours: int)
         tzinfo=timezone.utc) >= timedelta(hours=gap_hours)
 
 
+def cache_late(health_summary: list[dict] | None) -> str | None:
+    """The Workday cache's complaint when the run used a cache past
+    workday.CACHE_LATE_HOURS (the laptop's daily fetch did not publish), or
+    None. A cache past CACHE_MAX_AGE_HOURS is not used at all, and
+    `outages` reports that."""
+    for s in health_summary or []:
+        if s["source"] == "workday-cache" and s["status"] == "failed" and s.get("count"):
+            return s.get("error") or "the daily fetch did not publish"
+    return None
+
+
 def _outage_flag(health_summary: list[dict] | None) -> str:
     """' · ⚠️ workday down' for the subject line: the one kind of source
-    issue that must not sit unread."""
+    issue that must not sit unread. A late Workday cache is flagged too."""
     down = outages(health_summary)
-    return f" · ⚠️ {', '.join(down)} down" if down else ""
+    flag = f" · ⚠️ {', '.join(down)} down" if down else ""
+    if cache_late(health_summary) and "workday" not in down:
+        flag += " · ⚠️ workday cache late"
+    return flag
 
 
 def post_issue(records: list[dict],
@@ -422,7 +481,10 @@ def post_issue(records: list[dict],
                theme: str | None = None,
                window_hours: int = 24,
                cut_searches: list[dict] | None = None,
-               silent: list[dict] | None = None) -> bool:
+               silent: list[dict] | None = None,
+               benchmark: dict | None = None,
+               chronic: list[dict] | None = None,
+               sample: list[dict] | None = None) -> bool:
     """Post the digest issue; True when GitHub created it."""
     token = os.environ.get("GITHUB_TOKEN")
     repo = os.environ.get("GITHUB_REPOSITORY")
@@ -430,7 +492,7 @@ def post_issue(records: list[dict],
     body = build_digest(records, health_summary, closed_recs,
                         digest_floor, unresolved, audit_recs, discovered,
                         reject_audit, screen_stats, theme, window_hours, cut_searches,
-                        silent)
+                        silent, benchmark, chronic, sample)
 
     if not token or not repo:
         log.info("No GITHUB_TOKEN/GITHUB_REPOSITORY; printing digest instead.\n\n%s\n%s", title, body)

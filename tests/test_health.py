@@ -178,6 +178,28 @@ def test_relevant_postings_are_counted_by_source_label(monkeypatch):
         "workday:nvidia": 2, "eightfold:NVIDIA": 1, "successfactors:PG&E": 1}
 
 
+def test_dry_run_report_lists_scored_postings_with_bands(monkeypatch, tmp_path):
+    import importlib
+    import json as _json
+    import types
+    for name in ("jobspy", "pandas"):   # not installed in CI
+        if name not in sys.modules:
+            monkeypatch.setitem(sys.modules, name, types.SimpleNamespace(scrape_jobs=None))
+    main = importlib.import_module("src.main")
+    from src.models import Job
+    monkeypatch.setattr(main, "DRY_REPORT", tmp_path / "dry_run.json")
+    new = Job(title="Director, Product Line Management", company="Flex", location="US",
+              url="https://x/1", source="workday", description="")
+    old = Job(title="VP Global Product", company="Eaton", location="US",
+              url="https://x/2", source="indeed", description="")
+    seen = {new.job_id: {"band": "strong", "score": 75, "rationale": "fit", "url": "https://x/1"},
+            old.job_id: {"band": "strong", "score": 75, "rationale": "Stretch: fit", "url": "https://x/2"}}
+    main.dry_report([new, old], {old.job_id: "weak"}, seen, {new.job_id}, {"screened": 3})
+    d = _json.loads((tmp_path / "dry_run.json").read_text())
+    assert d["bands"]["strong"] == 2 and d["screen"] == {"screened": 3}
+    assert {(r["kind"], r["band_before"]) for r in d["scored"]} == {("new", None), ("re-score", "weak")}
+
+
 def test_silent_watch_classes_each_zero_by_what_it_means():
     def run(**watch):
         sources = {f"{health.WATCH_PREFIX}{k}": v for k, v in watch.items()}
@@ -195,3 +217,55 @@ def test_silent_watch_classes_each_zero_by_what_it_means():
     assert got == {"Lone": "unverified", "Renamed": "name mismatch",
                    "Owned": "covered directly", "Quiet": "own site empty"}
     assert health.silent_watch(config, seen, runs[:-1]) == [], "too little history to judge"
+
+
+# ---- chronic incidents ----------------------------------------------------
+
+def _runs(*statuses, source="greenhouse:acme"):
+    """One run per status: True ok, False failed, None not run."""
+    return [{"date": f"2026-12-{10 + i:02d} 04:00",
+             "sources": {} if ok is None else
+             {source: {"ok": ok, "count": 5 if ok else 0, "error": None if ok else "boom"}}}
+            for i, ok in enumerate(statuses)]
+
+
+def test_chronic_needs_three_failed_runs_in_a_row():
+    from src import health
+    cfg = {"ats_boards": [{"provider": "greenhouse", "board": "acme", "company": "Acme"}]}
+    assert health.chronic(cfg, _runs(True, False, False)) == []
+    [s] = health.chronic(cfg, _runs(True, False, None, False, False))
+    assert s["runs"] == 3 and s["since"] == "2026-12-11 04:00" and s["reached"] == "2026-12-14 04:00"
+    assert s["company"] == "Acme" and s["last_ok"] == "2026-12-10 04:00" and not s["strategic"]
+    assert s["last_results"] == "2026-12-10"
+    assert health.chronic(cfg, _runs(False, False, False, True)) == []
+
+
+def test_chronic_flags_strategic_employers_and_skips_the_indeed_watch():
+    from src import health
+    cfg = {"ats_boards": [{"provider": "greenhouse", "board": "acme", "company": "Acme"}],
+           "tier1_employers": ["Acme"]}
+    [s] = health.chronic(cfg, _runs(False, False, False))
+    assert s["strategic"]
+    assert health.chronic(cfg, _runs(False, False, False, source="indeed-watch:Acme")) == []
+
+
+def test_chronic_digest_section():
+    from src import notify
+    body = notify.build_digest([], chronic=[{
+        "source": "greenhouse:acme", "company": "Acme", "runs": 4, "since": "2026-12-11 04:00",
+        "reached": "2026-12-13 04:00", "last_results": "2026-12-10",
+        "error": "boom for url: https://x", "strategic": True}])
+    assert "Sources failing run after run" in body and "★ `greenhouse:acme`: 4 runs since 2026-12-11" in body
+    assert "https://x" not in body
+
+
+def test_weekly_sections_go_out_once_per_iso_week(tmp_path, monkeypatch):
+    """Not only on a Monday: a run delayed past midnight UTC skipped the week."""
+    from src import state
+    monkeypatch.setattr(state, "DIGEST_FILE", tmp_path / "digest.json")
+    assert state.last_weekly() == ""
+    state.mark_digest("2026-12-22T00:30:00Z")          # a Tuesday
+    state.mark_weekly("2026-W52")
+    state.mark_outage("2026-12-23T00:30:00Z")
+    state.mark_digest("2026-12-24T00:30:00Z")
+    assert state.last_weekly() == "2026-W52" and state.last_digest() == "2026-12-24T00:30:00Z"

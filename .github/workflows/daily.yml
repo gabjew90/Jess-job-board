@@ -50,6 +50,19 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: python -m src.main
 
+      # Every posting fetched, its decision and description (src/run_archive.py):
+      # evidence for tracing a miss. An artifact, never committed.
+      # A failed upload must not cost the run its commit below.
+      - name: Upload run archive
+        continue-on-error: true
+        if: ${{ always() && hashFiles('archive/run_archive.jsonl.gz') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-archive-${{ github.run_id }}
+          path: archive/run_archive.jsonl.gz
+          retention-days: 90
+          compression-level: 0
+
       - name: Commit state and dashboard
         run: |
           git config user.name "job-watcher-bot"

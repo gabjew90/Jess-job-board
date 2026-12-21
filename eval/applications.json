@@ -1,0 +1,34 @@
+{
+ "about": "Every submitted application, classified once by hand from evidence (state/seen_jobs.json, state/screened_out.json and their git history, digest issues). A permanent regression benchmark: src/app_benchmark.py replays today's deterministic gates on each case, and tests/test_app_benchmark.py fails if a case would be lost before the scorer. `outcome` is one of `causes`; `events` lists other verified failures on the way. Where evidence is missing the outcome says so: no cause is inferred. Keyword rejects were not stored before the run archive (2026-12), so a posting never stored may have been fetched and keyword-rejected, or never fetched.",
+ "causes": [
+  "Never collected",
+  "Collected too late",
+  "Rejected by keyword filtering",
+  "Rejected by title screening",
+  "Rejected by a remembered verdict",
+  "Inadequate description",
+  "Under-ranked by the scorer",
+  "Correctly ranked but not surfaced",
+  "Correctly surfaced before application",
+  "Insufficient historical evidence"
+ ],
+ "cases": [
+  {
+   "id": "anthropic-microgrids-engineer",
+   "applied": "2026-11-12",
+   "company": "Anthropic",
+   "title": "Data Center Power Generation and Microgrids Engineer",
+   "url": "https://job-boards.greenhouse.io/anthropic/jobs/5468374008",
+   "record": null,
+   "outcome": "Insufficient historical evidence",
+   "surfaced_at": null,
+   "band_then": null,
+   "evidence": "Never stored on this board: no record and no entry in any committed screened_out.json. Anthropic's Greenhouse board was added to this config on 2026-12-12, after the application and after the posting closed (2026-12-09, per Job-watcher's record). Before that only broad searches could have found it, and their keyword rejects were not recorded.",
+   "posting_ids": [
+    "5468374008"
+   ],
+   "surfaced_before_he_found_it": false,
+   "posted": null
+  }
+ ]
+}

@@ -42,6 +42,20 @@ careers-site APIs (Radancy/HiBob/ADP/Jibe/SmartRecruiters/Breezy —
   push/email notifications. No extra secrets needed.
 - **State**: `state/seen_jobs.json`, pruned after 180 days, so only
   never-before-seen postings surface.
+- **Run archive**: every run uploads `run-archive-<run id>`, kept 90 days:
+  every posting fetched, its path through the gates (passed, rescued,
+  restored, keyword reject, screen drop, ...), its outcome and band, and its
+  description
+  (`src/run_archive.py`). Not committed. It is how a missed role is traced.
+- **Evaluation**: `eval/README.md`. The application benchmark
+  (`eval/applications.json`, `python -m src.app_benchmark`) is checked by
+  CI. The week's first digest also names chronic source failures (3+ runs; none
+  retired automatically), unclassified applications, and a random sample
+  of 8 postings to grade with one tap (`eval_sample_size`). Screen drops
+  record the prompt, profile and model they were given under; stale ones
+  are judged again, ≤`screen_rejudge_per_run` (120) a run. Tier 1
+  screening (`tier1_employers`, `tier1_permissive`) is off with an empty
+  list until Jess names her Tier 1 employers.
 
 ## Setup
 
@@ -229,7 +243,7 @@ of 2026-08 are noted there — e.g. Microsoft moved from
   Amazon and SmartRecruiters by 404, Jibe by req_id search, Microsoft and
   Google as before). A probe that reports most of a source dead in one run
   is treated as broken and closes nothing.
-- Filter recall is audited, not assumed: every Monday the digest samples
+- Filter recall is audited, not assumed: once a week the digest samples
   ten postings the title screen (or, without the CLI, the keyword filter)
   turned away before scoring, alongside ten auto-archived ones. Rejects
   never reach state, so that sample is the only view of what the filter

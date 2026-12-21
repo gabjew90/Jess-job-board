@@ -344,3 +344,19 @@ def test_a_board_with_refused_searches_stays_partial_through_the_cache(monkeypat
     serve(monkeypatch, cache(boards={"workday:acme": part}))
     workday.fetch(CONFIG)
     assert health._current["workday:acme"] == part
+
+
+def test_a_late_cache_gets_a_banner_and_a_subject_flag():
+    from src import notify
+    late = [{"source": "workday-cache", "status": "failed", "count": 900,
+             "error": "last fetched 31h ago; the daily fetch did not publish",
+             "unread": "", "missing": "", "last_results": "2026-12-21"}]
+    body = notify.build_digest([], health_summary=late)
+    assert "Workday postings are stale**: last fetched 31h ago" in body
+    assert notify._outage_flag(late) == " · ⚠️ workday cache late"
+    fresh = [{**late[0], "status": "ok", "error": None}]
+    assert "stale" not in notify.build_digest([], health_summary=fresh)
+    assert notify._outage_flag(fresh) == ""
+    # Not used at all (past CACHE_MAX_AGE_HOURS): an outage, not a late cache.
+    unused = [{**late[0], "count": 0, "error": "stale: fetched 2026-12-18T03:00"}]
+    assert notify.cache_late(unused) is None

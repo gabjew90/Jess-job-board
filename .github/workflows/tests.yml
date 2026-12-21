@@ -1,16 +1,29 @@
 name: Tests
 
+# One run per change: pull requests, and pushes to main (a merge or a
+# direct push). A branch push with a PR open used to run twice and mail
+# twice (2026-11/12: 4 failures, 16 emails across both repos). The paths
+# include config.json and eval/: the application benchmark
+# (tests/test_app_benchmark.py) checks today's config against every role
+# applied to.
 on:
   push:
+    branches: [main]
     paths:
       - "src/**"
       - "tests/**"
+      - "eval/**"
+      - "config.json"
       - "requirements.txt"
       - ".github/workflows/tests.yml"
   pull_request:
     paths:
       - "src/**"
       - "tests/**"
+      - "eval/**"
+      - "config.json"
+      - "requirements.txt"
+      - ".github/workflows/tests.yml"
   workflow_dispatch:
 
 jobs:
@@ -22,6 +35,8 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      # No jobspy and no claude auth: only the model-free parts are tested.
-      - run: pip install pytest requests
+      # The pipeline's own dependencies, as daily.yml installs them: tests
+      # import modules that need them (3 of 4 CI failures to 2026-12 were
+      # pandas missing). No claude auth: only the model-free parts run.
+      - run: pip install -r requirements.txt pytest
       - run: python -m pytest -q tests
