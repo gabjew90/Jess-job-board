@@ -380,7 +380,7 @@ def main() -> None:
             benchmark = app_benchmark.weekly(config, seen)
             sample = eval_sample.draw(seen, int(config.get("eval_sample_size", 0)), now)
             tracks = eval_tracks.weekly(config, seen, archive, now,
-                                        screen.load(), health.summary())
+                                        screen.load(), health.summary() + health.watched())
             # Searches cut short where what was read was mostly on-topic:
             # weekly, as most sources are cut every day.
             cut_searches = [s for s in health.summary() if s.get("missing")]

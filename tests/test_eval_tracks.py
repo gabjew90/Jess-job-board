@@ -1,8 +1,12 @@
 """Evaluation tracks B and C (src/eval_tracks.py) and run metrics."""
+import gzip
 import json
+import time
 from datetime import datetime, timedelta, timezone
 
-from src import eval_sample, eval_tracks as et, metrics, notify
+import pytest
+
+from src import eval_sample, eval_tracks as et, metrics, notify, run_archive
 from src.models import Job
 
 NOW = datetime(2026, 12, 22, 4, tzinfo=timezone.utc)
@@ -35,14 +39,71 @@ def test_rejects_are_drawn_from_every_gate_and_only_from_rejects():
     assert len(et.draw_rejects(rows, CONFIG, 20, NOW)) == 5 and not et.draw_rejects(rows, CONFIG, 0, NOW)
 
 
-def test_ids_skip_zip_codes_and_read_the_year_form():
-    assert et._ids("https://jobs.x.com/job/Juno-Beach-Lead-FL-33408/1447633500/") == {"1447633500"}
-    assert et._ids("https://careers.qts.com/us/en/job/R2026-2427/VP") == {"20262427"}
-    assert et._ids("https://ge.wd5.myworkdayjobs.com/S/job/US/Lead_R5060187") == et._ids(
-        "https://careers.gevernova.com/lead/job/R5060187") == {"5060187"}
-    assert et._ids("https://t.wd12.myworkdayjobs.com/T/job/US/Lead_JR-12528-1") == et._ids(
-        "https://careers.trane.com/en/job/JR-12528/Lead") == {"12528"}
-    assert et._ids("https://careers.gevernova.com/lead/job/26-2846") == {"262846"}
+WD = "https://t.wd12.myworkdayjobs.com/en-US/S/job/"
+
+
+@pytest.mark.parametrize("site, production, code", [
+    # Career-site sitemap URL, the link production stores, the shared id.
+    # Trane's JR-3747 has four digits; both URLs are the employer's own.
+    ("https://careers.tranetechnologies.com/global/en/job/JR-3747/Product-Management-Leader-CDU",
+     "https://tranetechnologies.wd12.myworkdayjobs.com/en-US/Trane_Technologies_Careers/job/"
+     "Dallas-Texas/Product-Management-Leader---CDU_JR-3747", "JR3747"),
+    ("https://careers.tranetechnologies.com/global/en/job/JR-3747/Product-Management-Leader-CDU",
+     "https://tranetechnologies.wd12.myworkdayjobs.com/Trane_Technologies_Careers/job/"
+     "Dallas-Texas/Product-Management-Leader---CDU_JR-3747/apply", "JR3747"),
+    ("https://careers.tranetechnologies.com/global/en/job/JR-9929/Data-Center-HVAC-Field-Service-Engineer",
+     WD + "Davidson-North-Carolina/Data-Center-Field-Service-Engineer_JR-9929-1", "JR9929"),
+    ("https://careers.tranetechnologies.com/global/en/job/JR-94/Sr-Controls-Technician",
+     WD + "Atlanta/Sr-Controls-Technician_JR-94-1", "JR94"),
+    ("https://careers.tranetechnologies.com/global/en/job/92507011/Digital-Portfolio-Director",
+     WD + "Shanghai-Shanghai/Digital-Portfolio-Director_92507011-1", "92507011"),
+    ("https://careers.qtsdatacenters.com/us/en/job/R2026-0983/Critical-Environment-Engineer",
+     WD + "US-KS/Critical-Environment-Engineer_R2026-0983-1", "R20260983"),
+    ("https://careers.gevernova.com/excitation-instructor/job/26-2722",
+     WD + "Houston/Excitation-Instructor_26-2722-2", "262722"),
+    ("https://careers.gevernova.com/tooling-technician/job/R5061838",
+     WD + "Niskayuna/Tooling-Technician_R5061838-1", "R5061838"),
+    ("https://careers.equinix.com/product-manager/job/JR-164857",
+     WD + "Toronto/Product-Manager_JR-164857", "JR164857"),
+    ("https://jobs.nvidia.com/careers/job/893398782239-senior-dsx-engineer-us-ca?domain=nvidia.com",
+     "https://jobs.nvidia.com/careers/job/893398782239?utm_source=1234567&domain=nvidia.com",
+     "893398782239"),
+    ("https://jobs.apple.com/en-us/details/200700395-6172/energy-lead",
+     "https://jsv3.recruitics.com/redirect?rx_cid=3427000&rx_jobId=200700395-6172-en-US&rx_url=x",
+     "200700395"),
+    ("https://jobs.nexteraenergy.com/job/Juno-Beach-Trader-FL-33408/1460305500/",
+     "https://jobs.nexteraenergy.com/job/Juno-Beach-Trader-II-FL-33408/1460305500", "1460305500"),
+    ("https://jobs.xcelenergy.com/category-manager/job/0C7E15B88C1ABFDDA5AA14E51E3C468B",
+     "https://jobs.xcelenergy.com/category-manager/job/0c7e15b88c1abfdda5aa14e51e3c468b",
+     "0C7E15B88C1ABFDDA5AA14E51E3C468B"),
+])
+def test_a_sitemap_url_and_the_stored_link_share_one_id(site, production, code):
+    assert et._ids(site) == et._ids(production) == {code}
+
+
+@pytest.mark.parametrize("url", [
+    "https://jobs.x.com/job/Juno-Beach-Lead-FL-33408/",                    # zip code
+    "https://jobs.x.com/job/33408/",
+    "https://jobs.x.com/job/Hyderabad-Lead-500081/",                       # six-digit postcode
+    "https://jobs.x.com/job/Lead-500-MW-JR-3747-campus/",                  # inside a title
+    "https://www.indeed.com/viewjob?jk=2eb3747cd8760632",                  # aggregator
+    "https://www.linkedin.com/jobs/view/4012345678",
+    "https://jobs.x.com/careers?utm_campaign=20261221&location=95204",     # not an id parameter
+    WD + "Fort-Worth-TX-15060-Blue-Mound-Rd/Project-Manager",
+    WD + "Amarillo-TX-79109/Lead_79109", "", None])
+def test_other_numbers_in_a_url_are_not_ids(url):
+    assert et._ids(url) == set()
+
+
+def test_a_copy_number_is_not_a_year():
+    assert et._ids(WD + "Dallas/Lead_JR-2026-1") == et._ids("https://x.com/job/JR-2026/Lead") == {"JR2026"}
+    assert et._ids(WD + "Dallas/Lead_JR-20261") == {"JR20261"}
+
+
+def test_different_short_requisitions_do_not_match():
+    a, b, c = (et._ids(WD + f"Dallas/Lead_{r}") for r in ("JR-3747", "JR-37471", "R-3747"))
+    assert not a & b and not a & c
+    assert et._ids(WD + "Dallas/Lead_R2026-15") != et._ids(WD + "Dallas/Lead_R2026-16")
 
 
 PAGE = ('<title>{t} | Acme</title>"datePosted":"2026-12-15T11:00:00"'
@@ -64,8 +125,8 @@ SITE = {
 
 
 def test_an_employers_own_list_is_checked_against_the_run():
-    rows = [row(1, "Energy Lead", "tracked", "Acme", "tracked", url="https://w/x_R1000001"),
-            row(2, "Power Director", "keyword_reject", "Acme", url="https://w/x_1000002"),
+    rows = [row(1, "Energy Lead", "tracked", "Acme", "tracked", url=WD + "x_1000001-1"),
+            row(2, "Power Director", "keyword_reject", "Acme", url=WD + "x_1000002"),
             row(3, "Grid Manager", "tracked", "Acme", "tracked", url="https://w/none")]
     c = et.check({"company": "Acme", "sitemap": "https://a/sitemap.xml"}, rows, {}, NOW,
                  SITE.__getitem__, pause=0)
@@ -104,7 +165,8 @@ def test_too_new_and_possibly_old_drops_are_not_misses():
         return et.check({"company": "Acme", "sitemap": "s"}, [], {}, NOW, site.__getitem__,
                         pause=0, screened=screened)["leads"]
     assert go("2026-12-21T09:00:00", {}) == {"too new": 1}
-    assert go("2026-11-10", {"k": "2026-11-21"}) == {"unclear": 1}
+    assert go("2026-11-10", {"k": "2026-11-21"}) == {"absent_old": 1}
+    assert go("", {}) == {"absent_old": 1}      # undated: shown, cause unknown
     assert go("2026-11-25", {"k": "2026-11-21"}) == {"absent": 1}
     assert go("Wed Nov 25 08:00:00 UTC 2026", {"k": "2026-11-21"}) == {"absent": 1}
 
@@ -117,7 +179,7 @@ def test_an_employers_source_is_troubled_when_empty_or_behind_a_late_cache():
 
 
 def test_one_graded_slot_goes_to_a_title_without_a_lead_word():
-    a = lambda i, lead: {"title": f"T{i}", "company": "Acme", "url": f"u{i}", "lead": lead}
+    a = lambda i, lead: {"title": f"T{i}", "company": "Acme", "url": f"u{i}", "lead": lead, "state": "absent"}
     got = et.draw_absent([{"absent": [a(i, i < 5) for i in range(8)]}], 3, NOW)
     assert sorted(int(r["title"][1:]) < 5 for r in got) == [False, True, True]
     assert et.is_lead("Manager, Interconnection") and et.is_lead("Land Acquisition Manager")
@@ -194,3 +256,102 @@ def test_metrics_row(tmp_path, monkeypatch):
     assert r["fits"][0]["channels"] == ["indeed", "phenom", "workday"] and r["second_look"][0]["band"] == "top"
     assert r["channels_of_recent_fits"] == {"id1": ["indeed", "phenom", "workday"]}
     metrics.add(**{**kw, "archive": None})          # never fails the run
+
+
+# ---- findings of the 2026-12-21 review --------------------------------------
+
+def _site(pages):
+    """{sitemap and pages} of (slug, id, html)."""
+    return {"s": "".join(f"<loc>https://a/{s}/job/{i}</loc>" for s, i, _ in pages),
+            **{f"https://a/{s}/job/{i}": h for s, i, h in pages}}
+
+
+def test_a_sites_restamped_dates_are_not_used():
+    page = lambda t, day: f'<title>{t} | Acme</title>"datePosted":"{day}" "addressCountry":"US"'
+    words = ["energy", "power", "grid", "solar", "battery", "storage"]
+    same = _site([(f"{w}-lead", 1000001 + i, page(f"{w} lead", "2026-12-21")) for i, w in enumerate(words)])
+    c = et.check({"company": "Acme", "sitemap": "s"}, [], {}, NOW, same.__getitem__, pause=0)
+    assert c["dates_unreliable"] and c["leads"] == {"absent_old": 6}       # not "too new"
+    assert {a["posted"] for a in c["absent"]} == {""}
+    spread = _site([(f"{w}-lead", 1000001 + i, page(f"{w} lead", f"2026-12-0{i + 1}")) for i, w in enumerate(words)])
+    c = et.check({"company": "Acme", "sitemap": "s"}, [], {}, NOW, spread.__getitem__, pause=0)
+    assert not c["dates_unreliable"] and c["leads"] == {"absent": 6}
+
+
+def test_the_earliest_date_a_page_gives_is_taken():
+    # Trane's JR-3747 page, 2026-12-21.
+    assert et.page_facts('"datePosted":"2026-10-23" "postedDate":"2026-05-04T00:00:00.000+0000" '
+                         '"dateCreated":"2026-05-04T23:03:26.056+0000"')["posted"] == "2026-05-04"
+    # Apple's, inside a quoted script.
+    assert et.page_facts('\\"postDateInGMT\\":\\"2026-10-27T20:35:14.296+00:00\\"')["posted"] == "2026-10-27"
+
+
+@pytest.mark.parametrize("title", [
+    "Lead Engineer (L5) | Technical Leadership for Critical Operations",
+    "Expert Consultant, Electric Compliance Strategic Data Platform Verification - Location Flexible, Oakland",
+])
+def test_a_remembered_drop_is_recognized_by_its_title(title):
+    mark = f"2026-12-05 | v:1a2b3c4d | {title[:90]} @ Acme"
+    site = _site([("lead-engineer-expert-consultant-electric-compliance-strategic-data-platform-verification",
+                   1000001, f'<title>{title} | Acme</title>"datePosted":"2026-12-01" "addressCountry":"US"')])
+    for m in (mark, mark.replace("v:1a2b3c4d | ", "")):
+        c = et.check({"company": "Acme", "sitemap": "s"}, [], {}, NOW, site.__getitem__, pause=0,
+                     screened={"k": m})
+        assert (c["leads"] or c["others"]) == {"unclear": 1}
+
+
+def test_every_reject_pool_gets_its_turn():
+    rows = [r for i in range(9) for r in (
+        row(f"a{i}", f"Energy Manager {i}", "keyword_reject", "Acme"),
+        row(f"b{i}", f"Screened {i}", "screen_drop"),
+        row(f"c{i}", f"Remembered {i}", "remembered_drop", "Acme"),
+        row(f"d{i}", f"Member of Staff {i}", "passed_over", desc="substation and switchgear work"),
+        row(f"e{i}", f"Accountant {i}", "excluded"))]
+    shown = [r["_shown"] for w in range(5) for r in et.draw_rejects(rows, CONFIG, 4, NOW + timedelta(weeks=w))]
+    assert {p: shown.count(p) for p in shown} == dict.fromkeys(
+        ("B:keyword/priority", "B:screen/any", "B:remembered/priority", "B:keyword/unconventional",
+         "B:keyword/any"), 4)
+
+
+def test_an_employer_known_only_through_indeed_is_judged_by_that_watch():
+    health = [{"source": "indeed-watch (3/9 producing)", "status": "partial"},
+              {"source": "indeed-watch:Apple", "status": "failed"}, {"source": "indeed-watch:Trane", "status": "failed"},
+              {"source": "workday:trane", "status": "ok"}]
+    assert et._trouble("Apple", health) == "failed" and not et._trouble("Trane", health)
+
+
+# ---- nothing here may cost the digest ---------------------------------------
+
+def test_a_site_that_never_finishes_is_cut_off(monkeypatch):
+    monkeypatch.setattr(et, "HARD_LIMIT_S", 0.05)
+    began = time.monotonic()
+    (c,) = et.discovery({"coverage_sitemaps": [{"company": "Acme", "sitemap": "s"}]}, [], {}, NOW,
+                        lambda url: time.sleep(5))
+    assert "not finished" in c["error"] and time.monotonic() - began < 2
+
+
+class _Posted:
+    status_code = 201
+    json = staticmethod(lambda: {"html_url": "u"})
+
+
+@pytest.mark.parametrize("bad", [
+    {"title": "Lead"},                                      # no _path: rendering raises
+    {"title": "Lead", "company": "x" * 70000, "location": "", "url": "https://x/1", "_id": "i",
+     "_shown": "B:screen/any", "_path": "screen_drop"}])    # over GitHub's limit
+def test_the_digest_goes_out_without_a_broken_evaluation_section(bad, monkeypatch):
+    sent = []
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setattr(notify.requests, "post", lambda url, **kw: sent.append(kw["json"]) or _Posted)
+    tracks = {"rejects": [bad], "checks": [{"employer": "Acme", "error": "x"}], "absent": []}
+    assert notify.post_issue([], [], tracks=tracks)
+    assert "filtered out?" not in sent[0]["body"] and len(sent[0]["body"]) < 60000
+    assert tracks["rejects"] == [] and tracks["checks"]     # not logged as shown
+
+
+def test_a_cut_off_archive_reads_as_none(tmp_path):
+    whole = gzip.compress(b'{"a": 1}\n' * 500)
+    (tmp_path / "a.gz").write_bytes(whole[:len(whole) // 2])
+    assert run_archive.rows_or_empty(tmp_path / "a.gz") == []
+    assert run_archive.rows_or_empty(tmp_path / "none.gz") == []

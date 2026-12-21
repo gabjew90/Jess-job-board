@@ -74,13 +74,16 @@ draws go out with the first digest of each week (owner, 2026-12-21):
 - **B, filtering** (`eval_reject_size`): postings turned away, from the run
   archive: keyword rejects at priority employers, fresh screen drops,
   remembered drops at priority employers, unconventional titles whose text
-  names the domain, and any keyword reject.
+  names the domain, and any keyword reject. Five groups for four slots: a
+  different one goes without each week.
 - **C, discovery** (`eval_absent_size`, `coverage_sitemaps`): three employers a
   week, in rotation. Thirty postings from the employer's own sitemap, about 24
   with a relevant-looking title and the rest any title, each at random, are
   looked up in the run's fetch, the stored records and the remembered drops. Production never reads
   these sitemaps, so its search terms, endpoints and paging play no part.
   Up to three that are in none of them are shown for a grade.
+  Postings are matched by the employer's own id, read only from the parts of
+  a link that hold one (`_ids`), then by title.
 
 Reading them:
 
@@ -89,17 +92,26 @@ Reading them:
 - The two title groups are counted apart: together they overstate relevant
   titles and are not a coverage rate for the employer. When the employer's
   own source failed or came back empty that run, none of its postings are shown for a grade.
-- "Unclear": the title is on record under another id, or the posting is old
-  or undated and may be among the title-screen drops from before 2026-11-22,
-  which kept no title (they expire by 2027-01-20). "Posted too recently":
-  under two days, so the next fetch may bring it.
+- "Unclear": the title is on record under another id. "Not on record (old
+  or undated)": on the board under no id or title, but posted before
+  2026-11-22 or without a usable date, so it may be among the title-screen
+  drops of that time, which kept no title (they expire by 2027-01-20). It is
+  shown for a grade as `C:absent_old`: a "yes" is a miss, its cause unknown.
+  "Posted too recently": under two days, so the next fetch may bring it.
+- A page's date is the earliest it gives, and still may be a restamp. When
+  half an employer's pages carry one date, none is used (Equinix).
 - "Not fetched" is not "missed": searches by term leave out most of a
   large employer on purpose. Only a "yes" makes one a miss.
-- A first live check (2026-12-21) found a likely one: Trane Technologies' "Product
-  Management Leader - CDU" (JR-3747, Dallas, posted 2026-10-23), in neither
-  the run's fetch nor the records, nor under any Trane or Dallas location
-  among the remembered drops. Six of the board's ten Trane searches are
-  cut short (120 of 1,727 results read).
+- A miss needs its cause established before a fix. The first one (Trane
+  Technologies' "Product Management Leader - CDU", JR-3747, Dallas, Workday
+  start date 2026-05-04) is in no saved Workday fetch (21, from 2026-11-29 to
+  12-21), stored record or titled drop. Measured on 2026-12-21, its page was
+  live and open, but Workday's own search returned it for none of our ten
+  terms, its title or its id, while two other ids were found. Seven terms were
+  read to the end, so reading further would not have found it that day. Why it
+  was never collected before is unknown.
+- Nothing here extends beyond the employers sampled: no rate for the market,
+  or for employers of the same kind.
 - The numbers are small. Zero "yes" in 20 rejects still allows a true rate of
   about 14% (95% upper bound). Say so rather than "none missed".
 - `state/eval_log.json` holds everything shown. Shown and not graded is
@@ -132,3 +144,15 @@ appends a row to `state/metrics.json` (`src/metrics.py`).
 | Value of each channel | `fits`, with every channel in `channels` and later in `channels_of_recent_fits`; a single one after 14 days is that channel's own |
 
 `posted` is null when the source gives no date: unknown, not zero days.
+
+For the review on 2027-01-18 (owner, 2026-12-21):
+
+- Report apart, never as one figure: **discovery** (did we collect it, and
+  how long after `posted`), **ranking** (what it was rated), **notification**
+  (`found` to the digest that carried it, and the share out by the day after
+  posting) and **application attribution** (did he apply because of the
+  board; `eval/applications.json`, `surfaced_before_he_found_it`).
+- Also: rejects that later proved relevant, relevant postings missing from
+  the inventory, gaps by employer, repeated incidents and maintenance effort.
+- Every figure behind an architectural decision names its source records and
+  the code, saved query or written calculation that reproduces it.

@@ -141,6 +141,14 @@ def save_run() -> None:
 WATCH_PREFIX = "indeed-watch:"
 
 
+def watched() -> list[dict]:
+    """The latest run's Indeed watch, one {"source", "status"} per employer,
+    which summary() rolls into one row. An empty answer is normal here."""
+    runs = _load_runs()
+    return [{"source": k, "status": "failed" if not e["ok"] else "partial" if e.get("failed") else "ok"}
+            for k, e in (runs[-1]["sources"] if runs else {}).items() if k.startswith(WATCH_PREFIX)]
+
+
 def summary() -> list[dict]:
     """Latest status per source, plus the last date it produced results.
 

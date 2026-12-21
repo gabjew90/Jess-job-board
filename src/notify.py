@@ -29,6 +29,9 @@ def dashboard_url() -> str:
 log = logging.getLogger(__name__)
 
 
+MAX_BODY = 65000    # GitHub refuses an issue body over 65,536 characters
+
+
 def _esc(text: str, limit: int = 0) -> str:
     text = (text or "").replace("\n", " ").strip()
     text = text[:limit] + "…" if limit and len(text) > limit else text
@@ -503,10 +506,22 @@ def post_issue(records: list[dict],
     token = os.environ.get("GITHUB_TOKEN")
     repo = os.environ.get("GITHUB_REPOSITORY")
     title = digest_title(records, closed_recs, digest_floor, theme) + _outage_flag(health_summary)
-    body = build_digest(records, health_summary, closed_recs,
-                        digest_floor, unresolved, audit_recs, discovered,
-                        reject_audit, screen_stats, theme, window_hours, cut_searches,
-                        silent, benchmark, chronic, sample, tracks)
+    build = lambda t: build_digest(records, health_summary, closed_recs,
+                                   digest_floor, unresolved, audit_recs, discovered,
+                                   reject_audit, screen_stats, theme, window_hours, cut_searches,
+                                   silent, benchmark, chronic, sample, t)
+    try:
+        body = build(tracks)
+        problem = "too long" if tracks and len(body) > MAX_BODY else ""
+    except Exception as e:  # noqa: BLE001 — retried without tracks, which raises if they were not at fault
+        body, problem = "", str(e) or type(e).__name__
+    if problem:
+        # The evaluation sections never cost the digest. Emptied in place, so
+        # the evaluation log does not say the postings were shown.
+        log.warning("Digest sent without evaluation tracks B and C: %s", problem)
+        for key in ("rejects", "absent"):
+            (tracks or {}).get(key, []).clear()
+        body = build(None)
 
     if not token or not repo:
         log.info("No GITHUB_TOKEN/GITHUB_REPOSITORY; printing digest instead.\n\n%s\n%s", title, body)

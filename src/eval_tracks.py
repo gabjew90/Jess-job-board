@@ -22,14 +22,17 @@ import json
 import logging
 import random
 import re
+import threading
 import time
+from collections import Counter
 from datetime import date, datetime, timedelta
 from html import unescape
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 import requests
 
+from . import health as health_mod
 from .eval_sample import week
 from .util import company_key
 
@@ -62,7 +65,13 @@ TROUBLE = {"failed": "failed", "empty": "returned nothing", "partial": "partly f
 PAGES_PER_EMPLOYER = 30     # sitemap postings looked up a week, each
 EMPLOYERS_PER_WEEK = 3
 FRESH_DAYS = 2              # the Workday cache may be this old
-TIME_LIMIT_S = 90           # an employer
+TIME_LIMIT_S = 90           # an employer, between pages
+HARD_LIMIT_S = 120          # ... and whatever it is doing: the digest waits for this
+START = date(2026, 12, 21)  # rotations count weeks from here; ISO weeks restart in January
+
+
+def _weeks(now: datetime) -> int:
+    return (now.date() - START).days // 7
 
 
 def is_lead(title: str) -> bool:
@@ -99,6 +108,9 @@ def draw_rejects(rows: list[dict], config: dict, size: int, now: datetime,
     rng = random.Random("B" + week(now))
     for _, pool in pools:
         rng.shuffle(pool)
+    # More pools than slots: a different one goes without each week.
+    turn = _weeks(now) % len(pools)
+    pools = pools[turn:] + pools[:turn]
     out, taken = [], set()
     while len(out) < size and any(pool for _, pool in pools):
         for name, pool in pools:
@@ -114,18 +126,51 @@ def draw_rejects(rows: list[dict], config: dict, size: int, now: datetime,
 
 # ---- C: discovery ------------------------------------------------------------
 
+# A requisition code: letters and digits, however few ("JR-3747", "JR-94",
+# "R2026-2427"), or 6+ digits alone ("92503877", GE Vernova's "26-2846"), so
+# no five-digit zip code counts.
+_REQ = re.compile(r"[A-Za-z]{1,4}(?:-\d{2,}|\d{3,})(?:-\d+)*|\d{2}-\d{4,}(?:-\d+)*|\d{6,}(?:-\d+)*")
+_HEX = re.compile(r"(?=.*[A-Fa-f])(?=.*\d)(?:[0-9A-Fa-f]{32}|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})")
+_ID_PARAM = re.compile(r"(?:gh_|rx_|career_)?(?:job|req|requisition|posting)?_?(?:req_)?j?id", re.I)
+_AGGREGATORS = ("indeed.com", "linkedin.com")
+
+
+def _code(text: str) -> str:
+    """One spelling for a requisition: no dashes, no copy number. Workday
+    adds "-1" when it posts one again; the number after a bare year
+    (QTS's "R2026-15") is not a copy number; "JR-2026-1" has one."""
+    short = re.sub(r"-\d{1,2}$", "", text)
+    if re.search(r"\d{2}", short) and not re.fullmatch(r"[A-Za-z]*20\d\d", short):
+        text = short
+    return text.replace("-", "").upper()
+
+
 def _ids(url: str) -> set[str]:
-    """A posting's own numbers: any run of 6+ digits (shorter ones are zip
-    codes), and the requisition, digits only, where a career site or Workday
-    puts it ("/job/JR-12528", "_R2026-2427-1")."""
+    """The employer's own ids in a posting link, read only where career sites
+    put them: a whole path segment ("/job/JR-3747/"), the digits a segment
+    opens with ("/893398782239-senior-engineer"), the end of a Workday path
+    ("_JR-3747-1") and id parameters. Numbers inside a title or place (zip
+    codes, "500-MW") and an aggregator's own ids are not read."""
     parts = urlsplit(url or "")
-    path = unquote(parts.path)
-    out = set(re.findall(r"\d{6,}", path + "?" + parts.query))
-    for code in (re.findall(r"/job/([A-Za-z]{0,3}-?\d[\d-]*)(?=/|$)", path)
-                 + re.findall(r"_([A-Za-z]{0,3}-?\d[\d-]*?)(?:-\d{1,2})?/?$", path)):
-        digits = re.sub(r"\D", "", code)
-        if len(digits) >= 5:
-            out.add(digits)
+    host = (parts.hostname or "").lower()
+    if any(host == a or host.endswith("." + a) for a in _AGGREGATORS):
+        return set()
+    segments = [x for x in unquote(parts.path).split("/") if x]
+    out = set()
+    if host.endswith(".myworkdayjobs.com"):
+        while segments and segments[-1].lower() in ("apply", "applymanually", "autofillwithresume"):
+            segments.pop()
+        code = segments[-1].rpartition("_")[2] if segments and "_" in segments[-1] else ""
+        return {_code(code)} if _REQ.fullmatch(code) else set()
+    params = [v for k, v in parse_qsl(parts.query) if _ID_PARAM.fullmatch(k)]
+    for text in segments + params:
+        # Apple appends a location to the posting's number: "200676091-3810".
+        if m := re.match(r"(\d{6,})(?=-|$)", text):
+            out.add(m[1])
+        elif _HEX.fullmatch(text):
+            out.add(text.upper())
+        elif _REQ.fullmatch(text):
+            out.add(_code(text))
     return out
 
 
@@ -159,17 +204,22 @@ def _norm(title: str) -> str:
 
 
 def page_facts(html: str) -> dict:
-    """Title, country ("US" if any place is, "other", or "") and posting date
-    off a posting page."""
+    """Title, country ("US" if any place is, "other", or "") and date off a
+    posting page. Sites restamp "datePosted", so the earliest of the dates a
+    page gives is taken; even that may be later than the first posting."""
     title = re.search(r"<title[^>]*>([^<]+)", html)
     codes = {c.strip().upper() for c in re.findall(
         r'addressCountry"\s*(?::|content=)\s*(?:\{[^}]*?"name"\s*:\s*)?"([^"]+)"', html)
         + re.findall(r"iso-country-(\w+)", html)} - {""}
     us = codes & {"US", "USA", "UNITED STATES", "UNITED STATES OF AMERICA"}
-    posted = re.search(r'datePosted"\s*(?::|content=)\s*"([^"]+)"', html)
-    name = re.split(r"\s+\|\s+|\s+Job Details\b|\s+- Jobs - ", unescape(title.group(1)))[0] if title else ""
-    return {"title": name.strip(), "country": "US" if us else "other" if codes else "",
-            "posted": posted.group(1)[:28] if posted else ""}
+    days = [_day(m[1]) for key in ("datePosted", "postedDate", "dateCreated", "postDateInGMT")
+            if (m := re.search(key + r'\\?"\s*(?::|content=)\s*\\?"([^"\\]+)', html))]
+    text = unescape(title.group(1)).strip() if title else ""
+    # What follows a separator is the site's name or the rest of the title.
+    cuts = [m.start() for m in re.finditer(r"\s+\|\s+|\s+Job Details\b|\s+- Jobs - ", text)]
+    names = [text[:c] for c in cuts] + [text]
+    return {"title": names[0], "names": names, "country": "US" if us else "other" if codes else "",
+            "posted": min(filter(None, days), default="")}
 
 
 def _day(posted: str) -> str:
@@ -181,6 +231,17 @@ def _day(posted: str) -> str:
                                  "%a %b %d %H:%M:%S %Y").strftime("%Y-%m-%d")
     except ValueError:
         return ""
+
+
+# A remembered drop: "2026-12-05 | v:1a2b3c4d | Title, cut at 90 @ Company".
+_MARK = re.compile(r"^\d{4}-\d\d-\d\d \| (?:v:\w+ \| )?")
+
+
+def _spellings(names: list[str]) -> set[str]:
+    """How the records may have a page's title: whole or cut at 90 characters,
+    with or without the place some sites add ("... in Dallas, Texas")."""
+    forms = [f for n in names for f in (n, re.sub(r" in [A-Z].*$", "", n))]
+    return {_norm(f[:cut]) for f in forms for cut in (None, 90)} - {""}
 
 
 def _known(name: str, rows: list[dict], seen: dict, screened: dict) -> tuple[dict, set]:
@@ -202,7 +263,7 @@ def _known(name: str, rows: list[dict], seen: dict, screened: dict) -> tuple[dic
             titles.add(_norm(r.get("title")))
             ids.update(dict.fromkeys(_ids(r.get("url")) | _ids(r.get("apply_url")), "stored"))
     for mark in screened.values():      # dropped on an earlier run
-        title, at, company = str(mark).split(" | ")[-1].rpartition(" @ ")
+        title, at, company = _MARK.sub("", str(mark)).rpartition(" @ ")
         if at and company_key(company) == key:
             titles.add(_norm(title))
     return ids, titles
@@ -235,6 +296,7 @@ def check(employer: dict, rows: list[dict], seen: dict, now: datetime, get=_get,
     picked = [(u, "leads") for u in leads[:n]]
     picked += [(u, "others") for u in others[:PAGES_PER_EMPLOYER - len(picked)]]
     rng.shuffle(picked)     # so a check cut short is short of both
+    pages = []
     for url, group in picked:
         if time.monotonic() > deadline:
             out["cut_short"] = True
@@ -242,11 +304,10 @@ def check(employer: dict, rows: list[dict], seen: dict, now: datetime, get=_get,
         try:
             facts = page_facts(get(url))
         except (requests.RequestException, ValueError, KeyError):
-            facts = {"title": ""}
+            facts = {"title": "", "names": []}
         time.sleep(pause)
         slug = _slug(url)
-        bare = re.sub(r" in [A-Z].*$", "", facts["title"])      # "... in Dallas, Texas"
-        words = set(_norm(bare).split())
+        words = set(_norm(re.sub(r" in [A-Z].*$", "", facts["title"])).split())
         # A closed posting often answers with a generic page ("Careers at X").
         if len(words & set(_norm(slug).split())) * 2 < len(words) or not words:
             out["unreadable"] += 1
@@ -256,19 +317,25 @@ def check(employer: dict, rows: list[dict], seen: dict, now: datetime, get=_get,
             out["foreign"] += 1
             continue
         out["country_unknown"] += not country
+        pages.append((url, group, facts, country))
+    # Half the pages dated the same day: the site restamped them.
+    days = Counter(f["posted"] for _, _, f, _ in pages if f["posted"])
+    restamped = sum(days.values()) >= 5 and max(days.values()) * 2 >= sum(days.values())
+    out["dates_unreliable"] = restamped
+    for url, group, facts, country in pages:
         state = next((ids[i] for i in sorted(_ids(url)) if i in ids), None)
-        posted = _day(facts["posted"])
-        if state is None and titles & {_norm(facts["title"]), _norm(bare)}:
+        posted = "" if restamped else facts["posted"]
+        if state is None and titles & _spellings(facts["names"]):
             state = "unclear"
-        if state is None and posted and posted > fresh:
+        if state is None and posted > fresh:
             state = "too new"           # the next fetch may bring it
-        if state is None and (not posted or posted <= unnamed):
-            state = "unclear"           # may be one of the unnamed old drops
+        if state is None and posted <= unnamed:
+            state = "absent_old"        # or undated: may be one of the unnamed old drops
         state = state or "absent"
         out[group][state] = out[group].get(state, 0) + 1
-        if state == "absent":
+        if state in ("absent", "absent_old"):
             out["absent"].append({"title": facts["title"], "url": url, "company": name,
-                                  "posted": facts["posted"], "country": country,
+                                  "posted": posted, "country": country, "state": state,
                                   "lead": group == "leads"})
     if not (out["leads"] or out["others"] or out["foreign"]):
         raise ValueError("no posting page could be read")
@@ -278,12 +345,40 @@ def check(employer: dict, rows: list[dict], seen: dict, now: datetime, get=_get,
 def _trouble(name: str, health: list[dict], workday: bool = False) -> str:
     """The worst of "failed", "empty" and "partial" among the employer's own
     sources this run: what one did not return may only be late. A block often
-    shows as empty answers. A late Workday cache counts for `workday` ones."""
-    key = re.sub(r"\W", "", company_key(name)).lower()
-    found = {s.get("status") for s in health
-             if key in re.sub(r"\W", "", s["source"]).lower()
-             or (workday and s["source"].startswith("workday-cache"))}
+    shows as empty answers. A late Workday cache counts for `workday` ones.
+    An employer with no source of its own is judged by its Indeed watch."""
+    plain = lambda text: re.sub(r"\W", "", text).lower()
+    key = plain(company_key(name))
+    own = [s for s in health if not s["source"].startswith(health_mod.WATCH_PREFIX)
+           and key in plain(s["source"])]
+    if not own:
+        own = [s for s in health if s["source"].startswith(health_mod.WATCH_PREFIX)
+               and key in plain(s["source"].split(":", 1)[1])]
+    own += [s for s in health if workday and s["source"].startswith("workday-cache")]
+    found = {s.get("status") for s in own}
     return next((bad for bad in ("failed", "empty", "partial") if bad in found), "")
+
+
+def _within(seconds: float, work):
+    """work()'s result, or TimeoutError once `seconds` have passed, whatever
+    it is waiting for: requests' timeout does not bound a slow download. The
+    thread left behind only reads, and ends with the process."""
+    box: dict = {}
+
+    def run():
+        try:
+            box["result"] = work()
+        except Exception as e:  # noqa: BLE001 — raised below, in the caller
+            box["error"] = e
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    thread.join(seconds)
+    if "error" in box:
+        raise box["error"]
+    if "result" not in box:
+        raise TimeoutError(f"not finished after {seconds:.0f} s")
+    return box["result"]
 
 
 def discovery(config: dict, rows: list[dict], seen: dict, now: datetime, get=_get,
@@ -292,18 +387,17 @@ def discovery(config: dict, rows: list[dict], seen: dict, now: datetime, get=_ge
     employers = config.get("coverage_sitemaps", [])
     if not employers:
         return []
-    # Weeks since the stabilization period began, not the ISO week number,
-    # which starts over in January.
-    start = (now.date() - date(2026, 12, 21)).days // 7 * EMPLOYERS_PER_WEEK
+    start = _weeks(now) * EMPLOYERS_PER_WEEK
     workday = {company_key(b.get("company", "")) for b in config.get("workday_boards", [])}
     picked = dict.fromkeys((start + i) % len(employers) for i in range(EMPLOYERS_PER_WEEK))
     out = []
     for i in picked:
         name = employers[i].get("company", "?")
         try:
-            out.append(check(employers[i], rows, seen, now, get,
-                             time.monotonic() + TIME_LIMIT_S, screened=screened,
-                             troubled=_trouble(name, health, company_key(name) in workday)))
+            troubled = _trouble(name, health, company_key(name) in workday)
+            out.append(_within(HARD_LIMIT_S, lambda: check(
+                employers[i], rows, seen, now, get, time.monotonic() + TIME_LIMIT_S,
+                screened=screened, troubled=troubled)))
         except Exception as e:  # noqa: BLE001 — a measurement never fails the run
             log.warning("Coverage check of %s failed: %s", name, e)
             out.append({"employer": name, "error": str(e)[:200]})
@@ -318,7 +412,7 @@ def draw_absent(checks: list[dict], size: int, now: datetime) -> list[dict]:
     keep = min(1, len(others)) if size > 1 else 0       # one slot whatever the title says
     pool = leads[:size - keep] + others
     return [{"title": a["title"], "company": a["company"], "url": a["url"], "location": "",
-             "_id": hashlib.sha1(a["url"].encode()).hexdigest()[:16], "_shown": "C:absent"}
+             "_id": hashlib.sha1(a["url"].encode()).hexdigest()[:16], "_shown": f"C:{a['state']}"}
             for a in pool[:size]]
 
 
@@ -361,11 +455,12 @@ def coverage_line(c: dict) -> str:
         return f"{c['employer']}: could not be checked this week"
 
     def counts(group: dict) -> str:
-        stored, absent, unclear, late = (
-            group.get(k, 0) for k in ("stored", "absent", "unclear", "too new"))
+        stored, absent, old, unclear, late = (
+            group.get(k, 0) for k in ("stored", "absent", "absent_old", "unclear", "too new"))
         total = sum(group.values())
-        return (f"{total} looked up: {stored} stored, {total - stored - absent - unclear - late} filtered out, "
-                f"{absent} not fetched" + (f", {unclear} unclear" if unclear else "")
+        return (f"{total} looked up: {stored} stored, {total - stored - absent - old - unclear - late} filtered out, "
+                f"{absent} not fetched" + (f", {old} not on record (old or undated, cause unknown)" if old else "")
+                + (f", {unclear} unclear" if unclear else "")
                 + (f", {late} posted too recently to tell" if late else ""))
 
     return (f"{c['employer']} ({c['listed']} listed). Relevant-looking titles, {counts(c['leads'])}. "
