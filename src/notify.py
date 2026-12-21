@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 import requests
 
 from .models import Job
-from . import eval_sample, health, state, themes
+from . import eval_sample, eval_tracks, health, state, themes
 from .util import best_link
 from .dashboard import BAND_SCORE, GROUP_NAMES, REPO, _band, _merge_similar, _reason, place_summary
 
@@ -147,7 +147,7 @@ def build_digest(records: list[dict],
                  silent: list[dict] | None = None,
                  benchmark: dict | None = None,
                  chronic: list[dict] | None = None,
-                 sample: list[dict] | None = None) -> str:
+                 sample: list[dict] | None = None, tracks: dict | None = None) -> str:
     """Render the digest from STATE RECORDS covering a rolling window, so a
     posting appears in every digest for 24h. Runs fire several times a day
     (GitHub's cron is erratic); a run-scoped digest meant anything found
@@ -342,18 +342,32 @@ def build_digest(records: list[dict],
                 lines.append(f"- **{kind}** ({len(group)}): " + "; ".join(
                     s["company"] + (f" ({s['note']})" if s["note"] and kind != "unverified" else "")
                     for s in group))
+    now = datetime.now(timezone.utc)
+    graded = lambda r: (f"- [{_esc(r.get('title'), 70)}]({best_link(r)})"
+                        + _dots(_esc(r.get("company")), _place(r)))
+    taps = lambda r: (f" — [✓ yes]({eval_sample.grade_url(REPO, r, 'yes', now)}) · "
+                      f"[✗ no]({eval_sample.grade_url(REPO, r, 'no', now)})")
     if sample:
-        now = datetime.now(timezone.utc)
         lines.append("\n## 🎯 Weekly sample: would you want to see these?\n")
         lines.append("A few postings drawn at random across the ratings, to measure the "
                      "board, not to steer it: one tap each, nothing else needed. The "
                      "answers never change a rating.")
         for r in sample:
-            lines.append(f"- [{_esc(r.get('title'), 70)}]({best_link(r)})"
-                         + _dots(_esc(r.get('company')), _place(r))
-                         + f" · rated {r.get('band')} — "
-                         f"[✓ yes]({eval_sample.grade_url(REPO, r, 'yes', now)}) · "
-                         f"[✗ no]({eval_sample.grade_url(REPO, r, 'no', now)})")
+            lines.append(graded(r) + f" · rated {r.get('band')}" + taps(r))
+    if tracks and tracks["rejects"]:
+        lines.append("\n## 🎯 Weekly sample: rightly filtered out?\n")
+        lines.append("Postings the filters turned away before any rating. Tap ✓ if you "
+                     "would have wanted to see it.")
+        for r in tracks["rejects"]:
+            lines.append(graded(r) + f" · {r['_path'].replace('_', ' ')}" + taps(r))
+    if tracks and tracks["checks"]:
+        lines.append("\n## 🎯 Weekly check: employers' own listings against the board\n")
+        lines.append("A sample of each employer's public list, which the watcher does not "
+                     "otherwise read. Most large employers' roles are left unfetched on purpose.")
+        lines += [f"- {_esc(eval_tracks.coverage_line(c), 420)}" for c in tracks["checks"]]
+        if tracks["absent"]:
+            lines.append("\nNot fetched this run and not on record. Would you want to see these?\n")
+            lines += [graded(r) + taps(r) for r in tracks["absent"]]
     if benchmark and (benchmark.get("pending") or benchmark.get("lost")):
         lines.append("\n## 🎯 Weekly check: applications\n")
         if benchmark.get("lost"):
@@ -484,7 +498,7 @@ def post_issue(records: list[dict],
                silent: list[dict] | None = None,
                benchmark: dict | None = None,
                chronic: list[dict] | None = None,
-               sample: list[dict] | None = None) -> bool:
+               sample: list[dict] | None = None, tracks: dict | None = None) -> bool:
     """Post the digest issue; True when GitHub created it."""
     token = os.environ.get("GITHUB_TOKEN")
     repo = os.environ.get("GITHUB_REPOSITORY")
@@ -492,7 +506,7 @@ def post_issue(records: list[dict],
     body = build_digest(records, health_summary, closed_recs,
                         digest_floor, unresolved, audit_recs, discovered,
                         reject_audit, screen_stats, theme, window_hours, cut_searches,
-                        silent, benchmark, chronic, sample)
+                        silent, benchmark, chronic, sample, tracks)
 
     if not token or not repo:
         log.info("No GITHUB_TOKEN/GITHUB_REPOSITORY; printing digest instead.\n\n%s\n%s", title, body)

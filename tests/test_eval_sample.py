@@ -55,7 +55,7 @@ def test_tally_counts_the_last_grade_per_posting():
                "author_association": "NONE", "user": {"login": "stranger"}},
               {"created_at": "6", "body": "unrelated", **own}]
     assert es.tally(issues, ["jess"]) == {"weak": {"yes": 1, "no": 0}, "top": {"yes": 1, "no": 1}}
-    assert "top       1/2 wanted (50%)" in es.report(es.tally(issues, ["jess"]))
+    assert "top                    1/2 wanted (50%)" in es.report(es.tally(issues, ["jess"]))
 
 
 def test_digest_section():

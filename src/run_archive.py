@@ -141,3 +141,11 @@ def add_bands(seen: dict, path: Path = ARCHIVE) -> None:
 def read(path: Path = ARCHIVE) -> list[dict]:
     with gzip.open(path, "rt", encoding="utf-8") as f:
         return [json.loads(line) for line in f]
+
+
+def rows_or_empty(path: Path = ARCHIVE) -> list[dict]:
+    """This run's rows, or [] when the archive could not be written."""
+    try:
+        return read(path)
+    except (OSError, ValueError):
+        return []

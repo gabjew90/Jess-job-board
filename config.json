@@ -794,5 +794,33 @@
   ],
   "tier1_employers": [],
   "tier1_permissive": false,
-  "eval_sample_size": 8
+  "eval_sample_size": 5,
+  "eval_reject_size": 4,
+  "eval_absent_size": 3,
+  "coverage_sitemaps": [
+    {
+      "company": "QTS",
+      "sitemap": "https://careers.qtsdatacenters.com/us/en/sitemap_index.xml"
+    },
+    {
+      "company": "GE Vernova",
+      "sitemap": "https://careers.gevernova.com/sitemap.xml"
+    },
+    {
+      "company": "NextEra Energy",
+      "sitemap": "https://jobs.nexteraenergy.com/sitemap.xml"
+    },
+    {
+      "company": "Microsoft",
+      "sitemap": "https://apply.careers.microsoft.com/careers/sitemap.xml"
+    },
+    {
+      "company": "Equinix",
+      "sitemap": "https://careers.equinix.com/sitemap.xml"
+    },
+    {
+      "company": "Xcel Energy",
+      "sitemap": "https://jobs.xcelenergy.com/sitemap.xml"
+    }
+  ]
 }

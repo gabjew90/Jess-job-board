@@ -66,7 +66,7 @@ def draw(seen: dict, size: int, now: datetime, days: int = 7) -> list[dict]:
 
 def grade_url(repo: str, rec: dict, grade: str, now: datetime) -> str:
     title = f"eval: {rec.get('title', '')[:70]} @ {rec.get('company', '')[:40]}"
-    body = BODY.format(grade=grade, job_id=rec.get("_id", ""), band=rec.get("band", "?"),
+    body = BODY.format(grade=grade, job_id=rec.get("_id", ""), band=rec.get("_shown") or rec.get("band", "?"),
                        week=week(now))
     return (f"https://github.com/{repo}/issues/new?labels={LABEL}"
             f"&title={quote(title)}&body={quote(body)}")
@@ -75,9 +75,9 @@ def grade_url(repo: str, rec: dict, grade: str, now: datetime) -> str:
 def tally(issues: list[dict], authors=()) -> dict[str, dict[str, int]]:
     """{band: {"yes": n, "no": n}} from eval issues by the owner, a
     collaborator or one of `authors` (config "feedback_authors"); the last
-    grade per posting counts."""
+    grade per posting and track counts."""
     from .feedback import TRUSTED
-    last: dict[str, tuple[str, str]] = {}
+    last: dict[tuple, tuple[str, str]] = {}
     for i in sorted(issues, key=lambda i: i.get("created_at", "")):
         if (i.get("author_association") not in TRUSTED
                 and (i.get("user") or {}).get("login") not in set(authors)):
@@ -85,9 +85,10 @@ def tally(issues: list[dict], authors=()) -> dict[str, dict[str, int]]:
         body = i.get("body") or ""
         grade = re.search(r"^Eval:\s*(yes|no)\b", body, re.M | re.I)
         job = re.search(r"<!-- eval-job: (\S+) -->", body)
-        band = re.search(r"Shown as (\w+)", body)
+        band = re.search(r"Shown as ([\w:/-]+)", body)
         if grade and job and band:
-            last[job.group(1)] = (band.group(1), grade.group(1).lower())
+            track = band.group(1) if ":" in band.group(1) else "A"
+            last[job.group(1), track] = (band.group(1), grade.group(1).lower())
     out: dict[str, dict[str, int]] = {}
     for band, grade in last.values():
         out.setdefault(band, {"yes": 0, "no": 0})[grade] += 1
@@ -96,11 +97,12 @@ def tally(issues: list[dict], authors=()) -> dict[str, dict[str, int]]:
 
 def report(counts: dict[str, dict[str, int]]) -> str:
     lines = []
-    for band in ("top", "strong", "possible", "weak", "misfit"):
+    bands = ("top", "strong", "possible", "weak", "misfit")
+    for band in (*bands, *sorted(set(counts) - set(bands))):   # then tracks B and C
         c = counts.get(band)
         if c:
             n = c["yes"] + c["no"]
-            lines.append(f"{band:9} {c['yes']}/{n} wanted ({100 * c['yes'] // n}%)")
+            lines.append(f"{band:22} {c['yes']}/{n} wanted ({100 * c['yes'] // n}%)")
     return "\n".join(lines) or "No graded sample yet."
 
 
