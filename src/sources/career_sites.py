@@ -514,6 +514,11 @@ def _in_country(place: str, country: str) -> bool:
     return country in place or (country == "United States" and place.startswith("US,"))
 
 
+# Seconds to wait before asking an Eightfold site again after it refused
+# the run's first search.
+EIGHTFOLD_RETRY_WAIT = 60
+
+
 def fetch_eightfold(entry: dict, terms: list[str]) -> list[Job]:
     """Eightfold career sites (NVIDIA, Micron, HP): the employer's own job
     search in front of Workday. `base` is the site, `domain` the employer's
@@ -527,13 +532,28 @@ def fetch_eightfold(entry: dict, terms: list[str]) -> list[Job]:
     # 13 of 15 terms stopped at 20 of up to 594 results, 2026-12-19).
     pages = entry.get("pages", PAGES_PER_TERM)
     found: dict[str, dict] = {}
+    waited = False
+
+    def get(params: dict) -> requests.Response:
+        """NVIDIA refused the run's first search with 429 in 2 of 4 runs
+        (2026-12-17 to 21) and answered the next ones: a refusal before
+        anything is found waits and asks once more, once a run."""
+        nonlocal waited
+        url = f"{base}/api/pcsx/search"
+        resp = requests.get(url, headers=HEADERS, timeout=30, params=params)
+        if resp.status_code == 429 and not found and not waited:
+            waited = True
+            log.warning("eightfold:%s: refused first search; retrying in %ds",
+                        entry["company"], EIGHTFOLD_RETRY_WAIT)
+            time.sleep(EIGHTFOLD_RETRY_WAIT)
+            resp = requests.get(url, headers=HEADERS, timeout=30, params=params)
+        return resp
 
     def search(term: str) -> None:
         read = 0
         for page in range(pages):
-            resp = requests.get(f"{base}/api/pcsx/search", headers=HEADERS, timeout=30,
-                                params={"domain": domain, "query": term, "start": page * 10,
-                                        "location": country})
+            resp = get({"domain": domain, "query": term, "start": page * 10,
+                        "location": country})
             resp.raise_for_status()
             data = resp.json()["data"]
             positions = data["positions"]

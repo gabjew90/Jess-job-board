@@ -185,3 +185,12 @@ def test_a_refusal_never_reads_as_a_closed_role(monkeypatch):
     assert expiry._microsoft_alive("https://apply.careers.microsoft.com/careers/job/1") is None and len(asked) == 2
     monkeypatch.setattr(h, "microsoft_refusing", True)
     assert expiry._microsoft_alive("https://apply.careers.microsoft.com/careers/job/1") is None and len(asked) == 2
+
+
+def test_microsoft_searches_its_own_terms_when_configured(monkeypatch):
+    asked = []
+    monkeypatch.setattr(h, "fetch_microsoft", lambda terms, config: asked.append(terms) or [])
+    monkeypatch.setattr(h, "FETCHERS", {})
+    h.fetch({"hyperscalers": {"microsoft": True}, "search_terms": ["a", "b"], "microsoft_terms": ["b"]})
+    h.fetch({"hyperscalers": {"microsoft": True}, "search_terms": ["a", "b"]})
+    assert asked == [["b"], ["a", "b"]]

@@ -366,7 +366,9 @@ def fetch(config: dict) -> list[Job]:
     jobs: list[Job] = []
     if enabled.get("microsoft"):
         try:
-            jobs.extend(fetch_microsoft(config["search_terms"], config))
+            # "microsoft_terms": the searches that found good roles in the
+            # pilot; each search past page 1 or the fifth drew refusals.
+            jobs.extend(fetch_microsoft(config.get("microsoft_terms") or config["search_terms"], config))
         except Exception as e:  # noqa: BLE001 - per-source isolation by design
             log.warning("SOURCE FAILURE microsoft: %s", e)
             health.record("microsoft", ok=False, error=e)

@@ -119,6 +119,14 @@ costs one request per board per run; a phrase added here costs one Indeed
 search, and reports its own health as `jobspy:indeed:<phrase>`. This board
 does not set it.
 
+**CEDAR dropped (2026-12-21).** CEDAR's Workday site
+(chirisatechnologyparks) has shown Workday's maintenance page since
+2026-12-05; its board is removed and its one listed role closed. Add the
+board back if the site returns. Shared code from the same change: an
+Eightfold site that refuses a run's first search is asked again once after
+60s, and an optional `microsoft_terms` list replaces `search_terms` for the
+Microsoft searches (this board does not set it).
+
 **Coverage doctrine**: every company worth watching either has a direct
 board entry (`ats_boards` / `workday_boards` / `successfactors_boards` /
 `career_sites`) OR belongs in `indeed_company_watch`, which runs a targeted
