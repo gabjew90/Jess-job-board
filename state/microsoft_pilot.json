@@ -1,5 +1,5 @@
 {
- "turn": 5,
+ "turn": 6,
  "runs": [
   {
    "date": "2026-12-17 01:05",
@@ -510,6 +510,52 @@
     {
      "term": "energy project development",
      "page": 2,
+     "ids": [],
+     "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-22 01:52",
+   "depth": 2,
+   "counts": false,
+   "requests": 8,
+   "refused": 7,
+   "stopped": true,
+   "descriptions": 0,
+   "searches": [
+    {
+     "term": "energy project development",
+     "page": 1,
+     "ids": [],
+     "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
+    },
+    {
+     "term": "power infrastructure development",
+     "page": 1,
+     "ids": [
+      "1970393556869925",
+      "1970393556941916",
+      "1970393557071868",
+      "1970393557076181",
+      "1970393557006864",
+      "1970393557132021",
+      "1970393557076103",
+      "1970393556943137",
+      "1970393557109260",
+      "1970393557070075"
+     ],
+     "total": 610
+    },
+    {
+     "term": "power project development",
+     "page": 1,
+     "ids": [],
+     "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
+    },
+    {
+     "term": "data center power",
+     "page": 1,
      "ids": [],
      "error": "429 Client Error: Too Many Requests for url: https://apply.careers.microsoft.com"
     }
