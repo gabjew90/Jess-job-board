@@ -6,8 +6,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import (app_benchmark, dashboard, descriptions, discovery, eval_sample, expiry,
-               feedback, filters, health, notify, run_archive, screen,
+from . import (app_benchmark, dashboard, descriptions, discovery, eval_sample,
+               eval_tracks, expiry, feedback, filters, health, metrics, notify, run_archive, screen,
                state as state_mod, triage)
 from .models import Job
 from .util import Opening, company_key, shared_text, workday_public_url
@@ -61,6 +61,7 @@ def relevant_by_source(kept: list[Job], config: dict) -> dict[str, int]:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    started = datetime.now(timezone.utc)
     config = json.loads(Path("config.json").read_text())
 
     raw = (jobspy_source.fetch(config) + hyperscalers.fetch(config)
@@ -326,6 +327,8 @@ def main() -> None:
     # same day posts nothing; what it found waits for the next digest,
     # which covers everything since the one before. Applied roles never
     # appear. Closures likewise accumulate until a digest reports them.
+    archive = run_archive.rows_or_empty()
+    digest_sent = False
     now = datetime.now(timezone.utc)
     today = now.strftime("%Y-%m-%d")
     last = state_mod.last_digest()
@@ -372,10 +375,12 @@ def main() -> None:
         weekly_due = state_mod.last_weekly() != eval_sample.week(now)
         chronic = [c for c in health.chronic(config)
                    if weekly_due or c["reached"].replace(" ", "T") > since[:16]]
-        sample = []
+        sample, tracks = [], {"rejects": [], "checks": [], "absent": []}
         if weekly_due:
             benchmark = app_benchmark.weekly(config, seen)
             sample = eval_sample.draw(seen, int(config.get("eval_sample_size", 0)), now)
+            tracks = eval_tracks.weekly(config, seen, archive, now,
+                                        screen.load(), health.summary() + health.watched())
             # Searches cut short where what was read was mostly on-topic:
             # weekly, as most sources are cut every day.
             cut_searches = [s for s in health.summary() if s.get("missing")]
@@ -397,7 +402,8 @@ def main() -> None:
                              reject_audit, screen_stats, theme=config.get("theme"),
                              window_hours=hours, cut_searches=cut_searches,
                              silent=silent, benchmark=benchmark, chronic=chronic,
-                             sample=sample):
+                             sample=sample, tracks=tracks):
+            digest_sent = True
             for r in closed_list:
                 r["closed_notified"] = str(r.get("closed", ""))[:10]
             for r in seen.values():   # announced, or not worth a line
@@ -412,8 +418,13 @@ def main() -> None:
             mark(now.strftime("%Y-%m-%dT%H:%M:%SZ"))
             if weekly_due:
                 state_mod.mark_weekly(eval_sample.week(now))
+                eval_tracks.record(now, sample, tracks)
     else:
         log.info("No new or closed postings since the last digest; skipping notification.")
+    metrics.add(started=started, now=datetime.now(timezone.utc), archive=archive, raw=raw,
+                merged=merged, new_ids=new_ids, before=bands_before, seen=seen, screen_stats=screen_stats,
+                scored=len(to_score), health=health.summary(), digest=digest_sent,
+                chunk=triage.CHUNK)
 
 
 def dry_report(scored: list[Job], before: dict, seen: dict, new_ids: set, screen_stats: dict,
