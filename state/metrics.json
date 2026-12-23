@@ -1,0 +1,666 @@
+[
+ {
+  "at": "2026-12-23T00:24:46Z",
+  "minutes": 28.2,
+  "digest": true,
+  "new": 66,
+  "scored": 69,
+  "scoring_calls": 2,
+  "screen": {
+   "screened": 309,
+   "rescued": 16,
+   "dropped": 63,
+   "held": 274,
+   "stale": 1671,
+   "rejudged": 120,
+   "restored": 0
+  },
+  "ratings_by_path": {
+   "dropped_again": {
+    "turned_away": 120
+   },
+   "passed_screen": {
+    "weak": 6,
+    "possible": 1,
+    "misfit": 6,
+    "top": 1,
+    "strong": 2
+   },
+   "rescued": {
+    "misfit": 3,
+    "strong": 2,
+    "weak": 4,
+    "possible": 3,
+    "top": 2,
+    "tracked": 2
+   },
+   "shielded": {
+    "misfit": 12,
+    "weak": 17,
+    "possible": 3,
+    "top": 2,
+    "strong": 2
+   }
+  },
+  "second_look": [
+   {
+    "record": "58834e63ca11699a",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Sr. Manager- Mulesoft C4E Architecture & Platform Lead",
+    "company": "Mitsubishi Power Americas, Inc."
+   },
+   {
+    "record": "a2bf6e8ad3cd546d",
+    "path": "rescued",
+    "band": "strong",
+    "title": "Project Construction Manager",
+    "company": "Mitsubishi Power Americas, Inc."
+   },
+   {
+    "record": "bee418f8e44f8f04",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Contract Performance Manager",
+    "company": "GE Vernova"
+   },
+   {
+    "record": "9a70b29ccf2b3de4",
+    "path": "rescued",
+    "band": "possible",
+    "title": "Vice President, Construction, NA",
+    "company": "Vantage"
+   },
+   {
+    "record": "f330ae33209c7ed6",
+    "path": "rescued",
+    "band": "top",
+    "title": "Senior Director, Construction, NA",
+    "company": "Vantage"
+   },
+   {
+    "record": "9315e1b4a1f1d44a",
+    "path": "rescued",
+    "band": "possible",
+    "title": "Technical Program Manager, Design Engineering, NA",
+    "company": "Vantage"
+   },
+   {
+    "record": "df1b84bbc558118f",
+    "path": "rescued",
+    "band": "strong",
+    "title": "Principal - Supply Chain",
+    "company": "Avangrid"
+   },
+   {
+    "record": "db35bb23b08c11c5",
+    "path": "rescued",
+    "band": "top",
+    "title": "Development Project Manager (DC Construction TFO) ATL3",
+    "company": "QTS"
+   },
+   {
+    "record": "84b9c0becb603e9e",
+    "path": "rescued",
+    "band": "possible",
+    "title": "E&C Project Manager III/Sr/Staff",
+    "company": "Williams"
+   },
+   {
+    "record": "f2338e3b3e6d7c38",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Project Manager",
+    "company": "bp"
+   },
+   {
+    "record": "06115ac0b1c5c152",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Nuclear Engineer III OR Senior Engineer - Strategic Capital Project Engineering and Contract Workforce Coordination",
+    "company": "Duke Energy"
+   },
+   {
+    "record": "562518cba162756d",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Project Manager I/ Project Manager II",
+    "company": "Duke Energy"
+   },
+   {
+    "record": "4a774071ade7cfe0",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Principal PGD Engineer",
+    "company": "NextEra Energy"
+   },
+   {
+    "record": "132c76f113910b37",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Senior OEM Collaboration Project Manager",
+    "company": "NextEra Energy"
+   }
+  ],
+  "fits": [
+   {
+    "record": "0504dd76fe22b7f2",
+    "band": "top",
+    "title": "Technical Program Manager, Data Center Capacity Delivery",
+    "company": "Google",
+    "posted": "2026-12-21",
+    "found": "2026-12-23T00:15:20Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   },
+   {
+    "record": "3235a2ec83bc2be6",
+    "band": "strong",
+    "title": "Director, Pre-Construction, APAC",
+    "company": "Vantage Data Centers",
+    "posted": null,
+    "found": "2026-12-23T00:15:20Z",
+    "new": true,
+    "channels": [
+     "workday"
+    ]
+   },
+   {
+    "record": "5ca636653f5a62cd",
+    "band": "strong",
+    "title": "Senior Project Manager, Utilities",
+    "company": "Massachusetts Institute of Technology",
+    "posted": "2026-12-22",
+    "found": "2026-12-23T00:15:20Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   },
+   {
+    "record": "5f6248e6e08fc4a3",
+    "band": "top",
+    "title": "Construction Project Manager",
+    "company": "Microsoft",
+    "posted": "2026-12-15",
+    "found": "2026-12-23T00:15:20Z",
+    "new": true,
+    "channels": [
+     "microsoft"
+    ]
+   },
+   {
+    "record": "6bdcde1e72b3d177",
+    "band": "top",
+    "title": "Energy Project Manager \u2013 On Prem Power Execution",
+    "company": "Prologis",
+    "posted": "2026-12-22",
+    "found": "2026-12-23T00:15:20Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   },
+   {
+    "record": "6fb4c62d7224cd0a",
+    "band": "strong",
+    "title": "Dev Lab Ops Infrastructure Mgr, Development Lab Operations",
+    "company": "Amazon",
+    "posted": "2026-12-22",
+    "found": "2026-12-23T00:15:20Z",
+    "new": true,
+    "channels": [
+     "amazon"
+    ]
+   },
+   {
+    "record": "a2bf6e8ad3cd546d",
+    "band": "strong",
+    "title": "Project Construction Manager",
+    "company": "Mitsubishi Power Americas, Inc.",
+    "posted": "2026-12-22",
+    "found": "2026-12-23T00:15:20Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   },
+   {
+    "record": "b8974077c760e8ca",
+    "band": "strong",
+    "title": "Project Engineer Senior/Staff - Power Innovation",
+    "company": "Williams",
+    "posted": "2026-12-22",
+    "found": "2026-12-23T00:15:20Z",
+    "new": true,
+    "channels": [
+     "workday"
+    ]
+   },
+   {
+    "record": "db35bb23b08c11c5",
+    "band": "top",
+    "title": "Development Project Manager (DC Construction TFO) ATL3",
+    "company": "QTS",
+    "posted": "2026-12-22",
+    "found": "2026-12-23T00:15:20Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   },
+   {
+    "record": "df1b84bbc558118f",
+    "band": "strong",
+    "title": "Principal - Supply Chain",
+    "company": "Avangrid",
+    "posted": "2026-12-22",
+    "found": "2026-12-23T00:15:20Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   },
+   {
+    "record": "f330ae33209c7ed6",
+    "band": "top",
+    "title": "Senior Director, Construction, NA",
+    "company": "Vantage",
+    "posted": "2026-12-22",
+    "found": "2026-12-23T00:15:20Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   }
+  ],
+  "channels_of_recent_fits": {
+   "001b567fa54e0fc3": [
+    "workday"
+   ],
+   "010f5159a41fe421": [
+    "lever"
+   ],
+   "013857531cda1b52": [
+    "workday"
+   ],
+   "01924d7c874c19e4": [
+    "phenom",
+    "workday"
+   ],
+   "020151f683a8ab42": [
+    "workday"
+   ],
+   "02440e62631bcf40": [
+    "indeed"
+   ],
+   "024b900b5b7c1953": [
+    "amazon"
+   ],
+   "03d6bd054057495b": [
+    "ashby"
+   ],
+   "0504dd76fe22b7f2": [
+    "indeed"
+   ],
+   "086bf5da2beca917": [
+    "greenhouse"
+   ],
+   "0a41e32498c31d73": [
+    "workday"
+   ],
+   "0adc2e7b32f12d01": [
+    "workday"
+   ],
+   "0b6841fc6fb7cfad": [
+    "indeed",
+    "phenom"
+   ],
+   "0e9c771a10dea5de": [
+    "amazon"
+   ],
+   "0f3bd72a10c75041": [
+    "greenhouse"
+   ],
+   "0fc1f763102f4f8a": [
+    "phenom",
+    "workday"
+   ],
+   "1335504721943ca9": [
+    "greenhouse"
+   ],
+   "14224fe38989c7ca": [
+    "workday"
+   ],
+   "14644f204aff5116": [
+    "amazon"
+   ],
+   "15c093cd7c32d677": [
+    "greenhouse"
+   ],
+   "1afccd4b66119386": [
+    "greenhouse"
+   ],
+   "2017c2f3b8b72a7f": [
+    "amazon"
+   ],
+   "234c8d1196a3de16": [
+    "greenhouse"
+   ],
+   "267654f7aa0dfc3e": [
+    "greenhouse"
+   ],
+   "26e1fdce9f121266": [
+    "workday"
+   ],
+   "28dde4e8e27f3dd2": [
+    "greenhouse"
+   ],
+   "293d3c38af4d9ef0": [
+    "amazon"
+   ],
+   "2d18e8995d222ffd": [
+    "greenhouse"
+   ],
+   "300101075fb580c2": [
+    "greenhouse"
+   ],
+   "31c4eff28b7eab6c": [
+    "greenhouse"
+   ],
+   "3235a2ec83bc2be6": [
+    "workday"
+   ],
+   "33dfd58b1dd738ec": [
+    "phenom"
+   ],
+   "34c7f439077f44fc": [
+    "workday"
+   ],
+   "359e3bec46660923": [
+    "phenom"
+   ],
+   "3a07c2634ff9682e": [
+    "greenhouse"
+   ],
+   "3aa4ca3045239e1c": [
+    "workday"
+   ],
+   "3d369961e4f6faf2": [
+    "workday"
+   ],
+   "46117dad284f8b9b": [
+    "greenhouse"
+   ],
+   "47d3bd176122465d": [
+    "workday"
+   ],
+   "48ea4cb17fe33d41": [
+    "ashby"
+   ],
+   "4e87e066f799e404": [
+    "indeed",
+    "workday"
+   ],
+   "52468754cd8b12a0": [
+    "greenhouse"
+   ],
+   "54e641636e4a0fca": [
+    "ashby"
+   ],
+   "554b9f3307d1fa67": [
+    "greenhouse"
+   ],
+   "582acb5c0f8f77e6": [
+    "phenom",
+    "workday"
+   ],
+   "5993b5e84c178b02": [
+    "workday"
+   ],
+   "5ca636653f5a62cd": [
+    "indeed"
+   ],
+   "5cf255e913b08af5": [
+    "lever"
+   ],
+   "5f6248e6e08fc4a3": [
+    "microsoft"
+   ],
+   "60e76d6eafaec6a8": [
+    "workday"
+   ],
+   "65ea9d1970938525": [
+    "greenhouse"
+   ],
+   "691116163ca796f1": [
+    "phenom"
+   ],
+   "6bdcde1e72b3d177": [
+    "indeed"
+   ],
+   "6cd8f05b566a0564": [
+    "greenhouse"
+   ],
+   "6fb4c62d7224cd0a": [
+    "amazon"
+   ],
+   "77d8cd27dd97d170": [
+    "greenhouse"
+   ],
+   "785d04a30fd20b7b": [
+    "workday"
+   ],
+   "7c91297688a45430": [
+    "greenhouse"
+   ],
+   "88109c25c021ff1d": [
+    "phenom",
+    "workday"
+   ],
+   "89d0b99e5beccc02": [
+    "greenhouse"
+   ],
+   "8a5c868e279d43d7": [
+    "phenom",
+    "workday"
+   ],
+   "8aa063cb29f20b39": [
+    "ashby"
+   ],
+   "8ba2b9791f4a5117": [
+    "greenhouse"
+   ],
+   "8e589a27937ef464": [
+    "workday"
+   ],
+   "90d326dbfa6debf2": [
+    "indeed",
+    "workday"
+   ],
+   "910dc870b7cc2ab9": [
+    "indeed",
+    "workday"
+   ],
+   "91255dc960036086": [
+    "greenhouse"
+   ],
+   "922ecc728fab2e52": [
+    "indeed"
+   ],
+   "93a37b374d6275ab": [
+    "indeed",
+    "phenom",
+    "workday"
+   ],
+   "963b7798391e7ce5": [
+    "greenhouse"
+   ],
+   "9946ed8d70fef84a": [
+    "phenom",
+    "workday"
+   ],
+   "996e268a6bd84f2d": [
+    "amazon"
+   ],
+   "99b5462cd3cfc922": [
+    "greenhouse"
+   ],
+   "9edfbcce2e59c8aa": [
+    "paradox"
+   ],
+   "a02047faba914d48": [
+    "indeed",
+    "workday"
+   ],
+   "a03e2836aa0f4595": [
+    "amazon"
+   ],
+   "a04b880541d5b749": [
+    "workday"
+   ],
+   "a13d937f0de83bd5": [
+    "workday"
+   ],
+   "a1a9a4afebdc75f7": [
+    "greenhouse"
+   ],
+   "a20719b5d350192f": [
+    "workday"
+   ],
+   "a2bf6e8ad3cd546d": [
+    "indeed"
+   ],
+   "a2c6d2d7aac4946a": [
+    "greenhouse"
+   ],
+   "a76d3a36ecfb492b": [
+    "workday"
+   ],
+   "aa1ad7bec4502b7d": [
+    "greenhouse"
+   ],
+   "aed3a07cb76709db": [
+    "indeed",
+    "workday"
+   ],
+   "b0c5f3a6d9793d19": [
+    "workday"
+   ],
+   "b176d0e46ced829a": [
+    "greenhouse"
+   ],
+   "b4adb37eea41ec35": [
+    "phenom",
+    "workday"
+   ],
+   "b5fa46616c835db9": [
+    "greenhouse"
+   ],
+   "b8974077c760e8ca": [
+    "workday"
+   ],
+   "bb520300abb1194c": [
+    "indeed"
+   ],
+   "bd6fe558e032e175": [
+    "greenhouse"
+   ],
+   "be64f3473b0f13f1": [
+    "greenhouse"
+   ],
+   "bf92c18fac3e8ee7": [
+    "greenhouse"
+   ],
+   "c1ae01f402b61085": [
+    "greenhouse"
+   ],
+   "c3306ab469ed70b8": [
+    "greenhouse"
+   ],
+   "c6989660b0ce0757": [
+    "workday"
+   ],
+   "cc98be006d4f7c3a": [
+    "indeed",
+    "phenom",
+    "workday"
+   ],
+   "ce0a46d9a119d397": [
+    "phenom"
+   ],
+   "d166bb4f30dd7996": [
+    "phenom",
+    "workday"
+   ],
+   "d358d94c989574a3": [
+    "amazon"
+   ],
+   "d683e56957d97fef": [
+    "phenom"
+   ],
+   "d69db9a1f954efd4": [
+    "indeed"
+   ],
+   "db35bb23b08c11c5": [
+    "indeed"
+   ],
+   "df1b84bbc558118f": [
+    "indeed"
+   ],
+   "e4371c8347c77943": [
+    "greenhouse"
+   ],
+   "e5613780a5763930": [
+    "greenhouse"
+   ],
+   "e57f1b298acbf434": [
+    "greenhouse"
+   ],
+   "e632b36e7f1fc1dd": [
+    "greenhouse"
+   ],
+   "e703981b747e8114": [
+    "workday"
+   ],
+   "e739fa0fbe4e25da": [
+    "indeed",
+    "workday"
+   ],
+   "e7b69b8871397e37": [
+    "workday"
+   ],
+   "e86ec137b3fe4c83": [
+    "greenhouse"
+   ],
+   "edc458d5363c08b4": [
+    "greenhouse"
+   ],
+   "efe84d999b684e02": [
+    "greenhouse"
+   ],
+   "f077955f81bd60be": [
+    "greenhouse"
+   ],
+   "f1a42656290e0666": [
+    "greenhouse"
+   ],
+   "f330ae33209c7ed6": [
+    "indeed"
+   ],
+   "f3927ed11c504289": [
+    "indeed",
+    "workday"
+   ],
+   "f756eb6f411380ed": [
+    "ashby"
+   ],
+   "fcc9fd689a184959": [
+    "greenhouse"
+   ]
+  },
+  "failed_sources": []
+ }
+]
