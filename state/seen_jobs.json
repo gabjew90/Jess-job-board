@@ -1066,6 +1066,35 @@
   "url": "https://www.indeed.com/viewjob?jk=75e842e966880fb4",
   "work_mode": ""
  },
+ "0121049f83965152": {
+  "apply_url": "https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=c5bf927d-75b0-4e6e-8d59-de5517866227&ccId=19000101_000001&jobId=616620&source=IN&lang=en_US",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "Veregy, an Energy Services Company",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Dallas, TX, USA",
+  "locations": [
+   "Dallas, TX, USA"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Site based project manager running onsite energy services construction with superintendent oversight, a field resident construction role.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Senior Project Manager I - Energy",
+  "url": "https://www.indeed.com/viewjob?jk=2448c6bfd241f097",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "012d551474dcfbeb": {
   "active": false,
   "apply_url": "",
@@ -1361,6 +1390,9 @@
   "locations": [
    "Greenville, SC, US"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "paradox",
   "pay": "",
   "priority": false,
   "rationale": "Customer-facing project engineering role at a gas turbine OEM, but no description is provided to confirm scope beyond the title.",
@@ -1806,7 +1838,7 @@
   "seniority_match": true,
   "source": "workday",
   "title": "Senior Project Manager - GridBeats Software Project",
-  "url": "https://gevernova.wd5.myworkdayjobs.com/en-US/Vernova_ExternalSite/job/Zamudio/Senior-Project-Manager---GridBeats-Software-Project_R5055868-2",
+  "url": "https://gevernova.wd5.myworkdayjobs.com/en-US/Vernova_ExternalSite/job/Markham/Senior-Project-Manager---GridBeats-Software-Project_R5055868-2",
   "work_mode": ""
  },
  "01f961ad9e837b9f": {
@@ -3367,9 +3399,12 @@
   "work_mode_by": ""
  },
  "03cbe2c9125a4eaf": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "possible",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "GE Vernova",
   "date_posted": "2026-12-19",
   "first_seen": "2026-12-19",
@@ -3378,9 +3413,6 @@
   "locations": [
    "Remote"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "$127,500\u2013$212,500",
   "priority": true,
   "rationale": "Non-legal contract manager handling commercial issues and claims on gas turbine power plant projects, from the OEM side.",
@@ -5038,9 +5070,12 @@
   "work_mode_by": ""
  },
  "0581dc795635c9d6": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "possible",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "AltaGas",
   "date_posted": "2026-10-21",
   "first_seen": "2026-10-21",
@@ -5049,9 +5084,6 @@
   "locations": [
    "2 Locations"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Generic owner-side major-projects PM at a gas utility, but scope isn't clearly new generation build.",
@@ -5458,7 +5490,7 @@
   "work_mode_by": "fetch"
  },
  "06115ac0b1c5c152": {
-  "apply_url": "",
+  "apply_url": "https://dukeenergy.wd1.myworkdayjobs.com/en-US/search/job/Huntersville-NC/Nuclear-Engineer-III-OR-Senior-Engineer---Strategic-Capital-Project-Engineering-and-Contract-Workforce-Coordination_R42816",
   "apply_url_own": false,
   "band": "weak",
   "company": "Duke Energy",
@@ -5467,7 +5499,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "4 Locations",
   "locations": [
-   "4 Locations"
+   "4 Locations",
+   "Huntersville, NC, USA"
   ],
   "pay": "",
   "priority": false,
@@ -5612,7 +5645,7 @@
  },
  "06449a62280c25e1": {
   "active": false,
-  "apply_url": "",
+  "apply_url": "https://grnh.se/64zc23sa6us",
   "apply_url_own": false,
   "band": "misfit",
   "closed": "2026-12-22",
@@ -5622,7 +5655,8 @@
   "first_seen_at": "2026-12-22T02:08:32Z",
   "location": "New York, NY / Sunnyvale, CA / Bellevue, WA",
   "locations": [
-   "New York, NY / Sunnyvale, CA / Bellevue, WA"
+   "New York, NY / Sunnyvale, CA / Bellevue, WA",
+   "New York, NY, USA"
   ],
   "lowscore": true,
   "pay": "$153,000 to $204,000.",
@@ -6339,6 +6373,35 @@
   "url": "https://equinix.wd1.myworkdayjobs.com/en-US/External/job/Sydney/Data-Center-Critical-Facilities-VI--Shift-lead-_JR-161198",
   "work_mode": ""
  },
+ "073a486a1b2e8ca8": {
+  "apply_url": "https://aep.wd1.myworkdayjobs.com/AEPCareerSite/job/New-Albany-OH/Engineer---Engineer-Principal---East-Transmission-Planning_R18415",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "American Electric Power",
+  "date_posted": "2026-12-22",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "New Albany, OH, USA",
+  "locations": [
+   "New Albany, OH, USA"
+  ],
+  "pay": "$87,633\u2013$151,132/yr",
+  "priority": false,
+  "rationale": "Transmission planning engineer performing load flow and interconnection studies, deep single discipline electrical engineering.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Engineer - Engineer Principal | East Transmission Planning",
+  "url": "https://www.indeed.com/viewjob?jk=4cbe4fb11f57070b",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "0741e7e417c08501": {
   "active": false,
   "apply_url": "https://blueorigin.wd5.myworkdayjobs.com/en-US/BlueOrigin/job/Denver-CO/Manager--Ground---Operations-Software---Project-Sunrise---Orbital-Data-Centers_R75555",
@@ -6587,6 +6650,38 @@
   "work_mode": "hybrid",
   "work_mode_by": "fetch"
  },
+ "078bd74c25cbc4ee": {
+  "active": false,
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "Fluidstack",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Austin, TX",
+  "locations": [
+   "Austin, TX"
+  ],
+  "lowscore": true,
+  "pay": "$164K \u2013 $264K",
+  "priority": true,
+  "rationale": "Plant manager running daily operations and maintenance of a behind the meter gas and battery power plant, an operations role.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "Plant Manager, Behind-the-Meter (BTM) Power Generation",
+  "url": "https://jobs.ashbyhq.com/fluidstack/f2746155-bd7e-4340-a481-633e2938cce1",
+  "work_mode": "onsite",
+  "work_mode_by": "triage"
+ },
  "07952616219860fd": {
   "active": false,
   "apply_url": "",
@@ -6833,6 +6928,35 @@
   "source": "indeed",
   "title": "Program Manager III, Enterprise Infrastructure Delivery, AI and Infrastructure",
   "url": "https://www.indeed.com/viewjob?jk=983f4f9502939fdf",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
+ "07d622ecb09880e8": {
+  "apply_url": "https://austintexas.wd5.myworkdayjobs.com/en-US/COA_Careers/job/Austin-Energy/Power-System-Managing-Engineer_JR106200",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "City of Austin",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Austin, TX, USA",
+  "locations": [
+   "Austin, TX, USA"
+  ],
+  "pay": "$138,700\u2013$177,500/yr",
+  "priority": false,
+  "rationale": "Managing engineer overseeing design standards and reliability for an existing municipal electric utility system, not new plant delivery.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Power System Managing Engineer",
+  "url": "https://www.indeed.com/viewjob?jk=d35ae6fd3d9dfb7a",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -8118,9 +8242,12 @@
   "work_mode": ""
  },
  "096388a3b0fcaec3": {
+  "active": false,
   "apply_url": "https://careers.gevernova.com/principal-engineer-high-voltage-engineering/job/R5059876",
   "apply_url_own": true,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "GE Vernova",
   "date_posted": "2026-11-30",
   "first_seen": "2026-12-01",
@@ -8129,9 +8256,6 @@
   "locations": [
    "Niskayuna, NY, USA"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "indeed",
   "pay": "$131,700\u2013$219,300/yr",
   "priority": false,
   "rationale": "Technical leadership of high voltage electronics and diagnostics R&D for power equipment, a single-discipline electrical engineering role.",
@@ -10008,6 +10132,36 @@
   "work_mode": "",
   "work_mode_by": ""
  },
+ "0b8c7c34ef7f1ae2": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "weak",
+  "company": "Aypa Power",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Austin, TX",
+  "locations": [
+   "Austin, TX"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Manages title due diligence and curative work for renewable energy land acquisition, a narrow legal and title function within development.",
+  "requisition": "greenhouse-job:4593212008",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "greenhouse",
+  "title": "Manager, Land & Title ",
+  "url": "https://job-boards.greenhouse.io/aypapower/jobs/5519115008",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
+ },
  "0b9040286cd8c460": {
   "active": false,
   "apply_url": "",
@@ -10164,9 +10318,12 @@
   "work_mode_by": ""
  },
  "0bd53b3d7e7eeb6f": {
+  "active": false,
   "apply_url": "https://recruiting.ultipro.com/POW1009POWS/JobBoard/42398959-f1c7-48da-a3e2-94e525e29808/OpportunityDetail?opportunityId=0d811af6-83ed-4feb-92f7-b2dd5000bf3c&postingId=1b24ba4c-e11b-46b1-8083-6a75e063d0bd",
   "apply_url_own": true,
   "band": "possible",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "PowerSecure Inc.",
   "date_posted": "2026-10-05",
   "first_seen": "2026-10-06",
@@ -10176,9 +10333,6 @@
    "Raleigh, NC, US",
    "Raleigh, NC, USA"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "indeed",
   "pay": "",
   "priority": false,
   "rationale": "Manages multiple concurrent energy and construction projects, including permitting and utility interconnection, for PowerSecure.",
@@ -12037,6 +12191,35 @@
   "work_mode": "hybrid",
   "work_mode_by": "fetch"
  },
+ "0e2b7ff898551ce5": {
+  "apply_url": "https://worldbankgroup.csod.com/ux/ats/careersite/1/home/requisition/39937?c=worldbankgroup",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "World Bank Group",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Washington, DC, USA",
+  "locations": [
+   "Washington, DC, USA"
+  ],
+  "pay": "",
+  "priority": true,
+  "rationale": "Investment officer role structuring and executing power sector transactions for a development finance institution, commercial and finance work.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Chief / Principal Investment Officer \u2013 Energy",
+  "url": "https://www.indeed.com/viewjob?jk=e18b69b7391235f5",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "0e2c05a7f306a29d": {
   "apply_url": "",
   "apply_url_own": false,
@@ -12328,9 +12511,6 @@
   "locations": [
    "Laurel, Maryland, USA"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "amazon",
   "pay": "",
   "priority": false,
   "rationale": "Oversees multidisciplinary improvement projects within Amazon's operating data centers, project management on existing facilities rather than new-build delivery.",
@@ -13598,6 +13778,36 @@
   "source": "indeed",
   "title": "Robotics and Automation Engineer",
   "url": "https://www.indeed.com/viewjob?jk=8a56eba9541a543e",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
+ "1011a990cb09d916": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "weak",
+  "company": "SpaceX",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Starbase, TX",
+  "locations": [
+   "Starbase, TX"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Fiber and cabling design engineer for SpaceX data centers, deep single discipline network engineering with no power content.",
+  "requisition": "greenhouse-job:6607583002",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "greenhouse",
+  "title": "Sr. Fiber Engineer, Data Centers",
+  "url": "https://job-boards.greenhouse.io/spacex/jobs/8999009002",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -15577,7 +15787,7 @@
   "work_mode_by": ""
  },
  "12a00d37426c75cc": {
-  "apply_url": "",
+  "apply_url": "https://careers.gevernova.com/fr/lead-gas-turbine-controls-engineer/job/R5062663",
   "apply_url_own": false,
   "band": "weak",
   "company": "GE Vernova",
@@ -15587,7 +15797,8 @@
   "location": "Greenville, SC, US",
   "locations": [
    "Greenville, SC, US",
-   "Greenville"
+   "Greenville",
+   "Greenville, SC, USA"
   ],
   "pay": "$89,300\u2013$148,700",
   "priority": true,
@@ -16067,6 +16278,35 @@
   "source": "successfactors",
   "title": "Senior OEM Collaboration Project Manager",
   "url": "https://jobs.nexteraenergy.com/job/Palm-Beach-Gardens-Senior-OEM-Collaboration-Project-Manager-FL-33410/1460637200/",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
+ "1331be92bdeb9730": {
+  "apply_url": "https://ats.rippling.com/halker-consulting/jobs/9a280901-3f8a-47dc-ae39-5ddf10399082?jobSite=Indeed",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "halker",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Centennial, CO, USA",
+  "locations": [
+   "Centennial, CO, USA"
+  ],
+  "pay": "$110,000\u2013$145,000/yr",
+  "priority": false,
+  "rationale": "Project manager at an engineering consulting firm leading power and renewable project delivery for utility clients, a billable advisory seat rather than owner side.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Project Manager (Power)",
+  "url": "https://www.indeed.com/viewjob?jk=26a180f9d2e2e2ca",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -16886,6 +17126,9 @@
   "locations": [
    "Houston, TX, USA"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "indeed",
   "pay": "",
   "priority": false,
   "rationale": "Owner-furnished equipment project manager for power projects at a pipeline company; equipment focus but a very thin description.",
@@ -19578,6 +19821,38 @@
   "work_mode": "",
   "work_mode_by": ""
  },
+ "183bd71f1950f1f4": {
+  "active": false,
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "Fluidstack",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "U.S. Remote",
+  "locations": [
+   "U.S. Remote"
+  ],
+  "lowscore": true,
+  "pay": "$160K \u2013 $180K",
+  "priority": false,
+  "rationale": "Program manager building out warehouse real estate and racking for logistics sites, no generation or power content.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "Technical Program Manager, Warehousing & Logistics",
+  "url": "https://jobs.ashbyhq.com/fluidstack/86962a86-329d-46d1-a036-10db057a8889",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
+ },
  "183d21a4bd600484": {
   "active": false,
   "apply_url": "",
@@ -20479,7 +20754,7 @@
  "198056fd3193832c": {
   "active": true,
   "apply_url": "",
-  "band": "strong",
+  "band": "weak",
   "company": "Invenergy",
   "date_posted": "2026-10-06",
   "first_seen": "2026-09-27",
@@ -20490,20 +20765,21 @@
   ],
   "pay": "",
   "priority": false,
-  "rationale": "Commercial Contracts Manager at Invenergy (major IPP) fits the PPA/tolling commercial-development sweet spot.",
+  "rationale": "Negotiates power purchase, build-transfer and development-transfer agreements for renewable, thermal and data center projects, a commercial contracts role rather than project delivery.",
   "reopened": "2026-12-18",
-  "score": 75,
+  "score": 35,
   "scoring_fingerprint": {
-   "at": "2026-09-27T23:05Z",
+   "at": "2026-12-24T00:17Z",
    "model": "claude-sonnet-5",
-   "policy": "139133cf50",
-   "rubric": "86b5faf1d6"
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
   "source": "workday",
   "title": "Manager, Commercial Contracts",
   "url": "https://invenergyllc.wd1.myworkdayjobs.com/en-US/invenergycareers/job/Chicago-IL/Manager--Commercial-Contracts_R10893-2",
-  "work_mode": ""
+  "work_mode": "hybrid",
+  "work_mode_by": "triage"
  },
  "19814e3263ba6f20": {
   "active": false,
@@ -22041,9 +22317,12 @@
   "work_mode": ""
  },
  "1b6b431b3616f563": {
+  "active": false,
   "apply_url": "https://aep.wd1.myworkdayjobs.com/AEPCareerSite/job/New-Albany-OH/Engineer-Sr--Engineer-Prin--Substation-Network-Engineer-_R19156",
   "apply_url_own": true,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "American Electric Power",
   "date_posted": "2026-12-08",
   "first_seen": "2026-12-15",
@@ -22052,9 +22331,6 @@
   "locations": [
    "New Albany, OH, USA"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "indeed",
   "pay": "$98,993\u2013$151,132/yr",
   "priority": false,
   "rationale": "Single-discipline design of substation communication and protection networks and timing systems.",
@@ -22549,6 +22825,9 @@
   "locations": [
    "Greenville, SC, USA"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "indeed",
   "pay": "$113,200\u2013$188,800/yr",
   "priority": true,
   "rationale": "Leads repair engineering for aero gas turbine components at a GE service shop, deep single-discipline manufacturing engineering.",
@@ -23136,6 +23415,35 @@
   "title": "Senior Director Product Management, Hardware Engineering (AI Infrastructure)",
   "url": "https://www.indeed.com/viewjob?jk=1362ea66a505d357",
   "work_mode": ""
+ },
+ "1d0bb1277db09bde": {
+  "apply_url": "https://edyo.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/requisitions/preview/26004376",
+  "apply_url_own": true,
+  "band": "possible",
+  "company": "Pike Corporation",
+  "date_posted": "2026-12-22",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Charlotte, NC, USA",
+  "locations": [
+   "Charlotte, NC, USA"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Project manager delivering battery storage construction projects for a contractor, owner's PM scope on a lower priority generation type at an EPC firm.",
+  "score": 55,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Senior Project Manager \u2013 Battery Energy Storage Systems (BESS)",
+  "url": "https://www.indeed.com/viewjob?jk=dfb7714420014867",
+  "work_mode": "",
+  "work_mode_by": ""
  },
  "1d21722c2f1df3ee": {
   "active": false,
@@ -24384,9 +24692,12 @@
   "work_mode": ""
  },
  "1ee7f7a223377b74": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "strong",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Vantage Data Centers",
   "date_posted": "2026-11-05",
   "first_seen": "2026-11-30",
@@ -24395,9 +24706,6 @@
   "locations": [
    "New Albany, Ohio"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Owns quality and commissioning across a data center construction program for the owner, a strong adjacent fit.",
@@ -25156,6 +25464,35 @@
   "title": "Senior Design Engineer (AWW) \u2013 Hybrid",
   "url": "https://www.indeed.com/viewjob?jk=44c4fbe06e69df85",
   "work_mode": "hybrid"
+ },
+ "208604de652eb20a": {
+  "apply_url": "https://recruiting.ultipro.com/SIG1007SGEN/JobBoard/1d63bc67-2233-4c90-b4e5-2ebdcffb3021/OpportunityDetail?opportunityId=165843a4-1e23-4d39-9ddd-0d2f0e5d14b8&postingId=33e25eec-fcb9-4c0b-8dd2-93d2c39097a3",
+  "apply_url_own": true,
+  "band": "possible",
+  "company": "CoVolt",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Chattanooga, TN, USA",
+  "locations": [
+   "Chattanooga, TN, USA"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Leads a portfolio of project managers delivering renewable energy projects, with heavy budget, contract and financial-risk ownership alongside schedule delivery.",
+  "score": 55,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Project Director",
+  "url": "https://www.indeed.com/viewjob?jk=42caf056ea0519de",
+  "work_mode": "",
+  "work_mode_by": ""
  },
  "2089505b84644572": {
   "apply_url": "https://careers.gevernova.com/steam-turbine-services-turbine-design-engineer-tde/job/R5060917",
@@ -27403,7 +27740,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Schenectady, NY, USA",
   "locations": [
-   "Schenectady, NY, USA"
+   "Schenectady, NY, USA",
+   "Schenectady"
   ],
   "lowscore": true,
   "pay": "$96,700\u2013$152,700/yr",
@@ -27417,9 +27755,9 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "workday",
   "title": "Lead Post-Cast Process Engineer",
-  "url": "https://www.indeed.com/viewjob?jk=0630718863c62135",
+  "url": "https://gevernova.wd5.myworkdayjobs.com/en-US/Vernova_ExternalSite/job/Schenectady/Lead-Post-Cast-Process-Engineer_R5061935-2",
   "work_mode": "onsite",
   "work_mode_by": "fetch"
  },
@@ -28138,6 +28476,36 @@
   "url": "https://www.indeed.com/viewjob?jk=2e2fbc45e46d9df2",
   "work_mode": "",
   "work_mode_by": ""
+ },
+ "2440b4faaab14a48": {
+  "apply_url": "https://invenergyllc.wd1.myworkdayjobs.com/en-US/invenergycareers/job/Chicago-IL/Staff-Engineer--Renewable-Engineering--Wind-_R11898-1",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "Invenergy",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Chicago, IL, USA",
+  "locations": [
+   "Chicago, IL, USA",
+   "Chicago, IL"
+  ],
+  "pay": "$80,000\u2013$95,000/yr",
+  "priority": true,
+  "rationale": "Individual contributor doing technical due diligence, siting and energy modeling design work for wind projects, deep single discipline engineering.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "workday",
+  "title": "Staff Engineer, Renewable Engineering (Wind)",
+  "url": "https://invenergyllc.wd1.myworkdayjobs.com/en-US/invenergycareers/job/Chicago-IL/Staff-Engineer--Renewable-Engineering--Wind-_R11898-1",
+  "work_mode": "hybrid",
+  "work_mode_by": "fetch"
  },
  "2442eaddc9bf7a92": {
   "apply_url": "https://grnh.se/ncct15o2teu",
@@ -29108,6 +29476,35 @@
   "work_mode": "",
   "work_mode_by": ""
  },
+ "259458c8ce59d0d7": {
+  "apply_url": "https://jobs.smartrecruiters.com/TurnerTownsend/744000168814658-director-project-management-data-center-construction-",
+  "apply_url_own": true,
+  "band": "strong",
+  "company": "Turner & Townsend Pty Limited",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Albuquerque, NM, USA",
+  "locations": [
+   "Albuquerque, NM, USA"
+  ],
+  "pay": "$250,000\u2013$250,000/yr",
+  "priority": false,
+  "rationale": "Director leading owner-representative program management across multiple data center construction campuses, heavy on client relationship and business development duties.",
+  "score": 75,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Director Project Management - Data Center Construction",
+  "url": "https://www.indeed.com/viewjob?jk=d561a19a0d2507c5",
+  "work_mode": "onsite",
+  "work_mode_by": "fetch"
+ },
  "25a46daac1286b9f": {
   "active": false,
   "band": "misfit",
@@ -29513,6 +29910,35 @@
   "source": "workday",
   "title": "Administrative Assistant - Beekman Energy Center (Hollis Creek Energy Center)",
   "url": "https://invenergyllc.wd1.myworkdayjobs.com/en-US/invenergycareers/job/Bastrop-LA/Administrative-Assistant---Beekman-Energy-Center--Hollis-Creek-Energy-Center-_R10945-1",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
+ "26310f0d704d6fa6": {
+  "apply_url": "https://jobs.omterra.com/en_US/CareersMarketplace/FolderDetail/Head-of-Commercial-Project-Management-Onshore-North-America/309814",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "Omterra",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Orlando, FL, USA",
+  "locations": [
+   "Orlando, FL, USA"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Leads commercial project management, contract negotiation and financial governance for onshore wind projects; the core work is commercial and financial, not project delivery.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Head of Commercial Project Management Onshore North America",
+  "url": "https://www.indeed.com/viewjob?jk=2cfab28c01dea95f",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -30912,7 +31338,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Saratoga Springs, NY, USA",
   "locations": [
-   "Saratoga Springs, NY, USA"
+   "Saratoga Springs, NY, USA",
+   "Saratoga Springs"
   ],
   "lowscore": true,
   "pay": "$72,200\u2013$115,400/yr",
@@ -30926,9 +31353,9 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": false,
-  "source": "indeed",
+  "source": "workday",
   "title": "Grid Solutions Graduate Engineer-2",
-  "url": "https://www.indeed.com/viewjob?jk=ea90dc22703445d5",
+  "url": "https://gevernova.wd5.myworkdayjobs.com/en-US/Vernova_ExternalSite/job/Saratoga-Springs/Grid-Solutions-Graduate-Engineer-2_R5061808-2",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -30947,6 +31374,9 @@
    "Prinsburg, MN, US",
    "Cincinnati, OH, USA"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "indeed",
   "pay": "$125,262\u2013$169,760/yr",
   "priority": true,
   "rationale": "Project manager at an engineering consulting firm running client renewable energy projects, advisory delivery rather than owning the asset.",
@@ -31315,9 +31745,12 @@
   "work_mode_by": "fetch"
  },
  "285f42baef33398f": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "QTS",
   "date_posted": "2026-12-16",
   "first_seen": "2026-12-17",
@@ -31327,9 +31760,6 @@
    "Fayetteville, GA",
    "Fayetteville, Georgia"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Leads quality assurance programs and inspections across data center construction projects, a QA compliance role rather than program delivery leadership.",
@@ -32594,6 +33024,35 @@
   "source": "greenhouse",
   "title": "New Graduate Engineer, Infrastructure ",
   "url": "https://job-boards.greenhouse.io/spacex/jobs/8893406002",
+  "work_mode": "onsite",
+  "work_mode_by": "triage"
+ },
+ "2a2c147517338720": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "weak",
+  "company": "Crusoe",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Childress, TX - US",
+  "locations": [
+   "Childress, TX - US"
+  ],
+  "pay": "$140,000 -$170,000",
+  "priority": false,
+  "rationale": "Onsite electrical commissioning engineer serving as technical authority for a single data center project, field resident commissioning rather than program leadership.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "ashby",
+  "title": "Staff Commissioning Engineer, Electrical",
+  "url": "https://jobs.ashbyhq.com/Crusoe/b4dbc9a3-8392-4da0-b144-4456218d2d49",
   "work_mode": "onsite",
   "work_mode_by": "triage"
  },
@@ -35221,9 +35680,12 @@
   "work_mode_by": ""
  },
  "2d4afced0059a26a": {
+  "active": false,
   "apply_url": "https://grnh.se/9uvwx302teu",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Nscale",
   "date_posted": "2026-12-02",
   "first_seen": "2026-12-05",
@@ -35233,9 +35695,6 @@
    "Houston",
    "Houston, TX, USA"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "greenhouse",
   "pay": "$120,000\u2013$200,000/yr",
   "priority": true,
   "rationale": "Manager structuring gas supply contracts and trading strategy for gas-fired data center generation, a commercial gas-supply role.",
@@ -41310,7 +41769,7 @@
   },
   "seniority_match": true,
   "source": "workday",
-  "title": "Development Program Manager",
+  "title": "Development Project Manager (Data Center Construction)",
   "url": "https://qtsdatacenters.wd5.myworkdayjobs.com/en-US/qts/job/US-GA-Atlanta-3-DC1/Development-Program-Manager_R2026-2719-3",
   "work_mode": "",
   "work_mode_by": ""
@@ -41579,9 +42038,6 @@
   "locations": [
    "Redwood City, CA, USA"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "indeed",
   "pay": "$186,000\u2013$280,000/yr",
   "priority": false,
   "rationale": "Directs Equinix's global data center construction program, leading project managers across 70-plus projects and 2 billion dollars in annual capex.",
@@ -43194,6 +43650,35 @@
   "work_mode": "",
   "work_mode_by": ""
  },
+ "38baddecb85c9def": {
+  "apply_url": "https://careers.gevernova.com/senior-construction-commissioning-operations-manager/job/R5062246",
+  "apply_url_own": true,
+  "band": "possible",
+  "company": "GE Vernova",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Schenectady, NY, USA",
+  "locations": [
+   "Schenectady, NY, USA"
+  ],
+  "pay": "$120,400\u2013$190,200/yr",
+  "priority": false,
+  "rationale": "Leads construction and commissioning support for new gas turbine installations from the OEM's side, backing EPC customers through startup.",
+  "score": 55,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Senior Construction & Commissioning Operations Manager",
+  "url": "https://www.indeed.com/viewjob?jk=fca290711accbf58",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "38c7ca94c2687601": {
   "active": false,
   "apply_url": "",
@@ -44000,9 +44485,12 @@
   "work_mode_by": ""
  },
  "39a92cfb0d49b51e": {
+  "active": false,
   "apply_url": "https://apply.workable.com/j/33BB7250A8",
   "apply_url_own": true,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "CEL - Critical Power",
   "date_posted": "2026-11-06",
   "first_seen": "2026-11-08",
@@ -44011,9 +44499,6 @@
   "locations": [
    "Williamsburg, VA, USA"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "indeed",
   "pay": "$100,000\u2013$120,000/yr",
   "priority": false,
   "rationale": "Hands-on electrical design engineer for low-voltage switchgear products, deep single-discipline design rather than project ownership.",
@@ -44543,7 +45028,7 @@
   "locations": [
    "Remote"
   ],
-  "pay": "",
+  "pay": "$137,068\u2013$161,257/yr",
   "priority": false,
   "rationale": "Manages component-level sourcing for battery and BMS hardware at a generator manufacturer; narrow commodity procurement, not plant delivery.",
   "score": 35,
@@ -45951,7 +46436,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Chicago, IL, USA",
   "locations": [
-   "Chicago, IL, USA"
+   "Chicago, IL, USA",
+   "Chicago, IL"
   ],
   "pay": "$80,000\u2013$93,000/yr",
   "priority": false,
@@ -45964,9 +46450,9 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "workday",
   "title": "Senior Analyst, Thermal Asset Management",
-  "url": "https://www.indeed.com/viewjob?jk=2f7d8b6442edb6a0",
+  "url": "https://invenergyllc.wd1.myworkdayjobs.com/en-US/invenergycareers/job/Chicago-IL/Senior-Analyst--Thermal-Asset-Management_R11905-1",
   "work_mode": "hybrid",
   "work_mode_by": "fetch"
  },
@@ -47463,6 +47949,35 @@
   "work_mode": "onsite",
   "work_mode_by": "triage"
  },
+ "3dee294932556f3f": {
+  "apply_url": "https://careers.gevernova.com/ge-vernova-test-engineer/job/R5063017",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "GE Vernova",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Greenville, SC, USA",
+  "locations": [
+   "Greenville, SC, USA"
+  ],
+  "pay": "$76,000\u2013$114,000/yr",
+  "priority": true,
+  "rationale": "Test engineer collecting instrumentation data on turbine and generator component testing, deep single discipline engineering work.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "GE Vernova Test Engineer",
+  "url": "https://www.indeed.com/viewjob?jk=9ab3d05bfedbe67b",
+  "work_mode": "onsite",
+  "work_mode_by": "fetch"
+ },
  "3df34b1cb5477b84": {
   "active": false,
   "apply_url": "",
@@ -47525,6 +48040,35 @@
   "source": "indeed",
   "title": "Principal Data Center Support Services",
   "url": "https://www.indeed.com/viewjob?jk=4f6d98e5aae910fe",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
+ "3dfdf00a7d378306": {
+  "apply_url": "https://aep.wd1.myworkdayjobs.com/AEPCareerSite/job/Tulsa-OK/Transmission-System-Operations-Engineering--TSOE----Modeling-Engineer_R20657",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "American Electric Power",
+  "date_posted": "2026-12-21",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Tulsa, OK, USA",
+  "locations": [
+   "Tulsa, OK, USA"
+  ],
+  "pay": "$87,633\u2013$151,132/yr",
+  "priority": false,
+  "rationale": "Transmission system operations modeling engineer performing grid analysis, deep single discipline electrical engineering.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Transmission System Operations Engineering (TSOE) - Modeling Engineer",
+  "url": "https://www.indeed.com/viewjob?jk=0028d5a073584ab4",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -47810,9 +48354,12 @@
   "work_mode": "hybrid"
  },
  "3ebd9450583302b0": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Duke Energy",
   "date_posted": "2026-12-08",
   "first_seen": "2026-12-08",
@@ -47821,9 +48368,6 @@
   "locations": [
    "Salisbury, NC"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Lead electrical engineering technologist title with no description, a technologist-track role rather than project or program leadership.",
@@ -48374,7 +48918,7 @@
  },
  "3f58757cf37add2c": {
   "active": false,
-  "apply_url": "https://careers.gevernova.com/cell-leader-weekend-shift/job/R5062904",
+  "apply_url": "https://careers.gevernova.com/de/cell-leader-weekend-shift/job/R5062904",
   "apply_url_own": true,
   "band": "misfit",
   "closed": "2026-12-23",
@@ -48384,7 +48928,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Greenville, SC, USA",
   "locations": [
-   "Greenville, SC, USA"
+   "Greenville, SC, USA",
+   "Greenville"
   ],
   "lowscore": true,
   "pay": "$110,400\u2013$174,400/yr",
@@ -48398,9 +48943,9 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "workday",
   "title": "Cell Leader- (Weekend Shift)",
-  "url": "https://www.indeed.com/viewjob?jk=fbedd9357a65d4ac",
+  "url": "https://gevernova.wd5.myworkdayjobs.com/en-US/Vernova_ExternalSite/job/Greenville/Cell-Leader---Weekend-Shift-_R5062904-2",
   "work_mode": "onsite",
   "work_mode_by": "fetch"
  },
@@ -48880,7 +49425,8 @@
   "first_seen_at": "2026-12-06T01:34:24Z",
   "location": "3 Locations",
   "locations": [
-   "3 Locations"
+   "3 Locations",
+   "Greenville, SC, US (+1 more)"
   ],
   "pay": "",
   "priority": true,
@@ -49553,7 +50099,7 @@
   },
   "seniority_match": true,
   "source": "workday",
-  "title": "Lead Power System Engineeer- Grid Integration & Stability Consulting Service",
+  "title": "Lead Power System Engineer - Grid Integration & Stability Consulting Service",
   "url": "https://gevernova.wd5.myworkdayjobs.com/en-US/Vernova_ExternalSite/job/Remote/Lead-Power-System-Engineeer--Grid-Integration---Stability-Consulting-Service_R5059452-2",
   "work_mode": "remote",
   "work_mode_by": "fetch"
@@ -50360,7 +50906,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Greenville, SC, USA",
   "locations": [
-   "Greenville, SC, USA"
+   "Greenville, SC, USA",
+   "Greenville"
   ],
   "pay": "$84,000\u2013$126,000/yr",
   "priority": true,
@@ -50373,9 +50920,9 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "workday",
   "title": "Fleet Controls NPI Engineer",
-  "url": "https://www.indeed.com/viewjob?jk=3a3770adc9a18c35",
+  "url": "https://gevernova.wd5.myworkdayjobs.com/en-US/Vernova_ExternalSite/job/Greenville/Fleet-Controls-NPI-Engineer_R5062838-1",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -51531,6 +52078,35 @@
   "url": "https://www.indeed.com/viewjob?jk=a29fc152897275d0",
   "work_mode": ""
  },
+ "4420cf011123d9ab": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "possible",
+  "company": "Amazon",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Bellevue, Washington, USA",
+  "locations": [
+   "Bellevue, Washington, USA"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Technical program manager driving hardware supply chain enablement for new AWS regions, touching power and cooling limits but centered on IT equipment.",
+  "score": 55,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "amazon",
+  "title": "Technical Infrastructure Program Manager III, New Region Enablement",
+  "url": "https://www.amazon.jobs/en/jobs/10635998/technical-infrastructure-program-manager-iii-new-region-enablement",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "44234c00f14fcffc": {
   "active": false,
   "apply_url": "https://grnh.se/ypnbr5577us",
@@ -52218,6 +52794,39 @@
   "url": "https://www.indeed.com/viewjob?jk=7ae72d70a6de4bf1",
   "work_mode": "",
   "work_mode_by": ""
+ },
+ "4561b5bfea87a2b9": {
+  "active": false,
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "Aypa Power",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "United States",
+  "locations": [
+   "United States"
+  ],
+  "lowscore": true,
+  "pay": "",
+  "priority": false,
+  "rationale": "Compliance director overseeing NERC and ISO regulatory adherence for a battery storage portfolio, a compliance function rather than project delivery.",
+  "requisition": "greenhouse-job:4593522008",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "greenhouse",
+  "title": "NERC Compliance Director",
+  "url": "https://job-boards.greenhouse.io/aypapower/jobs/5519749008",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
  },
  "457396f14299186c": {
   "active": false,
@@ -52957,6 +53566,35 @@
   "work_mode": "remote",
   "work_mode_by": "fetch"
  },
+ "46401edab60bea85": {
+  "apply_url": "https://xcelenergy.wd1.myworkdayjobs.com/External/job/Denver-CO-80223/Engineer--Gas-Alternatives--Staff--Senior--or-Principal----Denver--CO_JR115475-1",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "Xcel Energy",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Denver, CO, USA",
+  "locations": [
+   "Denver, CO, USA"
+  ],
+  "pay": "$81,800\u2013$156,600/yr",
+  "priority": false,
+  "rationale": "Evaluates non-pipeline alternatives and runs cost-benefit analysis for gas system planning; this is utility planning and analysis, not plant construction.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Engineer, Gas Alternatives (Staff, Senior, or Principal) - Denver, CO",
+  "url": "https://www.indeed.com/viewjob?jk=d8f6bd1a12e9ed4f",
+  "work_mode": "hybrid",
+  "work_mode_by": "fetch"
+ },
  "464811c044e36b4f": {
   "active": false,
   "apply_url": "",
@@ -53461,7 +54099,8 @@
   "location": "Las Vegas, NV, USA",
   "locations": [
    "Las Vegas, NV, USA",
-   "San Francisco, CA, USA"
+   "San Francisco, CA, USA",
+   "Los Angeles, CA, USA"
   ],
   "pay": "",
   "priority": true,
@@ -53476,7 +54115,7 @@
   "seniority_match": true,
   "source": "indeed",
   "title": "Project Manager - Development Services",
-  "url": "https://www.indeed.com/viewjob?jk=250c993103fd1a27",
+  "url": "https://www.indeed.com/viewjob?jk=a02b0d72fda683e7",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -53820,7 +54459,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Dallas, TX, USA",
   "locations": [
-   "Dallas, TX, USA"
+   "Dallas, TX, USA",
+   "2 Locations"
   ],
   "pay": "",
   "priority": true,
@@ -53833,9 +54473,9 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "workday",
   "title": "Strategic Account Manager, Hyperscale",
-  "url": "https://www.indeed.com/viewjob?jk=125ced307d4d3e29",
+  "url": "https://cyrusone.wd1.myworkdayjobs.com/en-US/CyrusOneCareerPortal/job/Dallas-TX/Strategic-Account-Manager--Hyperscale_R0008500",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -53905,9 +54545,12 @@
   "work_mode_by": ""
  },
  "4799dc79d92d5470": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Williams",
   "date_posted": "",
   "first_seen": "2026-11-30",
@@ -53916,9 +54559,6 @@
   "locations": [
    "TX Houston - Tower"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Engineering role tied to a battery storage project, single-discipline engineering rather than project leadership.",
@@ -54295,9 +54935,12 @@
   "work_mode_by": "fetch"
  },
  "4805de59296dfe2e": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Duke Energy",
   "date_posted": "2026-12-08",
   "first_seen": "2026-12-08",
@@ -54306,9 +54949,6 @@
   "locations": [
    "Salisbury, NC"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Electrical engineering technologist title with no description, a technologist-track role below engineering or project leadership.",
@@ -56842,6 +57482,36 @@
   "url": "https://www.indeed.com/viewjob?jk=2e2fd101583a881b",
   "work_mode": ""
  },
+ "4b280ffdc0e63afb": {
+  "apply_url": "https://invenergyllc.wd1.myworkdayjobs.com/en-US/invenergycareers/job/Chicago-IL/Manager--Renewable-Engineering--Solar-_R11882-1",
+  "apply_url_own": true,
+  "band": "possible",
+  "company": "Invenergy",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Chicago, IL, USA",
+  "locations": [
+   "Chicago, IL, USA",
+   "Chicago, IL"
+  ],
+  "pay": "$145,000\u2013$175,000/yr",
+  "priority": true,
+  "rationale": "Manages a solar project engineering design team supporting origination and development, engineering leadership on a lower priority generation type.",
+  "score": 55,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "workday",
+  "title": "Manager, Renewable Engineering (Solar)",
+  "url": "https://invenergyllc.wd1.myworkdayjobs.com/en-US/invenergycareers/job/Chicago-IL/Manager--Renewable-Engineering--Solar-_R11882-1",
+  "work_mode": "hybrid",
+  "work_mode_by": "fetch"
+ },
  "4b3df1013d4100eb": {
   "active": false,
   "apply_url": "",
@@ -57214,6 +57884,38 @@
   "url": "https://www.indeed.com/viewjob?jk=e614c1e384f2c0ef",
   "work_mode": "",
   "work_mode_by": ""
+ },
+ "4ba7d9e5b994f703": {
+  "active": false,
+  "apply_url": "https://careers.gevernova.com/de/operations-leader-1st-shift-machining/job/R5062662",
+  "apply_url_own": true,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "GE Vernova",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Schenectady, NY, USA",
+  "locations": [
+   "Schenectady, NY, USA"
+  ],
+  "lowscore": true,
+  "pay": "$96,700\u2013$152,700/yr",
+  "priority": true,
+  "rationale": "First shift machining supervisor role on a factory floor, no generation, power or project delivery content.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": false,
+  "source": "indeed",
+  "title": "Operations Leader 1st Shift - Machining",
+  "url": "https://www.indeed.com/viewjob?jk=561c1b6f2d72f971",
+  "work_mode": "onsite",
+  "work_mode_by": "fetch"
  },
  "4baf43c8d1dbbeed": {
   "active": false,
@@ -59132,10 +59834,12 @@
   "work_mode_by": "fetch"
  },
  "4ed7cff0e0c945e9": {
-  "active": true,
+  "active": false,
   "apply_url": "https://xcelenergy.wd1.myworkdayjobs.com/External/job/Denver-CO-80205/Distribution-System---Project-Development-Engineer--Senior-or-Principal-level-_JR114816-1",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Xcel Energy",
   "date_posted": "2026-10-14",
   "first_seen": "2026-10-18",
@@ -59146,9 +59850,6 @@
    "Denver, CO, US",
    "Denver, CO, USA"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "paradox",
   "pay": "$70,000\u2013$156,600/yr",
   "priority": true,
   "rationale": "Utility distribution-system engineering role, not new generation development, and reads as single-discipline engineering design work.",
@@ -59961,6 +60662,9 @@
   "locations": [
    "Nashville, TN, USA"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "indeed",
   "pay": "",
   "priority": false,
   "rationale": "Coordinates front end deliverables for 20 to 40 concurrent AMER data center projects through handover to delivery.",
@@ -60566,6 +61270,38 @@
   "url": "https://prologis.wd5.myworkdayjobs.com/en-US/Prologis_External_Careers/job/Dallas-Texas/Investment-Associate--Data-Center-Transactions_R6507",
   "work_mode": ""
  },
+ "509fd632825ec377": {
+  "active": false,
+  "apply_url": "https://msigna.wd5.myworkdayjobs.com/en-US/gbl/job/NY-NYC-Ave-of-Americas/Head-of-Energy---Power-Generation_JR-001187",
+  "apply_url_own": true,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "Mitsui Sumitomo Insurance Group",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "New York, NY, USA",
+  "locations": [
+   "New York, NY, USA"
+  ],
+  "lowscore": true,
+  "pay": "$325,000\u2013$400,000/yr",
+  "priority": true,
+  "rationale": "Insurance underwriting leadership role building an energy and power generation insurance practice, no project delivery content.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Head of Energy & Power Generation",
+  "url": "https://www.indeed.com/viewjob?jk=4f672ac469320df2",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "50ae04a5613bcaad": {
   "apply_url": "",
   "apply_url_own": false,
@@ -60881,6 +61617,35 @@
   "source": "lever",
   "title": "Solar PV Construction Project Manager",
   "url": "https://jobs.lever.co/intersect/2609cc86-8363-420c-8d28-df5b1e7be6ee",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
+ },
+ "50f94717afcc7d2a": {
+  "apply_url": "https://vantage-point-solutions-inc.breezy.hr/p/44566469956e-transmission-engineering-lead-pe-remote?source=indeed",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "Vantage Point Solutions",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Remote, USA",
+  "locations": [
+   "Remote, USA"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Technical lead for utility transmission line design and construction oversight at an engineering consulting firm, single discipline design leadership.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Transmission Engineering Lead (PE) - Remote",
+  "url": "https://www.indeed.com/viewjob?jk=3bf7856bdf6c7bfb",
   "work_mode": "remote",
   "work_mode_by": "fetch"
  },
@@ -61713,7 +62478,7 @@
   "source": "greenhouse",
   "title": "Manager, Supply Chain - New Supercomputer Deployment",
   "url": "https://job-boards.greenhouse.io/spacex/jobs/8984555002",
-  "work_mode": "",
+  "work_mode": "remote",
   "work_mode_by": ""
  },
  "527279c01c4cc1c5": {
@@ -61912,7 +62677,8 @@
   "location": "Brush, CO, USA",
   "locations": [
    "Brush, CO, USA",
-   "Brush, CO, US"
+   "Brush, CO, US",
+   "Brush, CO, 80723"
   ],
   "lowscore": true,
   "pay": "$112,200\u2013$159,400/yr",
@@ -61944,6 +62710,9 @@
   "locations": [
    "Richmond, VA, USA"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "indeed",
   "pay": "$131,700\u2013$219,300/yr",
   "priority": false,
   "rationale": "Owns engineering execution for GE Vernova's nuclear extended power uprate portfolio, OEM side engineering management on existing plants, not new build.",
@@ -63554,11 +64323,10 @@
   "work_mode": ""
  },
  "54c1d5761dc57206": {
-  "active": false,
+  "active": true,
   "apply_url": "https://aep.wd1.myworkdayjobs.com/AEPCareerSite/job/Corpus-Christi-TX/Project-Manager--Capital-Construction--Sr-Princ-_R21217",
   "apply_url_own": true,
   "band": "possible",
-  "closed": "2026-12-20",
   "closed_notified": "2026-12-20",
   "company": "American Electric Power",
   "date_posted": "2026-12-10",
@@ -63572,6 +64340,7 @@
   "pay": "$98,993\u2013$151,132/yr",
   "priority": false,
   "rationale": "Manages individual capital construction projects for AEP Texas, owner side construction delivery without program level leadership.",
+  "reopened": "2026-12-24",
   "score": 55,
   "scoring_fingerprint": {
    "at": "2026-12-11T10:27Z",
@@ -64070,6 +64839,35 @@
   "url": "https://www.indeed.com/viewjob?jk=1876a860d887f42a",
   "work_mode": "hybrid"
  },
+ "556e8448f76b40b7": {
+  "apply_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/355225",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "Oracle",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Abilene, TX, USA",
+  "locations": [
+   "Abilene, TX, USA"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Program manager title but the job is portfolio controls and reporting analytics, not leading a data center build.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Principal Data Center End to End Program Manager",
+  "url": "https://www.indeed.com/viewjob?jk=241d0c2c7ad58377",
+  "work_mode": "onsite",
+  "work_mode_by": "fetch"
+ },
  "55735fa38677ab88": {
   "active": false,
   "apply_url": "https://careers.gevernova.com/technical-project-manager-2/job/R5058451",
@@ -64418,7 +65216,7 @@
   "work_mode_by": "fetch"
  },
  "562518cba162756d": {
-  "apply_url": "",
+  "apply_url": "https://dukeenergy.wd1.myworkdayjobs.com/en-US/search/job/Lake-Mary-FL/Project-Manager-I--Project-Manager-II_R42838",
   "apply_url_own": false,
   "band": "weak",
   "company": "Duke Energy",
@@ -64427,7 +65225,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Lake Mary, FL",
   "locations": [
-   "Lake Mary, FL"
+   "Lake Mary, FL",
+   "Lake Mary, FL, USA"
   ],
   "pay": "",
   "priority": false,
@@ -66575,6 +67374,38 @@
   "source": "indeed",
   "title": "Project Manager - Houston TX",
   "url": "https://www.indeed.com/viewjob?jk=33f3dbb1670aadc7",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
+ "58e6401c9889c256": {
+  "active": false,
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "Xcel Energy",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Denver, CO, 80205",
+  "locations": [
+   "Denver, CO, 80205"
+  ],
+  "lowscore": true,
+  "pay": "$129,000.00 to $183,000.00 per year",
+  "priority": false,
+  "rationale": "Represents a utility in wholesale electricity market negotiations and market-rule changes with RTOs and ISOs; this is market operations and advocacy, not project delivery.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "workday",
+  "title": "Senior Manager Market Ops MNG915",
+  "url": "https://xcelenergy.wd1.myworkdayjobs.com/en-US/External/job/Denver-CO-80205/Senior-Manager-Market-Ops-MNG915_JR118305-1",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -69160,6 +69991,9 @@
   "locations": [
    "Chicago, IL"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-23T03:42:55Z",
+  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Owner-side director directing external design partners and technical decisions for data-center campus builds, not a self-perform design role.",
@@ -69863,6 +70697,35 @@
   "url": "https://job-boards.greenhouse.io/digitalbridge/jobs/5045757007",
   "work_mode": "onsite"
  },
+ "5d0adfd87914d07c": {
+  "apply_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/355201",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "Oracle",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Abilene, TX, USA",
+  "locations": [
+   "Abilene, TX, USA"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Portfolio controls analyst role tracking cost, schedule and turnover dashboards for Oracle's data center builds, project controls work rather than owning delivery.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Principal Data Center E2E PM - Project Controls",
+  "url": "https://www.indeed.com/viewjob?jk=ce9e0fd9b66cb108",
+  "work_mode": "onsite",
+  "work_mode_by": "fetch"
+ },
  "5d21b796b9897e07": {
   "active": false,
   "apply_url": "",
@@ -70025,6 +70888,40 @@
   "url": "https://careers.pge.com/job/Oakland-Senior-Electric-Program-Manager-Flexible-Location-CA-94612/1444181500/",
   "work_mode": "hybrid",
   "work_mode_by": "fetch"
+ },
+ "5d4aa13055b956bd": {
+  "active": false,
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "SpaceX",
+  "date_posted": "2026-12-22",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Hawthorne, CA",
+  "locations": [
+   "Hawthorne, CA",
+   "Redmond, WA"
+  ],
+  "lowscore": true,
+  "pay": "$185,000.00 - $265,000.00",
+  "priority": false,
+  "rationale": "Software security engineering role hardening Starlink infrastructure, no generation, power or project delivery content.",
+  "requisition": "greenhouse-job:6606951002",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "greenhouse",
+  "title": "Sr. Software Security Engineer, Infrastructure (Starlink)",
+  "url": "https://job-boards.greenhouse.io/spacex/jobs/8997873002",
+  "work_mode": "",
+  "work_mode_by": ""
  },
  "5d4c4f67bd292a97": {
   "active": false,
@@ -74234,6 +75131,35 @@
   "work_mode": "",
   "work_mode_by": ""
  },
+ "62c0998bb47f87ed": {
+  "apply_url": "https://jsv3.recruitics.com/redirect?rx_cid=3239&rx_jobId=a1KiE0000006zLlUAI_1001&rx_url=https%3A%2F%2Fwww.metacareers.com%2Fjobs%2F1115457674878736%2F%3Frx_a%3D0%26rx_c%3D%26rx_ch%3Djobp4p%26rx_group%3D187943%26rx_id%3D399ff88d-fe69-11f1-b0fb-d17dcd91d171%26rx_job%3Da1KiE0000006zLlUAI_1001%26rx_medium%3Dcpc%26rx_product%3Dprogrammatic-ppc%252Ccore%26rx_r%3Dnone%26rx_source%3Dindeed%26rx_ts%3D20261223T220459Z%26rx_vp%3Dcpc%26utm_campaign%3DJob%252Bboard%26utm_medium%3Djobs%26utm_source%3Dindeedorganic",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "Meta",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Menlo Park, CA, USA",
+  "locations": [
+   "Menlo Park, CA, USA"
+  ],
+  "pay": "$219,000\u2013$301,000/yr",
+  "priority": true,
+  "rationale": "Data and analytics role modeling power capacity and utilization across Meta's data centers, a software and modeling seat rather than delivery.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Capacity Engineer, Data Center Power",
+  "url": "https://www.indeed.com/viewjob?jk=477f77f69c229354",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "62cc06d8806a3f2a": {
   "active": false,
   "apply_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/354106",
@@ -78178,6 +79104,35 @@
   "url": "https://www.indeed.com/viewjob?jk=83972a43fd585d9c",
   "work_mode": "onsite"
  },
+ "68cd1c96db5c13fa": {
+  "apply_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/355137",
+  "apply_url_own": true,
+  "band": "top",
+  "company": "Oracle",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Abilene, TX, USA",
+  "locations": [
+   "Abilene, TX, USA"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Director leading utility power coordination, substation delivery and permanent power energization across Oracle's Abilene AI data center campus.",
+  "score": 90,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Director, On-Site Power Delivery",
+  "url": "https://www.indeed.com/viewjob?jk=21cb6f459565d995",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "68ceb7c85144c190": {
   "active": false,
   "apply_url": "https://careers.westinghousenuclear.com/job/Waynesboro-Director%2C-Federal-APX-Project-Development-PA-17268/1434152300/",
@@ -78312,6 +79267,9 @@
   "locations": [
    "Chicago, IL"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-23T03:42:55Z",
+  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Serves as the owner-side construction and delivery lead for data center projects from preconstruction through commissioning and turnover.",
@@ -80354,7 +81312,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Cerritos, CA, USA",
   "locations": [
-   "Cerritos, CA, USA"
+   "Cerritos, CA, USA",
+   "6 Locations"
   ],
   "pay": "$138,000\u2013$173,000/yr",
   "priority": true,
@@ -80367,9 +81326,9 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "workday",
   "title": "Energy Project Manager \u2013 On Prem Power Execution",
-  "url": "https://www.indeed.com/viewjob?jk=333aa676bbb9d680",
+  "url": "https://prologis.wd5.myworkdayjobs.com/en-US/Prologis_External_Careers/job/Cerritos-California/Energy-Project-Manager---On-Prem-Power-Execution_R6970",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -81806,6 +82765,9 @@
   "locations": [
    "San Jose, CA"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "greenhouse",
   "pay": "$138,000\u2013$190,000",
   "priority": false,
   "rationale": "Program manager driving thermal battery module hardware development from design through manufacturing and field deployment, not owner-side delivery of a generation plant.",
@@ -81904,9 +82866,6 @@
    "Chicago, IL, USA",
    "Chicago, IL"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "$165,000\u2013$195,000/yr",
   "priority": true,
   "rationale": "Coordinates workstreams on a thermal power plant from development through commercial operation, supporting senior management on gas-fired builds.",
@@ -86148,6 +87107,9 @@
   "locations": [
    "Austin, TX"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "ashby",
   "pay": "$155K \u2013 $200K \u00b7 Offers Equity",
   "priority": false,
   "rationale": "Runs R&D program plans for next-generation data center modular builds spanning cooling, power and controls, engineering program work adjacent to plant delivery.",
@@ -86270,7 +87232,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Chicago, IL, USA",
   "locations": [
-   "Chicago, IL, USA"
+   "Chicago, IL, USA",
+   "Chicago, IL"
   ],
   "pay": "$125,000\u2013$150,000/yr",
   "priority": false,
@@ -86283,9 +87246,9 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "workday",
   "title": "Manager, Construction Compliance",
-  "url": "https://www.indeed.com/viewjob?jk=67cad0a1434fd5ac",
+  "url": "https://invenergyllc.wd1.myworkdayjobs.com/en-US/invenergycareers/job/Chicago-IL/Manager--Construction-Compliance_R11915-1",
   "work_mode": "hybrid",
   "work_mode_by": "fetch"
  },
@@ -88348,9 +89311,12 @@
   "work_mode_by": ""
  },
  "775f63c0e0179e13": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "GE Vernova",
   "date_posted": "2026-12-01",
   "first_seen": "2026-12-03",
@@ -88359,9 +89325,6 @@
   "locations": [
    "Queretaro"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Title-only posting naming a single-discipline electrical design engineering role for aeroderivative power packages.",
@@ -88798,6 +89761,35 @@
   "source": "indeed",
   "title": "Sr. Project Manager I - Power Generation Engineering",
   "url": "https://www.indeed.com/viewjob?jk=4bd40bd7e1b83305",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
+ "77ebc2d4507fbf40": {
+  "apply_url": "https://www.mach10solutionsco.com/job-details?id=c49a5824-0493-4f55-838f-48ab82d8f6ae",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "Mach10 Solutions",
+  "date_posted": "2026-12-22",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Austin, TX, USA",
+  "locations": [
+   "Austin, TX, USA"
+  ],
+  "pay": "$110,000\u2013$140,000/yr",
+  "priority": false,
+  "rationale": "Transmission project engineer reviewing line designs and supporting EPC bid packages, entry level single discipline engineering.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": false,
+  "source": "indeed",
+  "title": "Transmission Project Engineer",
+  "url": "https://www.indeed.com/viewjob?jk=3d7f6e406ab0310c",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -89440,6 +90432,35 @@
   "url": "https://www.indeed.com/viewjob?jk=b965484a8050301f",
   "work_mode": "hybrid",
   "work_mode_by": "fetch"
+ },
+ "78ce72f6e9d9203b": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "weak",
+  "company": "American Electric Power",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "South Bend, IN",
+  "locations": [
+   "South Bend, IN"
+  ],
+  "pay": "$77,160.00 - $120,937.00",
+  "priority": false,
+  "rationale": "Associate level engineer analyzing power quality issues on a utility distribution system, entry level single discipline electrical engineering.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": false,
+  "source": "workday",
+  "title": "Power Quality Engineer Associate - Engineer",
+  "url": "https://aep.wd1.myworkdayjobs.com/en-US/AEPCareerSite/job/South-Bend-IN/Power-Quality-Engineer-Associate---Engineer_R22081",
+  "work_mode": "",
+  "work_mode_by": ""
  },
  "78e76fbd65f67e03": {
   "active": false,
@@ -91026,6 +92047,38 @@
   "url": "https://www.indeed.com/viewjob?jk=4153bb811d8b0fc7",
   "work_mode": "onsite"
  },
+ "7b183f862d5c2923": {
+  "active": false,
+  "apply_url": "https://vantagedc.wd1.myworkdayjobs.com/Vantage/job/Denver-Colorado/Director--Telemetry-Engineering--NA_R25678",
+  "apply_url_own": true,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "Vantage",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Quincy, WA, USA",
+  "locations": [
+   "Quincy, WA, USA"
+  ],
+  "lowscore": true,
+  "pay": "$185,000\u2013$200,000/yr",
+  "priority": false,
+  "rationale": "Leads software and DevOps engineering for an industrial IoT telemetry platform at a data center company; this is platform engineering, not plant or campus delivery.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Director, Telemetry Engineering, NA",
+  "url": "https://www.indeed.com/viewjob?jk=99c93c92ca3aff4d",
+  "work_mode": "hybrid",
+  "work_mode_by": "fetch"
+ },
  "7b2b97ce22216ffe": {
   "active": true,
   "apply_url": "",
@@ -91437,9 +92490,12 @@
   "work_mode": ""
  },
  "7bc3756b6b61539b": {
+  "active": false,
   "apply_url": "https://stackinfra.wd108.myworkdayjobs.com/STACK_AMER/job/Denver-CO-Remote/Director--Power-Delivery_JR00469",
   "apply_url_own": true,
   "band": "top",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "STACK Infrastructure US",
   "date_posted": "2026-11-02",
   "first_seen": "2026-11-03",
@@ -91449,9 +92505,6 @@
    "Denver, CO, USA",
    "Denver, CO Remote"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "$209,300\u2013$234,600/yr",
   "priority": false,
   "rationale": "Directs end-to-end delivery of on-site and collocated power for data centers, owning utility interconnections and construction contractors as the owner.",
@@ -91935,9 +92988,12 @@
   "work_mode_by": "fetch"
  },
  "7c4cc25f4116972b": {
+  "active": false,
   "apply_url": "https://ats.rippling.com/netrality-careers/jobs/d7da88d8-d332-4d28-8e8f-bee267ae2ffc?jobSite=Indeed",
   "apply_url_own": true,
   "band": "top",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Netrality Data Centers",
   "date_posted": "2026-11-05",
   "first_seen": "2026-11-06",
@@ -91947,9 +93003,6 @@
    "Chicago, IL, USA",
    "Kansas City, MO, USA"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "indeed",
   "pay": "",
   "priority": true,
   "rationale": "Leads site due diligence and utility power strategy, including fuel cell and battery options, for new data center developments; strong owner side fit.",
@@ -92028,6 +93081,35 @@
   "source": "ashby",
   "title": "Technical Program Manager, Security",
   "url": "https://jobs.ashbyhq.com/fluidstack/a55255e3-e16c-41c8-b49b-552cdb9f3496",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
+ "7c6fa02aacacf140": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "weak",
+  "company": "GE Vernova",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "2 Locations",
+  "locations": [
+   "2 Locations"
+  ],
+  "pay": "$152,800\u2013$241,200",
+  "priority": false,
+  "rationale": "Manager leading a civil and structural design team for substation projects, deep single discipline engineering leadership.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "workday",
+  "title": "Senior Substation Project Civil Engineering Manager",
+  "url": "https://gevernova.wd5.myworkdayjobs.com/en-US/Vernova_ExternalSite/job/Oakbrook-Terrace/Senior-Substation-Project-Civil-Engineering-Manager_R5062588-1",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -92738,6 +93820,36 @@
   "url": "https://jobs.ashbyhq.com/Crusoe/95347434-cb96-426e-b1d7-b15bb327c4fd",
   "work_mode": "remote",
   "work_mode_by": "fetch"
+ },
+ "7d0e15ad58a5345a": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "weak",
+  "company": "Xcel Energy",
+  "date_posted": "",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Denver, CO, US",
+  "locations": [
+   "Denver, CO, US"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Secures land rights and siting agreements for a utility's infrastructure projects, spanning entry to principal levels, with no further detail on scope or project type.",
+  "rescore": "scored without its description",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "paradox",
+  "title": "Siting and Land Rights Agent: Entry to Principal Levels",
+  "url": "https://jobs.xcelenergy.com/siting-and-land-rights-agent-entry-to-principal-levels/job/52904C520B14895B3CEF4936BE6E4B5F",
+  "work_mode": "",
+  "work_mode_by": ""
  },
  "7d13481292d71044": {
   "active": false,
@@ -95453,6 +96565,38 @@
   "work_mode": "",
   "work_mode_by": ""
  },
+ "80a49cff5ff4116c": {
+  "active": false,
+  "apply_url": "https://jsv3.recruitics.com/redirect?rx_cid=3427&rx_jobId=200702583-3543-en-US&rx_url=https%3A%2F%2Fjobs.apple.com%2Fen-us%2Fdetails%2F200702583-3543%3Fboard_id%3DJB001%26rx_a%3D0%26rx_c%3D%26rx_ch%3Djobp4p%26rx_group%3D122365%26rx_id%3D0ce15a20-fe6a-11f1-aaab-bf431f408da9%26rx_job%3D200702583-3543-en-US%26rx_medium%3Dcpc%26rx_product%3Dprogrammatic-ppc%252Ccore%26rx_r%3Dnone%26rx_source%3Dindeed%26rx_ts%3D20261223T220527Z%26rx_vp%3Dcpc",
+  "apply_url_own": true,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "Apple",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "San Diego, CA, USA",
+  "locations": [
+   "San Diego, CA, USA"
+  ],
+  "lowscore": true,
+  "pay": "$142,300\u2013$263,300/yr",
+  "priority": false,
+  "rationale": "Software test engineering role for Apple's charging and battery management systems, no project delivery or generation content.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Job Title Software Development Engineer in Test - Charging & Inductive Power",
+  "url": "https://www.indeed.com/viewjob?jk=338343b16213ecc6",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "80a54a5c454b56e8": {
   "active": false,
   "band": "misfit",
@@ -95678,6 +96822,9 @@
   "locations": [
    "San Francisco, CA - US"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "ashby",
   "pay": "$200,000 to $240,000",
   "priority": false,
   "rationale": "Owns end to end deployment programs for new data center sites and capacity expansion, from vendor engagement through commissioning.",
@@ -96077,6 +97224,9 @@
   "locations": [
    "San Jose Office (Zanker)"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "ashby",
   "pay": "$203K \u2013 $271K",
   "priority": false,
   "rationale": "Owns sourcing and supplier negotiation across AI data center commodities including power and cooling gear, but mostly GPUs and silicon.",
@@ -96449,6 +97599,9 @@
    "Chicago, IL",
    "Chicago, IL, USA"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-23T03:42:55Z",
+  "missing_source": "workday",
   "pay": "$200,000\u2013$235,000/yr",
   "priority": false,
   "rationale": "Director-level owner's program leadership integrating generation, storage and infrastructure for data-center campus builds \u2014 the primary target applied to data centers.",
@@ -97274,6 +98427,35 @@
   "source": "amazon",
   "title": "Senior Customer Solutions Manager, AWS Industries - Energy & Utilities",
   "url": "https://www.amazon.jobs/en/jobs/10618907/senior-customer-solutions-manager-aws-industries-energy-utilities",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
+ "82fd28db2e68bd90": {
+  "apply_url": "https://aep.wd1.myworkdayjobs.com/AEPCareerSite/job/New-Albany-OH/Engineer---Engineer-Sr--Transmission-Metering-_R21482",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "American Electric Power",
+  "date_posted": "2026-12-21",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "New Albany, OH, USA",
+  "locations": [
+   "New Albany, OH, USA"
+  ],
+  "pay": "$74,551\u2013$109,543/yr",
+  "priority": false,
+  "rationale": "Senior engineer designing and commissioning substation metering systems, deep single discipline electrical engineering work.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Engineer - Engineer Sr. (Transmission Metering)",
+  "url": "https://www.indeed.com/viewjob?jk=b48681baebb80170",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -100438,9 +101620,12 @@
   "work_mode_by": ""
  },
  "8653903a9261667e": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "strong",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Vantage Data Centers",
   "date_posted": "",
   "first_seen": "2026-12-17",
@@ -100449,9 +101634,6 @@
   "locations": [
    "New Albany, Ohio"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Owns quality and commissioning process across data center projects for the owner, from pre-construction through operational handover.",
@@ -101055,6 +102237,36 @@
   "title": "Power Projects Development Lead",
   "url": "https://job-boards.greenhouse.io/spacex/jobs/8928573002",
   "work_mode": "hybrid",
+  "work_mode_by": "fetch"
+ },
+ "86fa55f4e5ec3266": {
+  "apply_url": "https://bloomenergy.wd1.myworkdayjobs.com/en-US/BloomEnergyCareers/job/San-Jose-California/Materials-Project-Manager_JR-26237",
+  "apply_url_own": true,
+  "band": "possible",
+  "company": "Bloom Energy",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "San Jose, CA, USA",
+  "locations": [
+   "San Jose, CA, USA",
+   "San Jose, California"
+  ],
+  "pay": "$134,500\u2013$193,500/yr",
+  "priority": false,
+  "rationale": "Manages facility and capital improvement construction projects at a fuel cell manufacturer, onsite, covering mechanical, electrical and life safety scope.",
+  "score": 55,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "workday",
+  "title": "Materials Project Manager",
+  "url": "https://bloomenergy.wd1.myworkdayjobs.com/en-US/BloomEnergyCareers/job/San-Jose-California/Materials-Project-Manager_JR-26237",
+  "work_mode": "onsite",
   "work_mode_by": "fetch"
  },
  "87081b93265fbd1c": {
@@ -102571,7 +103783,8 @@
   "location": "2 Locations",
   "locations": [
    "2 Locations",
-   "Denver, CO, USA"
+   "Denver, CO, USA",
+   "Henderson, CO, USA"
   ],
   "lowscore": true,
   "pay": "$129,000.00 to $183,200.00 per year",
@@ -104398,9 +105611,12 @@
   "work_mode_by": "triage"
  },
  "8ae726424b9f5fa5": {
+  "active": false,
   "apply_url": "https://aep.wd1.myworkdayjobs.com/AEPCareerSite/job/Columbus-OH/CEMS-Engineer--Mid---Sr----GENERATION-FLEET_R17882",
   "apply_url_own": true,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "American Electric Power",
   "date_posted": "2026-12-01",
   "first_seen": "2026-12-02",
@@ -104410,9 +105626,6 @@
    "Columbus, OH, USA",
    "Columbus, OH"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "$74,551\u2013$128,688/yr",
   "priority": false,
   "rationale": "Technical owner for emissions monitoring systems across an existing gas and coal fleet, single-discipline instrumentation and operations support.",
@@ -104489,6 +105702,35 @@
   "source": "workday",
   "title": "Account Manager-Steam Power",
   "url": "https://gevernova.wd5.myworkdayjobs.com/en-US/Vernova_ExternalSite/job/Remote/Account-Manager-Steam-Power_R5058591",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
+ "8afadf080014c9a2": {
+  "apply_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/354360",
+  "apply_url_own": true,
+  "band": "possible",
+  "company": "Oracle",
+  "date_posted": "2026-12-19",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Seattle, WA, USA",
+  "locations": [
+   "Seattle, WA, USA"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Leads program delivery of cloud data center capacity expansions for customers, covering hardware deployment and handover, but the scope is compute capacity, not power infrastructure.",
+  "score": 55,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Program Management Director",
+  "url": "https://www.indeed.com/viewjob?jk=309c3311502f1587",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -107827,9 +109069,12 @@
   "work_mode_by": "fetch"
  },
  "8f0ec2b07297d7d7": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Flex (Crown Technical Systems)",
   "date_posted": "",
   "first_seen": "2026-12-17",
@@ -107838,9 +109083,6 @@
   "locations": [
    "USA, TX, Dallas"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Manages medium-complexity projects for an AI data center power and thermal products company, a vendor-side PM role with limited described scope.",
@@ -108355,7 +109597,7 @@
   "work_mode_by": "triage"
  },
  "8ff094e08a221ce8": {
-  "apply_url": "",
+  "apply_url": "https://dukeenergy.wd1.myworkdayjobs.com/en-US/search/job/Charlotte-NC/Nuclear-Engineer-III-or-Senior-Nuclear-Engineer---Project-Engineer-Fuel-Cycle-Transition-Projects_R42817",
   "apply_url_own": false,
   "band": "weak",
   "company": "Duke Energy",
@@ -108364,7 +109606,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "5 Locations",
   "locations": [
-   "5 Locations"
+   "5 Locations",
+   "Charlotte, NC, USA"
   ],
   "pay": "",
   "priority": false,
@@ -110660,7 +111903,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Denver, CO, USA",
   "locations": [
-   "Denver, CO, USA"
+   "Denver, CO, USA",
+   "Remote - US"
   ],
   "pay": "$130,000\u2013$160,000/yr",
   "priority": false,
@@ -110673,9 +111917,9 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "workday",
   "title": "Technical Program Manager, Design Engineering, NA",
-  "url": "https://www.indeed.com/viewjob?jk=3af390e5df6b6d82",
+  "url": "https://vantagedc.wd1.myworkdayjobs.com/en-US/Vantage/job/Remote---US/Project-Manager--Design-and-Engineering--Critical-Infrastructure---NA_R25635",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -111336,7 +112580,7 @@
   "work_mode_by": ""
  },
  "93a88c8e8f07050e": {
-  "apply_url": "",
+  "apply_url": "https://jobs.nexteraenergy.com/job/Palm-Beach-Gardens-Sr-SCADA-&-Controls-Power-Generation-Engineer-FL-33410/1460844500/",
   "apply_url_own": false,
   "band": "weak",
   "company": "NextEra Energy",
@@ -111345,7 +112589,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Palm Beach Gardens, FL, US, 33410",
   "locations": [
-   "Palm Beach Gardens, FL, US, 33410"
+   "Palm Beach Gardens, FL, US, 33410",
+   "Palm Beach Gardens, FL, USA"
   ],
   "pay": "",
   "pay_checked": true,
@@ -112190,6 +113435,9 @@
    "Pearland, TX",
    "Missouri"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-23T03:42:55Z",
+  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Leads field engineers and technical troubleshooting for natural gas power plant construction at an EPC contractor, site-based leadership in the right domain.",
@@ -112203,7 +113451,7 @@
   "seniority_match": true,
   "source": "workday",
   "title": "Technical Services Manager - Primoris Energy Services",
-  "url": "https://prim.wd108.myworkdayjobs.com/en-US/Primoris/job/Missouri/Technical-Services-Manager---Primoris-Energy-Services_JR101739",
+  "url": "https://prim.wd108.myworkdayjobs.com/en-US/Primoris/job/Pearland-TX/Technical-Services-Manager---Primoris-Energy-Services_",
   "work_mode": ""
  },
  "947a627d8c29bc21": {
@@ -114009,6 +115257,38 @@
   "title": "Lead Project Manager \u2013 HVDC Transformers",
   "url": "https://gevernova.wd5.myworkdayjobs.com/en-US/Vernova_ExternalSite/job/Stafford/Lead-Project-Manager---HVDC-Transformers_R5050527",
   "work_mode": ""
+ },
+ "96c1592d8ba7126c": {
+  "active": false,
+  "apply_url": "https://careers.equinix.com/data-center-critical-facilities-v/job/JR-164765",
+  "apply_url_own": true,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "Equinix",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "San Jose, CA, USA",
+  "locations": [
+   "San Jose, CA, USA"
+  ],
+  "lowscore": true,
+  "pay": "$86,000\u2013$128,000/yr",
+  "priority": false,
+  "rationale": "Hands-on facility maintenance technician role fixing critical infrastructure systems at an operating data center, an operations position.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": false,
+  "source": "indeed",
+  "title": "Data Center Critical Facilities V",
+  "url": "https://www.indeed.com/viewjob?jk=d00e7a18c931d3f1",
+  "work_mode": "",
+  "work_mode_by": ""
  },
  "96e1fef62cf0e424": {
   "active": false,
@@ -116607,6 +117887,38 @@
   "url": "https://vantagedc.wd1.myworkdayjobs.com/en-US/Vantage/job/Singapore-Singapore/Sustainability-Director--APAC_R24976",
   "work_mode": ""
  },
+ "99f8213b07f52425": {
+  "active": false,
+  "apply_url": "https://careers.gevernova.com/sr-operations-manager/job/R5062933",
+  "apply_url_own": true,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "GE Vernova",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Charleroi, PA, USA",
+  "locations": [
+   "Charleroi, PA, USA"
+  ],
+  "lowscore": true,
+  "pay": "$151,900\u2013$240,000/yr",
+  "priority": false,
+  "rationale": "Runs daily manufacturing operations for a circuit breaker production line; this is factory operations management, not power generation project delivery.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Sr Operations Manager",
+  "url": "https://www.indeed.com/viewjob?jk=0aeafae3b605d8df",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "9a00c22933752602": {
   "active": false,
   "apply_url": "https://jobs.constellationenergy.com/jobs/141086/job?utm_source=indeed_integration&iis=Job%20Board&iisn=Indeed&indeed-apply-token=73a2d2b2a8d6d5c0a62696875eaebd669103652d3f0c2cd5445d3e66b1592b0f",
@@ -117011,7 +118323,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "TX, USA",
   "locations": [
-   "TX, USA"
+   "TX, USA",
+   "Shackelford County, Texas"
   ],
   "pay": "",
   "priority": false,
@@ -117024,9 +118337,9 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "workday",
   "title": "Vice President, Construction, NA",
-  "url": "https://www.indeed.com/viewjob?jk=17967cd7835c0d42",
+  "url": "https://vantagedc.wd1.myworkdayjobs.com/en-US/Vantage/job/Shackelford-County-Texas/Vice-President--Construction--NA_R25930",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -119486,6 +120799,9 @@
   "locations": [
    "2 Locations"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-23T03:42:55Z",
+  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Junior assistant project manager role on battery energy storage, a lower-ranked generation type at an entry-level grade.",
@@ -119661,6 +120977,36 @@
   "source": "indeed",
   "title": "Contract Manager",
   "url": "https://www.indeed.com/viewjob?jk=5905a4a6b3efc732",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
+ "9e88c04f3d7dd752": {
+  "apply_url": "https://careers.equinix.com/director-data-center-construction-scheduling-planning/job/JR-165240",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "Equinix",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Ashburn, VA, USA",
+  "locations": [
+   "Ashburn, VA, USA",
+   "4 Locations"
+  ],
+  "pay": "$200,000\u2013$328,000/yr",
+  "priority": false,
+  "rationale": "Director building a scheduling and planning organization for Equinix's data center construction portfolio, a project controls function rather than delivery ownership.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "workday",
+  "title": "Director, Data Center Construction Scheduling & Planning",
+  "url": "https://equinix.wd1.myworkdayjobs.com/en-US/External/job/Ashburn/Director--Data-Center-Scheduling---Planning_JR-165240",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -121294,6 +122640,35 @@
   "url": "https://www.indeed.com/viewjob?jk=60309577b7b3ef68",
   "work_mode": "onsite",
   "work_mode_by": "triage"
+ },
+ "a089a68f0cc3dd1c": {
+  "apply_url": "https://jobs.totalenergies.com/fr_FR/careers/JobDetail/Director-Strategy-Operations-and-JV-Management/88478",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "TotalEnergies",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Berkeley, CA, USA",
+  "locations": [
+   "Berkeley, CA, USA"
+  ],
+  "pay": "",
+  "priority": true,
+  "rationale": "Runs sales operations, market intelligence and revenue forecasting for a solar developer's strategy group; this is commercial and analytics work, not project delivery.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Director, Strategy, Operations and JV Management",
+  "url": "https://www.indeed.com/viewjob?jk=68a984f5c6467778",
+  "work_mode": "",
+  "work_mode_by": ""
  },
  "a08a17f8ee6c9965": {
   "active": false,
@@ -128825,7 +130200,7 @@
   "work_mode_by": "triage"
  },
  "aa1974522fe1955f": {
-  "apply_url": "",
+  "apply_url": "https://jobs.nexteraenergy.com/job/Palm-Beach-Gardens-Principal-ITOT-SCADA-&-Controls-Power-Generation-Engineer-FL-33410/1460840500/",
   "apply_url_own": false,
   "band": "weak",
   "company": "NextEra Energy",
@@ -128834,7 +130209,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Palm Beach Gardens, FL, US, 33410",
   "locations": [
-   "Palm Beach Gardens, FL, US, 33410"
+   "Palm Beach Gardens, FL, US, 33410",
+   "Palm Beach Gardens, FL, USA"
   ],
   "pay": "",
   "pay_checked": true,
@@ -129503,7 +130879,7 @@
  },
  "ab592f8c2d7c7ad6": {
   "active": false,
-  "apply_url": "",
+  "apply_url": "https://jobs.nexteraenergy.com/job/Palm-Beach-Gardens-Power-Generation-Engineering-Leader-FL-33410/1460634000/",
   "apply_url_own": false,
   "band": "misfit",
   "closed": "2026-12-23",
@@ -129513,7 +130889,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Palm Beach Gardens, FL, US, 33410",
   "locations": [
-   "Palm Beach Gardens, FL, US, 33410"
+   "Palm Beach Gardens, FL, US, 33410",
+   "Palm Beach Gardens, FL, USA"
   ],
   "lowscore": true,
   "pay": "",
@@ -131488,7 +132865,7 @@
   "seniority_match": true,
   "source": "indeed",
   "title": "Director, Supplier Performance & Market Intelligence",
-  "url": "https://www.indeed.com/viewjob?jk=74a505ebaff24e5e",
+  "url": "https://www.indeed.com/viewjob?jk=9ab3ba8ede2bbfe4",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -131806,6 +133183,35 @@
   "title": "Sr. Electrical Engineer",
   "url": "https://job-boards.greenhouse.io/spacex/jobs/8943799002",
   "work_mode": "hybrid",
+  "work_mode_by": "fetch"
+ },
+ "ae6031d8f1eb8d2b": {
+  "apply_url": "https://app.jobvite.com/CompanyJobs/Job.aspx?j=o0VeBfwu&s=Indeed",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "INNIO",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Remote, USA",
+  "locations": [
+   "Remote, USA"
+  ],
+  "pay": "$100,480\u2013$150,720/yr",
+  "priority": false,
+  "rationale": "Leads quality assurance and root-cause investigations for gas engine power plants across their lifecycle, a quality engineering function rather than project delivery leadership.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Lead Quality & Project Engineer",
+  "url": "https://www.indeed.com/viewjob?jk=0df6599120ac7546",
+  "work_mode": "remote",
   "work_mode_by": "fetch"
  },
  "ae68ba5516f21381": {
@@ -133920,6 +135326,38 @@
   "work_mode": "hybrid",
   "work_mode_by": "fetch"
  },
+ "b0e3e362209e1282": {
+  "active": false,
+  "apply_url": "https://aep.wd1.myworkdayjobs.com/AEPCareerSite/job/Austin-TX/Manager-or-Director-of-Regulatory-Pricing---Analysis_R20322-1",
+  "apply_url_own": true,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "American Electric Power",
+  "date_posted": "2026-12-17",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Austin, TX, USA",
+  "locations": [
+   "Austin, TX, USA"
+  ],
+  "lowscore": true,
+  "pay": "$136,539\u2013$208,565/yr",
+  "priority": false,
+  "rationale": "Leads regulated electricity pricing and tariff strategy for a utility; this is rate and tariff analysis, not building new generation or infrastructure.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Manager or Director of Regulatory Pricing & Analysis",
+  "url": "https://www.indeed.com/viewjob?jk=3d4de29add9546a9",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "b0e69b5d638d1a05": {
   "active": false,
   "apply_url": "https://aep.wd1.myworkdayjobs.com/AEPCareerSite/job/Columbus-OH/Category-Manager_R19102",
@@ -134046,10 +135484,12 @@
   "work_mode_by": ""
  },
  "b1155d53373345e6": {
-  "active": true,
+  "active": false,
   "apply_url": "https://vantagedc.wd1.myworkdayjobs.com/Vantage/job/Santa-Clara-California/Project-Manager--Special-Projects--NA_R25045",
   "apply_url_own": false,
   "band": "strong",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Vantage Data Centers",
   "date_posted": "2026-10-15",
   "first_seen": "2026-10-15",
@@ -134059,9 +135499,6 @@
    "Santa Clara, California",
    "Santa Clara, CA, USA"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "$125,000\u2013$150,000/yr",
   "priority": false,
   "rationale": "Manages budgets, vendor contracts and construction coordination for Vantage's data center special projects; owner-side construction project management.",
@@ -135067,7 +136504,7 @@
   },
   "seniority_match": true,
   "source": "ashby",
-  "title": "Decision Engineer, Infrastructure Development & Delivery",
+  "title": "Decision Engineer, Delivery Acceleration",
   "url": "https://jobs.ashbyhq.com/fluidstack/4d9e6d9f-d1f5-4e56-b743-a0f082fb7217",
   "work_mode": "",
   "work_mode_by": ""
@@ -135414,6 +136851,38 @@
   "title": "Category Leader, Principal",
   "url": "https://careers.pge.com/job/Oakland-Category-Leader%2C-Principal-CA-94612/1267138100/",
   "work_mode": "hybrid"
+ },
+ "b38cb547c7cd228a": {
+  "active": false,
+  "apply_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/354741",
+  "apply_url_own": true,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "Oracle",
+  "date_posted": "2026-12-19",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Reston, VA, USA",
+  "locations": [
+   "Reston, VA, USA"
+  ],
+  "lowscore": true,
+  "pay": "",
+  "priority": false,
+  "rationale": "Fiber and network vendor negotiation and commercial deal structuring for OCI's network footprint, with no power or generation content.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Principal Network Infrastructure Planner",
+  "url": "https://www.indeed.com/viewjob?jk=63432c471c10873c",
+  "work_mode": "",
+  "work_mode_by": ""
  },
  "b390e8edb012ed5c": {
   "apply_url": "https://prim.wd108.myworkdayjobs.com/Primoris/job/California/Project-Manager--EPC-Power---Energy---ARB--Inc_JR103090",
@@ -136048,8 +137517,8 @@
    "USA, Remote"
   ],
   "missing_hours": 12,
-  "missing_since": "2026-12-17T01:22:32Z",
-  "missing_source": "indeed",
+  "missing_since": "2026-12-23T03:42:55Z",
+  "missing_source": "workday",
   "pay": "$176,700\u2013$243,000/yr",
   "priority": false,
   "rationale": "Global product line manager growing modular data center infrastructure products through P&L and market strategy, a vendor commercial role, not delivery.",
@@ -136111,6 +137580,9 @@
   "locations": [
    "Remote, USA"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "indeed",
   "pay": "$78,800\u2013$131,200/yr",
   "priority": true,
   "rationale": "Prepares cost estimates and commercial outage offers for GE Vernova turbine service work, a tendering and quoting role, not project delivery.",
@@ -137202,9 +138674,6 @@
   "locations": [
    "Dallas, TX, USA"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "indeed",
   "pay": "$136,000\u2013$224,000/yr",
   "priority": false,
   "rationale": "Leads commissioning planning and execution across large greenfield data center builds for the owner, program level, not field technician work.",
@@ -140497,6 +141966,35 @@
   "work_mode": "",
   "work_mode_by": ""
  },
+ "b9e7f87978d2aceb": {
+  "apply_url": "https://recruiting.adp.com/srccsh/public/RTI.home?r=5001244905806&c=2217839&d=ExternalCareerSite&rb=INDEED&idUnique=5001244905806",
+  "apply_url_own": true,
+  "band": "strong",
+  "company": "WSB",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Austin, TX, USA",
+  "locations": [
+   "Austin, TX, USA"
+  ],
+  "pay": "",
+  "priority": true,
+  "rationale": "Director leading data center power generation delivery, including natural gas interconnection, at an engineering and consulting firm rather than the owner.",
+  "score": 75,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Director, Data Center Power Generation",
+  "url": "https://www.indeed.com/viewjob?jk=d8b55a3eb4e3605c",
+  "work_mode": "onsite",
+  "work_mode_by": "fetch"
+ },
  "b9ece3fbcffc6c54": {
   "active": false,
   "apply_url": "https://pcctalentacquisitionportal.tal.net/vx/lang-en-GB/mobile-0/appcentre-1/brand-7/candidate/so/pm/1/pl/3/opp/25048-Manufacturing-Engineer-Foundry/en-GB",
@@ -142613,6 +144111,35 @@
   "url": "https://www.indeed.com/viewjob?jk=ddd7d5acbeae5b7e",
   "work_mode": ""
  },
+ "bd053a656f5fab67": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "weak",
+  "company": "SOLV Energy",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Yerington, NV",
+  "locations": [
+   "Yerington, NV"
+  ],
+  "pay": "$74,124 - $92,655",
+  "priority": false,
+  "rationale": "Site based project engineer handling document control, RFIs and quality for a battery storage construction site, a field resident construction role.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": false,
+  "source": "workday",
+  "title": "Energy Storage Project Engineer (Yerington, NV)",
+  "url": "https://solvenergy.wd1.myworkdayjobs.com/en-US/SOLV_External_Career/job/Yerington-NV/Energy-Storage-Project-Engineer--Yerington--NV-_J14518",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "bd0b5412a62cae8d": {
   "apply_url": "https://apply-v3.jobsync.io/indeed/r-app/ba41d75ed8a208bb55b95e86df5fcded0bb2419ac6d83e1d25471dbf/",
   "apply_url_own": true,
@@ -143242,6 +144769,36 @@
   "url": "https://www.indeed.com/viewjob?jk=271327a98e65ac0b",
   "work_mode": "remote",
   "work_mode_by": "fetch"
+ },
+ "bdd3e97e821c4a2c": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "weak",
+  "company": "SpaceX",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Starbase, TX",
+  "locations": [
+   "Starbase, TX"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Telecommunications and cabling design engineer for SpaceX data centers, deep single discipline network engineering with no power content.",
+  "requisition": "greenhouse-job:6607583002",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "greenhouse",
+  "title": "Sr. Telecommunications Engineer, Data Centers",
+  "url": "https://job-boards.greenhouse.io/spacex/jobs/8998987002",
+  "work_mode": "",
+  "work_mode_by": ""
  },
  "bdd6654197c6a5ab": {
   "active": false,
@@ -144215,7 +145772,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Orlando, FL, USA",
   "locations": [
-   "Orlando, FL, USA"
+   "Orlando, FL, USA",
+   "2 Locations"
   ],
   "pay": "$96,400\u2013$152,200/yr",
   "priority": false,
@@ -144228,9 +145786,9 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "workday",
   "title": "Contract Performance Manager",
-  "url": "https://www.indeed.com/viewjob?jk=54ddd61aea05f906",
+  "url": "https://gevernova.wd5.myworkdayjobs.com/en-US/Vernova_ExternalSite/job/Orlando/Services-Specialist---On-Site-Services_R5061786-1",
   "work_mode": "remote",
   "work_mode_by": "fetch"
  },
@@ -145797,9 +147355,12 @@
   "work_mode_by": ""
  },
  "c16377e6033315fc": {
+  "active": false,
   "apply_url": "https://careers.gevernova.com/balance-of-plant-bundle-director/job/R5061216",
   "apply_url_own": true,
   "band": "possible",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "GE Vernova",
   "date_posted": "2026-12-10",
   "first_seen": "2026-12-14",
@@ -145808,9 +147369,6 @@
   "locations": [
    "TN, USA"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "indeed",
   "pay": "$154,800\u2013$258,000/yr",
   "priority": false,
   "rationale": "Director leading EPC delivery, schedule, cost and P&L for a balance of plant bundle on a nuclear project at TVA, vendor side on a lower ranked generation type.",
@@ -150856,7 +152414,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Yerington, NV, USA",
   "locations": [
-   "Yerington, NV, USA"
+   "Yerington, NV, USA",
+   "2 Locations"
   ],
   "pay": "$90,468\u2013$113,085/yr",
   "priority": false,
@@ -150869,9 +152428,9 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "workday",
   "title": "Energy Storage Senior Project Engineer (Yerington, NV)",
-  "url": "https://www.indeed.com/viewjob?jk=452acea4d0a54047",
+  "url": "https://solvenergy.wd1.myworkdayjobs.com/en-US/SOLV_External_Career/job/Yerington-NV/Energy-Storage-Senior-Project-Engineer--Yerington--NV-_J14517",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -152124,10 +153683,12 @@
   "work_mode": ""
  },
  "c9885631a1be7ca3": {
-  "active": true,
+  "active": false,
   "apply_url": "https://aep.wd1.myworkdayjobs.com/AEPCareerSite/job/South-Charleston-WV/Director--Gas-Turbine-Repair_R19703",
   "apply_url_own": true,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "American Electric Power",
   "date_posted": "2026-10-20",
   "first_seen": "2026-10-21",
@@ -152137,9 +153698,6 @@
    "South Charleston, WV, USA",
    "South Charleston, WV"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "$188,524\u2013$245,000/yr",
   "priority": true,
   "rationale": "Director-level, but builds a traveling turbine repair/maintenance field-service org \u2014 operations/maintenance subject, not development.",
@@ -153203,6 +154761,9 @@
   "locations": [
    "Phoenix, AZ, USA"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "indeed",
   "pay": "",
   "priority": true,
   "rationale": "Develops utility-scale renewable sites but the role centers on PPA negotiation, financial modeling and funding strategy.",
@@ -154732,6 +156293,9 @@
   "locations": [
    "Denver, CO, USA"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "indeed",
   "pay": "$80,000\u2013$110,000/yr",
   "priority": false,
   "rationale": "Performs preliminary 0-30% electrical and civil design for solar, battery and wind projects; single-discipline design work on lower-priority generation types.",
@@ -156266,9 +157830,11 @@
   "work_mode_by": "fetch"
  },
  "ce7633630a20e455": {
-  "active": true,
+  "active": false,
   "apply_url": "",
   "band": "possible",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "GE Vernova",
   "date_posted": "2026-09-30",
   "first_seen": "2026-09-30",
@@ -156278,9 +157844,6 @@
    "2 Locations",
    "Wilmington, NC, US (+1 more)"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "paradox",
   "pay": "",
   "priority": false,
   "rationale": "OEM-side senior PM for new-build advanced nuclear programs \u2014 real new-build-generation fit, vendor side, no description to confirm scope.",
@@ -156495,7 +158058,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Phoenix, AZ, USA",
   "locations": [
-   "Phoenix, AZ, USA"
+   "Phoenix, AZ, USA",
+   "United States, Arizona, Phoenix"
   ],
   "pay": "$84,400\u2013$186,600/yr",
   "priority": false,
@@ -156508,10 +158072,10 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": false,
-  "source": "indeed",
+  "source": "microsoft",
   "title": "Data Center Project Manager",
-  "url": "https://www.indeed.com/viewjob?jk=008146026148cf0a",
-  "work_mode": "",
+  "url": "https://apply.careers.microsoft.com/careers/job/1970393557079480",
+  "work_mode": "onsite",
   "work_mode_by": ""
  },
  "cef8480e34a36255": {
@@ -157664,11 +159228,10 @@
   "work_mode_by": ""
  },
  "d0b69ce3e5a35acd": {
-  "active": false,
+  "active": true,
   "apply_url": "https://aep.wd1.myworkdayjobs.com/AEPCareerSite/job/Jenks-OK/Turbine-Coordinator--Sr----Generation-Field-Services---PSO--SWEPCO-Service-Territory_R14969",
   "apply_url_own": false,
   "band": "weak",
-  "closed": "2026-12-03",
   "closed_notified": "2026-12-03",
   "company": "American Electric Power",
   "date_posted": "2026-11-20",
@@ -157682,6 +159245,7 @@
   "pay": "$98,993\u2013$158,383/yr",
   "priority": false,
   "rationale": "Coordinates turbine field service for existing generation, an operations and maintenance role rather than new build delivery.",
+  "reopened": "2026-12-24",
   "score": 35,
   "scoring_fingerprint": {
    "at": "2026-11-30T02:14Z",
@@ -158099,9 +159663,12 @@
   "work_mode_by": ""
  },
  "d10f6cff5c3a96ce": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Duke Energy",
   "date_posted": "2026-12-08",
   "first_seen": "2026-12-08",
@@ -158110,9 +159677,6 @@
   "locations": [
    "Salisbury, NC"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Single-discipline lead electrical engineer title with no description available to show plant-delivery leadership.",
@@ -158298,6 +159862,9 @@
    "London",
    "2 Locations"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-23T03:42:55Z",
+  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Manager, Energy Operations is domain-adjacent but the 'Operations' framing is ambiguous between strategic energy sourcing and running existing infrastructure.",
@@ -158381,9 +159948,12 @@
   "work_mode_by": "triage"
  },
  "d152bd7f2e371a9b": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "possible",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Nebius",
   "date_posted": "2026-11-26",
   "first_seen": "2026-12-11",
@@ -158392,9 +159962,6 @@
   "locations": [
    "Remote - Europe"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "greenhouse",
   "pay": "",
   "priority": true,
   "rationale": "Builds the pipeline for multi-hundred-megawatt power and negotiates supply agreements and interconnection for data center campuses, weighted toward commercial power contracting.",
@@ -158931,14 +160498,14 @@
   ],
   "pay": "",
   "priority": false,
-  "rationale": "Program planning and cost control for a gas utility is a project-controls/admin function, not development or generation ownership.",
+  "rationale": "Leads program planning and cost control across a multi-billion-dollar gas utility capital portfolio; this is a project-controls and budgeting function.",
   "reopened": "2026-12-18",
   "score": 35,
   "scoring_fingerprint": {
-   "at": "2026-09-26T22:43Z",
+   "at": "2026-12-24T00:17Z",
    "model": "claude-sonnet-5",
-   "policy": "139133cf50",
-   "rubric": "86b5faf1d6"
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
   "source": "workday",
@@ -159715,6 +161282,35 @@
   "title": "Program Manager, Data Center Inventory Control",
   "url": "https://www.indeed.com/viewjob?jk=8735b9c82459437b",
   "work_mode": ""
+ },
+ "d2dfd563d106f37e": {
+  "apply_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/354325",
+  "apply_url_own": true,
+  "band": "possible",
+  "company": "Oracle",
+  "date_posted": "2026-12-18",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Reston, VA, USA",
+  "locations": [
+   "Reston, VA, USA"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Program management point of contact resolving execution risk across data center deployments, touches construction schedules but not power delivery.",
+  "score": 55,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Principal Core Infrastructure Engineer",
+  "url": "https://www.indeed.com/viewjob?jk=70f2253ff742a59a",
+  "work_mode": "",
+  "work_mode_by": ""
  },
  "d2e1829036358a63": {
   "active": false,
@@ -160510,6 +162106,35 @@
   "url": "https://job-boards.greenhouse.io/spacex/jobs/8950343002",
   "work_mode": "",
   "work_mode_by": ""
+ },
+ "d3f2997178394d67": {
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "possible",
+  "company": "XCimer Energy",
+  "date_posted": "2026-12-07",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Denver, CO",
+  "locations": [
+   "Denver, CO"
+  ],
+  "pay": "$168,000\u2013$198,000/yr",
+  "priority": false,
+  "rationale": "Program lead owning schedule, cost and risk for a directed energy laser development program at a fusion power company, not plant construction.",
+  "score": 55,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "lever",
+  "title": "Laser Chamber Program Lead, Directed Energy",
+  "url": "https://jobs.lever.co/xcimer/8930c208-5439-4300-8561-dbd0f4e88cca",
+  "work_mode": "onsite",
+  "work_mode_by": "fetch"
  },
  "d4033f6234621301": {
   "active": false,
@@ -161850,6 +163475,9 @@
   "locations": [
    "2 Locations"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-23T03:42:55Z",
+  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Senior or staff electrical engineering role in a power innovation group, single-discipline engineering work.",
@@ -162492,9 +164120,12 @@
   "work_mode_by": "fetch"
  },
  "d6efc247a283dece": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "STACK Infrastructure US",
   "date_posted": "2026-10-23",
   "first_seen": "2026-10-23",
@@ -162503,9 +164134,6 @@
   "locations": [
    "Denver, CO"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "VP leading the electrical engineering discipline/team, a single-discipline engineering leadership role regardless of seniority.",
@@ -162694,6 +164322,9 @@
   "locations": [
    "Phoenix, AZ, USA"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "indeed",
   "pay": "",
   "priority": true,
   "rationale": "Negotiates wholesale power contracts and manages commercial arrangements for generating resources, an origination and trading role.",
@@ -163402,6 +165033,9 @@
   "locations": [
    "Houston, TX, USA"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "indeed",
   "pay": "",
   "priority": true,
   "rationale": "Originates commercial natural gas pipeline opportunities for data centers and industrial customers; business development, not project delivery.",
@@ -168466,7 +170100,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Boston, MA, USA",
   "locations": [
-   "Boston, MA, USA"
+   "Boston, MA, USA",
+   "United States Of America, Massachusetts, Boston"
   ],
   "pay": "$175,000\u2013$193,600/yr",
   "priority": true,
@@ -168479,9 +170114,9 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "workday",
   "title": "Principal - Supply Chain",
-  "url": "https://www.indeed.com/viewjob?jk=a878f662f3e45030",
+  "url": "https://iberdrola.wd3.myworkdayjobs.com/en-US/Iberdrola/job/United-States-Of-America-Massachusetts-Boston/Principal---Supply-Chain_R-36290",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -168708,9 +170343,12 @@
   "work_mode_by": ""
  },
  "df5d9011b933eea2": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "weak",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Duke Energy",
   "date_posted": "2026-12-08",
   "first_seen": "2026-12-08",
@@ -168719,9 +170357,6 @@
   "locations": [
    "Salisbury, NC"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-22T06:06:52Z",
-  "missing_source": "workday",
   "pay": "",
   "priority": false,
   "rationale": "Single-discipline senior electrical engineer title with no description available to show broader project scope.",
@@ -172866,6 +174501,38 @@
   "url": "https://stackinfra.wd108.myworkdayjobs.com/en-US/STACK_AMER/job/Shreveport-LA/Sr-Project-Manager--Construction_JR00443",
   "work_mode": ""
  },
+ "e514106df12b98b5": {
+  "active": false,
+  "apply_url": "https://invenergyllc.wd1.myworkdayjobs.com/en-US/invenergycareers/job/Chicago-IL/Content-Manager_R11927-1",
+  "apply_url_own": true,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "Invenergy",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Chicago, IL, USA",
+  "locations": [
+   "Chicago, IL, USA"
+  ],
+  "lowscore": true,
+  "pay": "$118,000\u2013$139,000/yr",
+  "priority": false,
+  "rationale": "Marketing content and social media strategy role at a renewable developer, with no generation or project delivery content.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Content Manager",
+  "url": "https://www.indeed.com/viewjob?jk=8b02fccc43f38df1",
+  "work_mode": "hybrid",
+  "work_mode_by": "fetch"
+ },
  "e5246cbb05a80551": {
   "active": false,
   "band": "misfit",
@@ -175519,6 +177186,38 @@
   "source": "greenhouse",
   "title": "Security Engineer",
   "url": "https://job-boards.greenhouse.io/digitalbridge/jobs/5235698007",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
+ "e8116540fc94fe50": {
+  "active": false,
+  "apply_url": "",
+  "apply_url_own": false,
+  "band": "misfit",
+  "closed": "2026-12-24",
+  "company": "Vantage Data Centers",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Newport, Wales",
+  "locations": [
+   "Newport, Wales"
+  ],
+  "lowscore": true,
+  "pay": "",
+  "priority": false,
+  "rationale": "Plans and schedules maintenance and project work on an existing data center campus, a facilities operations and scheduling role rather than new-build delivery.",
+  "score": 15,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "workday",
+  "title": "Manager, Facilities Projects & Scheduling, EMEA",
+  "url": "https://vantagedc.wd1.myworkdayjobs.com/en-US/Vantage/job/Newport-Wales/Manager--Facilities-Projects---Scheduling--EMEA_R24384",
   "work_mode": "",
   "work_mode_by": ""
  },
@@ -181936,6 +183635,9 @@
   "locations": [
    "Memphis, TN"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "greenhouse",
   "pay": "",
   "priority": true,
   "rationale": "Engineering manager leading automation, controls and electrical teams across a power generation program, not plant delivery itself.",
@@ -183928,6 +185630,35 @@
   "work_mode": "remote",
   "work_mode_by": "fetch"
  },
+ "f19b43f2d5a81994": {
+  "apply_url": "https://vantage-point-solutions-inc.breezy.hr/p/05baf175c7fd-substation-engineering-lead-pe-remote?source=indeed",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "Vantage Point Solutions",
+  "date_posted": "2026-12-23",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Remote, USA",
+  "locations": [
+   "Remote, USA"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Technical lead for utility substation design and construction oversight at an engineering consulting firm, single discipline design leadership.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Substation Engineering Lead (PE) - Remote",
+  "url": "https://www.indeed.com/viewjob?jk=e9c04b09cd54d3f0",
+  "work_mode": "remote",
+  "work_mode_by": "fetch"
+ },
  "f19b54c521b4892e": {
   "active": false,
   "apply_url": "",
@@ -184180,6 +185911,9 @@
   "locations": [
    "New York, NY, USA"
   ],
+  "missing_hours": 12,
+  "missing_since": "2026-12-24T00:03:56Z",
+  "missing_source": "indeed",
   "pay": "$214,000\u2013$298,000/yr",
   "priority": false,
   "rationale": "Leads electrical engineering design and commissioning of data center power distribution, single-discipline design leadership rather than full campus delivery.",
@@ -188116,7 +189850,8 @@
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Wenden, AZ, USA",
   "locations": [
-   "Wenden, AZ, USA"
+   "Wenden, AZ, USA",
+   "Wenden, AZ"
   ],
   "pay": "$110,837\u2013$138,547/yr",
   "priority": false,
@@ -188129,31 +189864,34 @@
    "rubric": "79a6dc7e64"
   },
   "seniority_match": true,
-  "source": "indeed",
+  "source": "workday",
   "title": "Energy Storage Project Manager (Wenden, AZ)",
-  "url": "https://www.indeed.com/viewjob?jk=b50d71fb90219413",
+  "url": "https://solvenergy.wd1.myworkdayjobs.com/en-US/SOLV_External_Career/job/Wenden-AZ/Energy-Storage-Project-Manager--Wenden--AZ-_J14514",
   "work_mode": "",
   "work_mode_by": ""
  },
  "f72a7feea5681c5c": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
-  "band": "weak",
+  "band": "misfit",
+  "closed": "2026-12-24",
   "company": "GE Vernova",
-  "date_posted": "",
+  "date_posted": "2026-12-23",
   "first_seen": "2026-12-23",
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "North Salt Lake, UT, US (+2 more)",
   "locations": [
-   "North Salt Lake, UT, US (+2 more)"
+   "North Salt Lake, UT, US (+2 more)",
+   "3 Locations"
   ],
-  "pay": "",
+  "lowscore": true,
+  "pay": "$103,800\u2013$164,000",
   "priority": false,
-  "rationale": "Substation automation and EMS cybersecurity engineering role; no description given, and the title names a single engineering discipline.",
-  "rescore": "scored without its description",
-  "score": 35,
+  "rationale": "Designs substation automation networks and cybersecurity architecture for OT systems; this is single-discipline electrical and cybersecurity design engineering.",
+  "score": 15,
   "scoring_fingerprint": {
-   "at": "2026-12-23T00:24Z",
+   "at": "2026-12-24T00:17Z",
    "model": "claude-sonnet-5",
    "policy": "be9e3fca88",
    "rubric": "79a6dc7e64"
@@ -190270,7 +192008,7 @@
  },
  "fa5cb3f6bba05c3e": {
   "active": false,
-  "apply_url": "https://www.calcareers.ca.gov/CalHrPublic/Jobs/JobPosting.aspx?JobControlId=541284",
+  "apply_url": "https://www.calcareers.ca.gov/CalHrPublic/Jobs/JobPosting.aspx?JobControlId=543885",
   "apply_url_own": true,
   "band": "misfit",
   "closed": "2026-12-02",
@@ -190296,7 +192034,7 @@
   "seniority_match": false,
   "source": "indeed",
   "title": "ASSOCIATE ENERGY SPECIALIST (TECHNOLOGY EVALUATION AND DEVELOPMENT)",
-  "url": "https://www.indeed.com/viewjob?jk=49b3d749ed420a1a",
+  "url": "https://www.indeed.com/viewjob?jk=e1e13bb34a0d2874",
   "work_mode": "hybrid",
   "work_mode_by": "fetch"
  },
@@ -191462,6 +193200,35 @@
   "work_mode": "",
   "work_mode_by": ""
  },
+ "fbe3069a545bd626": {
+  "apply_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/353245",
+  "apply_url_own": true,
+  "band": "weak",
+  "company": "Oracle",
+  "date_posted": "2026-12-19",
+  "first_seen": "2026-12-24",
+  "first_seen_at": "2026-12-24T00:09:00Z",
+  "location": "Nashville, TN, USA",
+  "locations": [
+   "Nashville, TN, USA"
+  ],
+  "pay": "",
+  "priority": false,
+  "rationale": "Runs business operations, workforce and financial planning for an existing data center facilities and security organization, supporting day to day operations rather than new builds.",
+  "score": 35,
+  "scoring_fingerprint": {
+   "at": "2026-12-24T00:17Z",
+   "model": "claude-sonnet-5",
+   "policy": "be9e3fca88",
+   "rubric": "79a6dc7e64"
+  },
+  "seniority_match": true,
+  "source": "indeed",
+  "title": "Senior Director, DCI Business Operations",
+  "url": "https://www.indeed.com/viewjob?jk=3be1eabaa9b11ed1",
+  "work_mode": "",
+  "work_mode_by": ""
+ },
  "fbf0cf857c94b1e1": {
   "active": false,
   "apply_url": "https://xcelenergy.wd1.myworkdayjobs.com/External/job/Amarillo-TX-79101/Manager--SPS-Regional-Overhaul_JR118003-1",
@@ -191591,9 +193358,12 @@
   "work_mode": ""
  },
  "fc19472b7d2948f3": {
+  "active": false,
   "apply_url": "",
   "apply_url_own": false,
   "band": "top",
+  "closed": "2026-12-24",
+  "closed_notified": "2026-12-24",
   "company": "Edged U.S.",
   "date_posted": "2026-11-02",
   "first_seen": "2026-11-03",
@@ -191602,9 +193372,6 @@
   "locations": [
    "United States"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "edged",
   "pay": "",
   "priority": false,
   "rationale": "Directs large-scale data center construction programs, coordinating utilities and hyperscale customer requirements as the owner's delivery lead.",
@@ -192530,20 +194297,20 @@
   "apply_url_own": false,
   "band": "weak",
   "company": "GE Vernova",
-  "date_posted": "",
+  "date_posted": "2026-12-23",
   "first_seen": "2026-12-23",
   "first_seen_at": "2026-12-23T00:15:20Z",
   "location": "Schenectady, NY, US (+5 more)",
   "locations": [
-   "Schenectady, NY, US (+5 more)"
+   "Schenectady, NY, US (+5 more)",
+   "6 Locations"
   ],
-  "pay": "",
+  "pay": "$105,500\u2013$166,700",
   "priority": false,
-  "rationale": "Internal project management for power infrastructure at an equipment OEM; no description given, and the internal scope reads unrelated to owner-side plant delivery.",
-  "rescore": "scored without its description",
+  "rationale": "Coordinates cost and schedule tracking meetings for power infrastructure projects from the OEM side, a project-controls function rather than project delivery leadership.",
   "score": 35,
   "scoring_fingerprint": {
-   "at": "2026-12-23T00:24Z",
+   "at": "2026-12-24T00:17Z",
    "model": "claude-sonnet-5",
    "policy": "be9e3fca88",
    "rubric": "79a6dc7e64"
@@ -193668,9 +195435,6 @@
   "locations": [
    "Hampton, GA, USA"
   ],
-  "missing_hours": 12,
-  "missing_since": "2026-12-23T00:11:14Z",
-  "missing_source": "indeed",
   "pay": "$136,000\u2013$204,000/yr",
   "priority": false,
   "rationale": "Owns data center construction end to end, from design and procurement through construction, commissioning and handover, directing other project managers.",

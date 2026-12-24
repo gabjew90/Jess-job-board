@@ -662,5 +662,573 @@
    ]
   },
   "failed_sources": []
+ },
+ {
+  "at": "2026-12-24T00:17:41Z",
+  "minutes": 27.5,
+  "digest": true,
+  "new": 56,
+  "scored": 60,
+  "scoring_calls": 2,
+  "screen": {
+   "screened": 282,
+   "rescued": 18,
+   "dropped": 59,
+   "held": 262,
+   "stale": 1498,
+   "rejudged": 120,
+   "restored": 1
+  },
+  "ratings_by_path": {
+   "dropped_again": {
+    "turned_away": 119
+   },
+   "passed_screen": {
+    "weak": 6,
+    "strong": 2,
+    "misfit": 2,
+    "possible": 2
+   },
+   "rescued": {
+    "possible": 4,
+    "weak": 7,
+    "misfit": 4,
+    "tracked": 3
+   },
+   "restored": {
+    "misfit": 1
+   },
+   "shielded": {
+    "weak": 16,
+    "top": 1,
+    "misfit": 7,
+    "possible": 3
+   },
+   "unjudged": {
+    "misfit": 1
+   }
+  },
+  "second_look": [
+   {
+    "record": "8afadf080014c9a2",
+    "path": "rescued",
+    "band": "possible",
+    "title": "Program Management Director",
+    "company": "Oracle"
+   },
+   {
+    "record": "fbe3069a545bd626",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Senior Director, DCI Business Operations",
+    "company": "Oracle"
+   },
+   {
+    "record": "26310f0d704d6fa6",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Head of Commercial Project Management Onshore North America",
+    "company": "Omterra"
+   },
+   {
+    "record": "38baddecb85c9def",
+    "path": "rescued",
+    "band": "possible",
+    "title": "Senior Construction & Commissioning Operations Manager",
+    "company": "GE Vernova"
+   },
+   {
+    "record": "99f8213b07f52425",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Sr Operations Manager",
+    "company": "GE Vernova"
+   },
+   {
+    "record": "7b183f862d5c2923",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Director, Telemetry Engineering, NA",
+    "company": "Vantage"
+   },
+   {
+    "record": "86fa55f4e5ec3266",
+    "path": "rescued",
+    "band": "possible",
+    "title": "Materials Project Manager",
+    "company": "Bloom Energy"
+   },
+   {
+    "record": "b0e3e362209e1282",
+    "path": "restored",
+    "band": "misfit",
+    "title": "Manager or Director of Regulatory Pricing & Analysis",
+    "company": "American Electric Power"
+   },
+   {
+    "record": "46401edab60bea85",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Engineer, Gas Alternatives (Staff, Senior, or Principal) - Denver, CO",
+    "company": "Xcel Energy"
+   },
+   {
+    "record": "ae6031d8f1eb8d2b",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Lead Quality & Project Engineer",
+    "company": "INNIO"
+   },
+   {
+    "record": "a089a68f0cc3dd1c",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Director, Strategy, Operations and JV Management",
+    "company": "TotalEnergies"
+   },
+   {
+    "record": "208604de652eb20a",
+    "path": "rescued",
+    "band": "possible",
+    "title": "Project Director",
+    "company": "CoVolt"
+   },
+   {
+    "record": "0b8c7c34ef7f1ae2",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Manager, Land & Title ",
+    "company": "Aypa Power"
+   },
+   {
+    "record": "e8116540fc94fe50",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Manager, Facilities Projects & Scheduling, EMEA",
+    "company": "Vantage Data Centers"
+   },
+   {
+    "record": "58e6401c9889c256",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Senior Manager Market Ops MNG915",
+    "company": "Xcel Energy"
+   },
+   {
+    "record": "7d0e15ad58a5345a",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Siting and Land Rights Agent: Entry to Principal Levels",
+    "company": "Xcel Energy"
+   }
+  ],
+  "fits": [
+   {
+    "record": "259458c8ce59d0d7",
+    "band": "strong",
+    "title": "Director Project Management - Data Center Construction",
+    "company": "Turner & Townsend Pty Limited",
+    "posted": "2026-12-23",
+    "found": "2026-12-24T00:09:00Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   },
+   {
+    "record": "68cd1c96db5c13fa",
+    "band": "top",
+    "title": "Director, On-Site Power Delivery",
+    "company": "Oracle",
+    "posted": "2026-12-23",
+    "found": "2026-12-24T00:09:00Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   },
+   {
+    "record": "b9e7f87978d2aceb",
+    "band": "strong",
+    "title": "Director, Data Center Power Generation",
+    "company": "WSB",
+    "posted": "2026-12-23",
+    "found": "2026-12-24T00:09:00Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   }
+  ],
+  "channels_of_recent_fits": {
+   "001b567fa54e0fc3": [
+    "workday"
+   ],
+   "010f5159a41fe421": [
+    "lever"
+   ],
+   "013857531cda1b52": [
+    "phenom",
+    "workday"
+   ],
+   "01924d7c874c19e4": [
+    "workday"
+   ],
+   "020151f683a8ab42": [
+    "workday"
+   ],
+   "02440e62631bcf40": [
+    "indeed"
+   ],
+   "024b900b5b7c1953": [
+    "amazon"
+   ],
+   "03d6bd054057495b": [
+    "ashby"
+   ],
+   "086bf5da2beca917": [
+    "greenhouse"
+   ],
+   "0a41e32498c31d73": [
+    "workday"
+   ],
+   "0adc2e7b32f12d01": [
+    "workday"
+   ],
+   "0b6841fc6fb7cfad": [
+    "indeed"
+   ],
+   "0f3bd72a10c75041": [
+    "greenhouse"
+   ],
+   "0fc1f763102f4f8a": [
+    "phenom",
+    "workday"
+   ],
+   "1335504721943ca9": [
+    "greenhouse"
+   ],
+   "14224fe38989c7ca": [
+    "phenom",
+    "workday"
+   ],
+   "14644f204aff5116": [
+    "amazon"
+   ],
+   "15c093cd7c32d677": [
+    "greenhouse"
+   ],
+   "17453c8ed77b45b6": [
+    "phenom"
+   ],
+   "1afccd4b66119386": [
+    "greenhouse"
+   ],
+   "2017c2f3b8b72a7f": [
+    "amazon"
+   ],
+   "234c8d1196a3de16": [
+    "greenhouse"
+   ],
+   "259458c8ce59d0d7": [
+    "indeed"
+   ],
+   "267654f7aa0dfc3e": [
+    "greenhouse"
+   ],
+   "26e1fdce9f121266": [
+    "workday"
+   ],
+   "28dde4e8e27f3dd2": [
+    "greenhouse"
+   ],
+   "293d3c38af4d9ef0": [
+    "amazon"
+   ],
+   "2d18e8995d222ffd": [
+    "greenhouse"
+   ],
+   "300101075fb580c2": [
+    "greenhouse"
+   ],
+   "31c4eff28b7eab6c": [
+    "greenhouse"
+   ],
+   "34c7f439077f44fc": [
+    "phenom",
+    "workday"
+   ],
+   "359e3bec46660923": [
+    "workday"
+   ],
+   "3a07c2634ff9682e": [
+    "greenhouse"
+   ],
+   "3aa4ca3045239e1c": [
+    "workday"
+   ],
+   "3d369961e4f6faf2": [
+    "workday"
+   ],
+   "46117dad284f8b9b": [
+    "greenhouse"
+   ],
+   "47d3bd176122465d": [
+    "phenom",
+    "workday"
+   ],
+   "48ea4cb17fe33d41": [
+    "ashby"
+   ],
+   "4ae371760681970e": [
+    "phenom"
+   ],
+   "4e87e066f799e404": [
+    "indeed",
+    "workday"
+   ],
+   "52468754cd8b12a0": [
+    "greenhouse"
+   ],
+   "554b9f3307d1fa67": [
+    "greenhouse"
+   ],
+   "582acb5c0f8f77e6": [
+    "workday"
+   ],
+   "5993b5e84c178b02": [
+    "workday"
+   ],
+   "5ca636653f5a62cd": [
+    "indeed"
+   ],
+   "5cf255e913b08af5": [
+    "lever"
+   ],
+   "60e76d6eafaec6a8": [
+    "workday"
+   ],
+   "65ea9d1970938525": [
+    "greenhouse"
+   ],
+   "68cd1c96db5c13fa": [
+    "indeed"
+   ],
+   "6bdcde1e72b3d177": [
+    "indeed",
+    "workday"
+   ],
+   "6cd8f05b566a0564": [
+    "greenhouse"
+   ],
+   "6fb4c62d7224cd0a": [
+    "amazon"
+   ],
+   "701b3c6a6ce3f13e": [
+    "phenom"
+   ],
+   "77d8cd27dd97d170": [
+    "greenhouse"
+   ],
+   "785d04a30fd20b7b": [
+    "workday"
+   ],
+   "7c91297688a45430": [
+    "greenhouse"
+   ],
+   "88109c25c021ff1d": [
+    "workday"
+   ],
+   "89d0b99e5beccc02": [
+    "greenhouse"
+   ],
+   "8a5c868e279d43d7": [
+    "workday"
+   ],
+   "8ba2b9791f4a5117": [
+    "greenhouse"
+   ],
+   "8e589a27937ef464": [
+    "workday"
+   ],
+   "90d326dbfa6debf2": [
+    "indeed",
+    "phenom",
+    "workday"
+   ],
+   "910dc870b7cc2ab9": [
+    "indeed",
+    "workday"
+   ],
+   "91255dc960036086": [
+    "greenhouse"
+   ],
+   "922ecc728fab2e52": [
+    "indeed",
+    "phenom"
+   ],
+   "93a37b374d6275ab": [
+    "indeed",
+    "phenom",
+    "workday"
+   ],
+   "963b7798391e7ce5": [
+    "greenhouse"
+   ],
+   "9946ed8d70fef84a": [
+    "workday"
+   ],
+   "996e268a6bd84f2d": [
+    "amazon"
+   ],
+   "99b5462cd3cfc922": [
+    "greenhouse"
+   ],
+   "9edfbcce2e59c8aa": [
+    "paradox"
+   ],
+   "a02047faba914d48": [
+    "indeed",
+    "workday"
+   ],
+   "a03e2836aa0f4595": [
+    "amazon"
+   ],
+   "a04b880541d5b749": [
+    "workday"
+   ],
+   "a13d937f0de83bd5": [
+    "workday"
+   ],
+   "a1a9a4afebdc75f7": [
+    "greenhouse"
+   ],
+   "a20719b5d350192f": [
+    "workday"
+   ],
+   "a2bf6e8ad3cd546d": [
+    "indeed"
+   ],
+   "a2c6d2d7aac4946a": [
+    "greenhouse"
+   ],
+   "a76d3a36ecfb492b": [
+    "workday"
+   ],
+   "aa1ad7bec4502b7d": [
+    "greenhouse"
+   ],
+   "aed3a07cb76709db": [
+    "indeed",
+    "workday"
+   ],
+   "b0c5f3a6d9793d19": [
+    "workday"
+   ],
+   "b176d0e46ced829a": [
+    "greenhouse"
+   ],
+   "b4adb37eea41ec35": [
+    "workday"
+   ],
+   "b5fa46616c835db9": [
+    "greenhouse"
+   ],
+   "b8974077c760e8ca": [
+    "workday"
+   ],
+   "b9e7f87978d2aceb": [
+    "indeed"
+   ],
+   "bb520300abb1194c": [
+    "indeed",
+    "phenom"
+   ],
+   "bd6fe558e032e175": [
+    "greenhouse"
+   ],
+   "be64f3473b0f13f1": [
+    "greenhouse"
+   ],
+   "bf92c18fac3e8ee7": [
+    "greenhouse"
+   ],
+   "c1ae01f402b61085": [
+    "greenhouse"
+   ],
+   "c3306ab469ed70b8": [
+    "greenhouse"
+   ],
+   "c6989660b0ce0757": [
+    "phenom",
+    "workday"
+   ],
+   "cc98be006d4f7c3a": [
+    "indeed",
+    "workday"
+   ],
+   "d166bb4f30dd7996": [
+    "workday"
+   ],
+   "d69db9a1f954efd4": [
+    "indeed"
+   ],
+   "db35bb23b08c11c5": [
+    "indeed"
+   ],
+   "df1b84bbc558118f": [
+    "indeed",
+    "workday"
+   ],
+   "e4371c8347c77943": [
+    "greenhouse"
+   ],
+   "e5613780a5763930": [
+    "greenhouse"
+   ],
+   "e57f1b298acbf434": [
+    "greenhouse"
+   ],
+   "e632b36e7f1fc1dd": [
+    "greenhouse"
+   ],
+   "e703981b747e8114": [
+    "workday"
+   ],
+   "e739fa0fbe4e25da": [
+    "indeed",
+    "workday"
+   ],
+   "e86ec137b3fe4c83": [
+    "greenhouse"
+   ],
+   "edc458d5363c08b4": [
+    "greenhouse"
+   ],
+   "efe84d999b684e02": [
+    "greenhouse"
+   ],
+   "f077955f81bd60be": [
+    "greenhouse"
+   ],
+   "f1a42656290e0666": [
+    "greenhouse"
+   ],
+   "f330ae33209c7ed6": [
+    "indeed"
+   ],
+   "f3927ed11c504289": [
+    "indeed",
+    "phenom",
+    "workday"
+   ],
+   "f756eb6f411380ed": [
+    "ashby"
+   ],
+   "fcc9fd689a184959": [
+    "greenhouse"
+   ]
+  },
+  "failed_sources": []
  }
 ]
