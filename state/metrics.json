@@ -1798,5 +1798,519 @@
    ]
   },
   "failed_sources": []
+ },
+ {
+  "at": "2026-12-25T23:50:53Z",
+  "minutes": 19.3,
+  "digest": true,
+  "new": 21,
+  "scored": 22,
+  "scoring_calls": 1,
+  "screen": {
+   "screened": 182,
+   "rescued": 7,
+   "dropped": 21,
+   "held": 288,
+   "stale": 1179,
+   "rejudged": 120,
+   "restored": 1
+  },
+  "ratings_by_path": {
+   "dropped_again": {
+    "turned_away": 119
+   },
+   "passed_screen": {
+    "possible": 1,
+    "misfit": 3
+   },
+   "rescued": {
+    "misfit": 2,
+    "weak": 2,
+    "tracked": 2,
+    "top": 1
+   },
+   "restored": {
+    "top": 1
+   },
+   "shielded": {
+    "misfit": 5,
+    "weak": 4,
+    "top": 1,
+    "strong": 1
+   }
+  },
+  "second_look": [
+   {
+    "record": "5f9b7b0416168009",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Wind Hub Manager TX10 (Lubbock, TX)",
+    "company": "GE Vernova"
+   },
+   {
+    "record": "4b06535929d91695",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Asset Manager 1",
+    "company": "Strata Clean Energy LLC"
+   },
+   {
+    "record": "7ce6a4bbc324a4ad",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Director of Project Management",
+    "company": "Swift Current Energy"
+   },
+   {
+    "record": "7b72fd03aa34a6f0",
+    "path": "restored",
+    "band": "top",
+    "title": "Senior Director, Construction",
+    "company": "Crusoe"
+   },
+   {
+    "record": "039d6beb65f36878",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Principal Asset Analyst or Consultant",
+    "company": "Xcel Energy"
+   },
+   {
+    "record": "91781ca1d1f358b0",
+    "path": "rescued",
+    "band": "top",
+    "title": "Development Program Manager (TFO Construction)",
+    "company": "QTS"
+   }
+  ],
+  "fits": [
+   {
+    "record": "316b3921be95475b",
+    "band": "top",
+    "title": "Principal Data Center Facilities Development Manager",
+    "company": "Oracle",
+    "posted": "2026-12-22",
+    "found": "2026-12-25T23:49:00Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   },
+   {
+    "record": "7b72fd03aa34a6f0",
+    "band": "top",
+    "title": "Senior Director, Construction",
+    "company": "Crusoe",
+    "posted": "2026-08-05",
+    "found": "2026-12-25T23:49:00Z",
+    "new": true,
+    "channels": [
+     "ashby"
+    ]
+   },
+   {
+    "record": "91781ca1d1f358b0",
+    "band": "top",
+    "title": "Development Program Manager (TFO Construction)",
+    "company": "QTS",
+    "posted": "2026-06-19",
+    "found": "2026-12-25T23:49:00Z",
+    "new": true,
+    "channels": [
+     "phenom"
+    ]
+   },
+   {
+    "record": "c6b99a2dbf1d1024",
+    "band": "strong",
+    "title": "Fiber Delivery Technical Infrastructure Program Manager \u2013 Civil Deployment Manager, Global Connectivity Infrastructure Development",
+    "company": "Amazon",
+    "posted": "2026-11-05",
+    "found": "2026-12-25T23:49:00Z",
+    "new": true,
+    "channels": [
+     "amazon"
+    ]
+   }
+  ],
+  "channels_of_recent_fits": {
+   "001b567fa54e0fc3": [
+    "workday"
+   ],
+   "010f5159a41fe421": [
+    "lever"
+   ],
+   "013857531cda1b52": [
+    "workday"
+   ],
+   "01924d7c874c19e4": [
+    "phenom",
+    "workday"
+   ],
+   "020151f683a8ab42": [
+    "workday"
+   ],
+   "02440e62631bcf40": [
+    "indeed"
+   ],
+   "024b900b5b7c1953": [
+    "amazon"
+   ],
+   "03d6bd054057495b": [
+    "ashby"
+   ],
+   "0504dd76fe22b7f2": [
+    "indeed"
+   ],
+   "086bf5da2beca917": [
+    "greenhouse"
+   ],
+   "0a41e32498c31d73": [
+    "workday"
+   ],
+   "0adc2e7b32f12d01": [
+    "workday"
+   ],
+   "0f3bd72a10c75041": [
+    "greenhouse"
+   ],
+   "0fc1f763102f4f8a": [
+    "phenom",
+    "workday"
+   ],
+   "1335504721943ca9": [
+    "greenhouse"
+   ],
+   "14224fe38989c7ca": [
+    "workday"
+   ],
+   "14644f204aff5116": [
+    "amazon"
+   ],
+   "15c093cd7c32d677": [
+    "greenhouse"
+   ],
+   "1afccd4b66119386": [
+    "greenhouse"
+   ],
+   "2017c2f3b8b72a7f": [
+    "amazon"
+   ],
+   "234c8d1196a3de16": [
+    "greenhouse"
+   ],
+   "259458c8ce59d0d7": [
+    "indeed"
+   ],
+   "267654f7aa0dfc3e": [
+    "greenhouse"
+   ],
+   "26e1fdce9f121266": [
+    "workday"
+   ],
+   "28dde4e8e27f3dd2": [
+    "greenhouse"
+   ],
+   "293d3c38af4d9ef0": [
+    "amazon"
+   ],
+   "2d18e8995d222ffd": [
+    "greenhouse"
+   ],
+   "300101075fb580c2": [
+    "greenhouse"
+   ],
+   "316b3921be95475b": [
+    "indeed"
+   ],
+   "31c4eff28b7eab6c": [
+    "greenhouse"
+   ],
+   "3235a2ec83bc2be6": [
+    "workday"
+   ],
+   "33dfd58b1dd738ec": [
+    "phenom"
+   ],
+   "34c7f439077f44fc": [
+    "workday"
+   ],
+   "359e3bec46660923": [
+    "phenom",
+    "workday"
+   ],
+   "36c1b79dbdfa7167": [
+    "indeed",
+    "workday"
+   ],
+   "3a07c2634ff9682e": [
+    "greenhouse"
+   ],
+   "3aa4ca3045239e1c": [
+    "workday"
+   ],
+   "3d369961e4f6faf2": [
+    "workday"
+   ],
+   "46117dad284f8b9b": [
+    "greenhouse"
+   ],
+   "47d3bd176122465d": [
+    "workday"
+   ],
+   "4e87e066f799e404": [
+    "indeed",
+    "workday"
+   ],
+   "512aa2003d4bb413": [
+    "indeed",
+    "workday"
+   ],
+   "52468754cd8b12a0": [
+    "greenhouse"
+   ],
+   "554b9f3307d1fa67": [
+    "greenhouse"
+   ],
+   "582acb5c0f8f77e6": [
+    "phenom",
+    "workday"
+   ],
+   "5993b5e84c178b02": [
+    "workday"
+   ],
+   "5cf255e913b08af5": [
+    "lever"
+   ],
+   "60e76d6eafaec6a8": [
+    "workday"
+   ],
+   "65ea9d1970938525": [
+    "greenhouse"
+   ],
+   "68cd1c96db5c13fa": [
+    "indeed"
+   ],
+   "6bdcde1e72b3d177": [
+    "indeed",
+    "workday"
+   ],
+   "6cd8f05b566a0564": [
+    "greenhouse"
+   ],
+   "6fb4c62d7224cd0a": [
+    "amazon"
+   ],
+   "77d8cd27dd97d170": [
+    "greenhouse"
+   ],
+   "785d04a30fd20b7b": [
+    "workday"
+   ],
+   "7b72fd03aa34a6f0": [
+    "ashby"
+   ],
+   "88109c25c021ff1d": [
+    "phenom",
+    "workday"
+   ],
+   "88e0b4c6aa9d5e26": [
+    "successfactors"
+   ],
+   "89d0b99e5beccc02": [
+    "greenhouse"
+   ],
+   "8a5c868e279d43d7": [
+    "phenom",
+    "workday"
+   ],
+   "8ba2b9791f4a5117": [
+    "greenhouse"
+   ],
+   "8e589a27937ef464": [
+    "workday"
+   ],
+   "90d326dbfa6debf2": [
+    "workday"
+   ],
+   "910dc870b7cc2ab9": [
+    "workday"
+   ],
+   "91255dc960036086": [
+    "greenhouse"
+   ],
+   "91781ca1d1f358b0": [
+    "phenom"
+   ],
+   "922ecc728fab2e52": [
+    "indeed"
+   ],
+   "93a37b374d6275ab": [
+    "indeed",
+    "phenom",
+    "workday"
+   ],
+   "963b7798391e7ce5": [
+    "greenhouse"
+   ],
+   "9946ed8d70fef84a": [
+    "phenom",
+    "workday"
+   ],
+   "996e268a6bd84f2d": [
+    "amazon"
+   ],
+   "99b5462cd3cfc922": [
+    "greenhouse"
+   ],
+   "9edfbcce2e59c8aa": [
+    "paradox"
+   ],
+   "a02047faba914d48": [
+    "workday"
+   ],
+   "a03e2836aa0f4595": [
+    "amazon"
+   ],
+   "a04b880541d5b749": [
+    "workday"
+   ],
+   "a13d937f0de83bd5": [
+    "workday"
+   ],
+   "a1a9a4afebdc75f7": [
+    "greenhouse"
+   ],
+   "a20719b5d350192f": [
+    "workday"
+   ],
+   "a2bf6e8ad3cd546d": [
+    "indeed"
+   ],
+   "a2c6d2d7aac4946a": [
+    "greenhouse"
+   ],
+   "a2e477652dbd436d": [
+    "indeed",
+    "phenom"
+   ],
+   "a76d3a36ecfb492b": [
+    "workday"
+   ],
+   "aed3a07cb76709db": [
+    "indeed",
+    "phenom",
+    "workday"
+   ],
+   "b0c5f3a6d9793d19": [
+    "workday"
+   ],
+   "b176d0e46ced829a": [
+    "greenhouse"
+   ],
+   "b4adb37eea41ec35": [
+    "phenom",
+    "workday"
+   ],
+   "b5fa46616c835db9": [
+    "greenhouse"
+   ],
+   "b8974077c760e8ca": [
+    "workday"
+   ],
+   "b9e7f87978d2aceb": [
+    "indeed"
+   ],
+   "ba2c05cc6e7cc79c": [
+    "workday"
+   ],
+   "bd6fe558e032e175": [
+    "greenhouse"
+   ],
+   "be64f3473b0f13f1": [
+    "greenhouse"
+   ],
+   "bf92c18fac3e8ee7": [
+    "greenhouse"
+   ],
+   "c3306ab469ed70b8": [
+    "greenhouse"
+   ],
+   "c6989660b0ce0757": [
+    "workday"
+   ],
+   "c6b99a2dbf1d1024": [
+    "amazon"
+   ],
+   "cc98be006d4f7c3a": [
+    "phenom",
+    "workday"
+   ],
+   "ce0a46d9a119d397": [
+    "phenom"
+   ],
+   "d166bb4f30dd7996": [
+    "phenom",
+    "workday"
+   ],
+   "d683e56957d97fef": [
+    "phenom"
+   ],
+   "db35bb23b08c11c5": [
+    "indeed"
+   ],
+   "df1b84bbc558118f": [
+    "indeed",
+    "workday"
+   ],
+   "e4371c8347c77943": [
+    "greenhouse"
+   ],
+   "e5613780a5763930": [
+    "greenhouse"
+   ],
+   "e57f1b298acbf434": [
+    "greenhouse"
+   ],
+   "e632b36e7f1fc1dd": [
+    "greenhouse"
+   ],
+   "e703981b747e8114": [
+    "workday"
+   ],
+   "e739fa0fbe4e25da": [
+    "workday"
+   ],
+   "e86ec137b3fe4c83": [
+    "greenhouse"
+   ],
+   "edc458d5363c08b4": [
+    "greenhouse"
+   ],
+   "efe84d999b684e02": [
+    "greenhouse"
+   ],
+   "f077955f81bd60be": [
+    "greenhouse"
+   ],
+   "f1a42656290e0666": [
+    "greenhouse"
+   ],
+   "f330ae33209c7ed6": [
+    "indeed"
+   ],
+   "f3927ed11c504289": [
+    "workday"
+   ],
+   "f756eb6f411380ed": [
+    "ashby"
+   ],
+   "fcc9fd689a184959": [
+    "greenhouse"
+   ]
+  },
+  "failed_sources": [
+   "workday-cache"
+  ]
  }
 ]
