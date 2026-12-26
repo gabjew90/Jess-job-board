@@ -2312,5 +2312,403 @@
   "failed_sources": [
    "workday-cache"
   ]
+ },
+ {
+  "at": "2026-12-26T23:31:51Z",
+  "minutes": 33.0,
+  "digest": true,
+  "new": 14,
+  "scored": 14,
+  "scoring_calls": 1,
+  "screen": {
+   "screened": 184,
+   "rescued": 5,
+   "dropped": 24,
+   "held": 242,
+   "stale": 804,
+   "rejudged": 120,
+   "restored": 2
+  },
+  "ratings_by_path": {
+   "dropped_again": {
+    "turned_away": 118
+   },
+   "passed_screen": {
+    "possible": 2,
+    "strong": 1
+   },
+   "rescued": {
+    "weak": 3,
+    "misfit": 1,
+    "tracked": 1
+   },
+   "restored": {
+    "possible": 1,
+    "top": 1
+   },
+   "shielded": {
+    "misfit": 4,
+    "top": 1
+   }
+  },
+  "second_look": [
+   {
+    "record": "af213081d6908ee8",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Director of Engineering and Federal Project Development - ESPC / UESC",
+    "company": "Johnson Controls"
+   },
+   {
+    "record": "82b293d886903e61",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Commissioning Project Manager",
+    "company": "stok"
+   },
+   {
+    "record": "934251f6d1aa13c7",
+    "path": "restored",
+    "band": "possible",
+    "title": "Senior Project Manager, Modular Building Programs",
+    "company": "Crusoe"
+   },
+   {
+    "record": "85e01f77e1b336e1",
+    "path": "restored",
+    "band": "top",
+    "title": "Director, Design Management",
+    "company": "CoreWeave"
+   },
+   {
+    "record": "3e1f1e36eb42a95a",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Program Manager, Principal",
+    "company": "PG&E"
+   },
+   {
+    "record": "29a44cbb8182ed55",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Portfolio Manager",
+    "company": "NextEra Energy"
+   }
+  ],
+  "fits": [
+   {
+    "record": "5bd24cd1c5214765",
+    "band": "strong",
+    "title": "Senior Project Manager",
+    "company": "Terra-Gen Operating Company LLC",
+    "posted": "2026-12-24",
+    "found": "2026-12-26T23:29:44Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   },
+   {
+    "record": "85e01f77e1b336e1",
+    "band": "top",
+    "title": "Director, Design Management",
+    "company": "CoreWeave",
+    "posted": "2026-12-10",
+    "found": "2026-12-26T23:29:44Z",
+    "new": true,
+    "channels": [
+     "greenhouse"
+    ]
+   },
+   {
+    "record": "ce41e5368ad8bc9c",
+    "band": "top",
+    "title": "Senior Manager, Data Center Facilities Development",
+    "company": "Oracle",
+    "posted": "2026-12-24",
+    "found": "2026-12-26T23:29:44Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   }
+  ],
+  "channels_of_recent_fits": {
+   "001b567fa54e0fc3": [
+    "workday"
+   ],
+   "010f5159a41fe421": [
+    "lever"
+   ],
+   "013857531cda1b52": [
+    "phenom"
+   ],
+   "020151f683a8ab42": [
+    "workday"
+   ],
+   "02440e62631bcf40": [
+    "indeed"
+   ],
+   "024b900b5b7c1953": [
+    "amazon"
+   ],
+   "086bf5da2beca917": [
+    "greenhouse"
+   ],
+   "0a41e32498c31d73": [
+    "workday"
+   ],
+   "0adc2e7b32f12d01": [
+    "workday"
+   ],
+   "0fc1f763102f4f8a": [
+    "phenom"
+   ],
+   "1335504721943ca9": [
+    "greenhouse"
+   ],
+   "14224fe38989c7ca": [
+    "phenom"
+   ],
+   "14644f204aff5116": [
+    "amazon"
+   ],
+   "15c093cd7c32d677": [
+    "greenhouse"
+   ],
+   "17453c8ed77b45b6": [
+    "phenom"
+   ],
+   "1afccd4b66119386": [
+    "greenhouse"
+   ],
+   "2017c2f3b8b72a7f": [
+    "amazon"
+   ],
+   "234c8d1196a3de16": [
+    "greenhouse"
+   ],
+   "267654f7aa0dfc3e": [
+    "greenhouse"
+   ],
+   "293d3c38af4d9ef0": [
+    "amazon"
+   ],
+   "2d18e8995d222ffd": [
+    "greenhouse"
+   ],
+   "316b3921be95475b": [
+    "indeed"
+   ],
+   "34c7f439077f44fc": [
+    "phenom"
+   ],
+   "36c1b79dbdfa7167": [
+    "indeed"
+   ],
+   "3d369961e4f6faf2": [
+    "workday"
+   ],
+   "46117dad284f8b9b": [
+    "greenhouse"
+   ],
+   "47d3bd176122465d": [
+    "phenom"
+   ],
+   "4ae371760681970e": [
+    "phenom"
+   ],
+   "512aa2003d4bb413": [
+    "indeed"
+   ],
+   "52468754cd8b12a0": [
+    "greenhouse"
+   ],
+   "554b9f3307d1fa67": [
+    "greenhouse"
+   ],
+   "5bd24cd1c5214765": [
+    "indeed"
+   ],
+   "5cf255e913b08af5": [
+    "lever"
+   ],
+   "65ea9d1970938525": [
+    "greenhouse"
+   ],
+   "68cd1c96db5c13fa": [
+    "indeed"
+   ],
+   "6bdcde1e72b3d177": [
+    "indeed"
+   ],
+   "6cd8f05b566a0564": [
+    "greenhouse"
+   ],
+   "6fb4c62d7224cd0a": [
+    "amazon"
+   ],
+   "701b3c6a6ce3f13e": [
+    "phenom"
+   ],
+   "7b72fd03aa34a6f0": [
+    "ashby"
+   ],
+   "85e01f77e1b336e1": [
+    "greenhouse"
+   ],
+   "88e0b4c6aa9d5e26": [
+    "successfactors"
+   ],
+   "89d0b99e5beccc02": [
+    "greenhouse"
+   ],
+   "8ba2b9791f4a5117": [
+    "greenhouse"
+   ],
+   "8e589a27937ef464": [
+    "workday"
+   ],
+   "90d326dbfa6debf2": [
+    "phenom"
+   ],
+   "91255dc960036086": [
+    "greenhouse"
+   ],
+   "922ecc728fab2e52": [
+    "indeed",
+    "phenom"
+   ],
+   "93a37b374d6275ab": [
+    "indeed",
+    "phenom"
+   ],
+   "963b7798391e7ce5": [
+    "greenhouse"
+   ],
+   "996e268a6bd84f2d": [
+    "amazon"
+   ],
+   "99b5462cd3cfc922": [
+    "greenhouse"
+   ],
+   "9edfbcce2e59c8aa": [
+    "paradox"
+   ],
+   "a03e2836aa0f4595": [
+    "amazon"
+   ],
+   "a13d937f0de83bd5": [
+    "workday"
+   ],
+   "a1a9a4afebdc75f7": [
+    "greenhouse"
+   ],
+   "a20719b5d350192f": [
+    "workday"
+   ],
+   "a2bf6e8ad3cd546d": [
+    "indeed"
+   ],
+   "a2c6d2d7aac4946a": [
+    "greenhouse"
+   ],
+   "a2e477652dbd436d": [
+    "indeed"
+   ],
+   "a76d3a36ecfb492b": [
+    "workday"
+   ],
+   "aed3a07cb76709db": [
+    "indeed"
+   ],
+   "b0c5f3a6d9793d19": [
+    "workday"
+   ],
+   "b176d0e46ced829a": [
+    "greenhouse"
+   ],
+   "bb520300abb1194c": [
+    "phenom"
+   ],
+   "be64f3473b0f13f1": [
+    "greenhouse"
+   ],
+   "bf92c18fac3e8ee7": [
+    "greenhouse"
+   ],
+   "c3306ab469ed70b8": [
+    "greenhouse"
+   ],
+   "c6989660b0ce0757": [
+    "phenom"
+   ],
+   "ce41e5368ad8bc9c": [
+    "indeed"
+   ],
+   "db35bb23b08c11c5": [
+    "indeed"
+   ],
+   "df1b84bbc558118f": [
+    "indeed"
+   ],
+   "e57f1b298acbf434": [
+    "greenhouse"
+   ],
+   "e632b36e7f1fc1dd": [
+    "greenhouse"
+   ],
+   "edc458d5363c08b4": [
+    "greenhouse"
+   ],
+   "efe84d999b684e02": [
+    "greenhouse"
+   ],
+   "f077955f81bd60be": [
+    "greenhouse"
+   ],
+   "f330ae33209c7ed6": [
+    "indeed"
+   ],
+   "f3927ed11c504289": [
+    "phenom"
+   ],
+   "f756eb6f411380ed": [
+    "ashby"
+   ],
+   "fcc9fd689a184959": [
+    "greenhouse"
+   ]
+  },
+  "failed_sources": [
+   "workday-cache",
+   "workday:aep",
+   "workday:aes",
+   "workday:alliantenergy",
+   "workday:ameresco",
+   "workday:blackstone",
+   "workday:bloomenergy",
+   "workday:brookfield",
+   "workday:cyrusone",
+   "workday:dukeenergy",
+   "workday:equinix",
+   "workday:flextronics",
+   "workday:flextronics-axiom",
+   "workday:gevernova",
+   "workday:iberdrola",
+   "workday:invenergyllc",
+   "workday:linklogistics",
+   "workday:nisource",
+   "workday:prologis",
+   "workday:propetroservices",
+   "workday:qtsdatacenters",
+   "workday:shell",
+   "workday:solvenergy",
+   "workday:talenenergy",
+   "workday:vantagedc",
+   "workday:wgl",
+   "workday:williams",
+   "workday:xcelenergy"
+  ]
  }
 ]
