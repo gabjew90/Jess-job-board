@@ -3068,5 +3068,382 @@
    "workday:vantagedc",
    "workday:xcelenergy"
   ]
+ },
+ {
+  "at": "2026-12-29T03:04:39Z",
+  "minutes": 29.5,
+  "digest": true,
+  "new": 46,
+  "scored": 54,
+  "scoring_calls": 2,
+  "screen": {
+   "screened": 271,
+   "rescued": 9,
+   "dropped": 69,
+   "held": 235,
+   "stale": 789,
+   "rejudged": 120,
+   "restored": 0
+  },
+  "ratings_by_path": {
+   "dropped_again": {
+    "turned_away": 120
+   },
+   "passed_screen": {
+    "misfit": 7,
+    "weak": 4,
+    "possible": 2
+   },
+   "rescued": {
+    "weak": 2,
+    "misfit": 5,
+    "tracked": 2
+   },
+   "shielded": {
+    "misfit": 21,
+    "weak": 3,
+    "possible": 1,
+    "strong": 1
+   }
+  },
+  "second_look": [
+   {
+    "record": "c299395457848ddc",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Project Manager Associate \u2013 Senior",
+    "company": "American Electric Power"
+   },
+   {
+    "record": "83cb05bafe22a45f",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Nuclear Engineering Program Owner (Associate - Principal)",
+    "company": "American Electric Power"
+   },
+   {
+    "record": "974b41a642406fbc",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Engineer Principal",
+    "company": "American Electric Power"
+   },
+   {
+    "record": "06fcc4d1f0692063",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Project Manager Opportunities",
+    "company": "Avangrid"
+   },
+   {
+    "record": "99698f2033c0fefd",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Program Manager, Principal",
+    "company": "PG&E"
+   },
+   {
+    "record": "32e4fbf4d1747152",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Program Manager, Principal",
+    "company": "PG&E"
+   },
+   {
+    "record": "38b6373051d5aa81",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Program Manager, Wildfire Resilience, Principal",
+    "company": "PG&E"
+   }
+  ],
+  "fits": [
+   {
+    "record": "4ecaba5470981dde",
+    "band": "strong",
+    "title": "Construction Project Manager",
+    "company": "Microsoft",
+    "posted": "2026-12-14",
+    "found": "2026-12-25T00:05:35Z",
+    "new": false,
+    "channels": [
+     "microsoft"
+    ]
+   },
+   {
+    "record": "f3e34b87b430c73f",
+    "band": "strong",
+    "title": "Senior Land Acquisition Manager",
+    "company": "Microsoft",
+    "posted": "2026-10-16",
+    "found": "2026-12-29T02:58:41Z",
+    "new": true,
+    "channels": [
+     "microsoft"
+    ]
+   }
+  ],
+  "channels_of_recent_fits": {
+   "001b567fa54e0fc3": [
+    "workday"
+   ],
+   "010f5159a41fe421": [
+    "lever"
+   ],
+   "013857531cda1b52": [
+    "phenom",
+    "workday"
+   ],
+   "01924d7c874c19e4": [
+    "workday"
+   ],
+   "020151f683a8ab42": [
+    "workday"
+   ],
+   "024b900b5b7c1953": [
+    "amazon"
+   ],
+   "086bf5da2beca917": [
+    "greenhouse"
+   ],
+   "0a41e32498c31d73": [
+    "workday"
+   ],
+   "0adc2e7b32f12d01": [
+    "workday"
+   ],
+   "0fc1f763102f4f8a": [
+    "phenom",
+    "workday"
+   ],
+   "1335504721943ca9": [
+    "greenhouse"
+   ],
+   "14224fe38989c7ca": [
+    "phenom",
+    "workday"
+   ],
+   "17453c8ed77b45b6": [
+    "phenom"
+   ],
+   "1afccd4b66119386": [
+    "greenhouse"
+   ],
+   "2017c2f3b8b72a7f": [
+    "amazon"
+   ],
+   "293d3c38af4d9ef0": [
+    "amazon"
+   ],
+   "2d18e8995d222ffd": [
+    "greenhouse"
+   ],
+   "3235a2ec83bc2be6": [
+    "workday"
+   ],
+   "34c7f439077f44fc": [
+    "phenom",
+    "workday"
+   ],
+   "359e3bec46660923": [
+    "workday"
+   ],
+   "36c1b79dbdfa7167": [
+    "indeed",
+    "workday"
+   ],
+   "3aa4ca3045239e1c": [
+    "workday"
+   ],
+   "3d369961e4f6faf2": [
+    "workday"
+   ],
+   "47d3bd176122465d": [
+    "phenom",
+    "workday"
+   ],
+   "4ae371760681970e": [
+    "phenom"
+   ],
+   "4e87e066f799e404": [
+    "workday"
+   ],
+   "4ecaba5470981dde": [
+    "microsoft"
+   ],
+   "512aa2003d4bb413": [
+    "indeed",
+    "workday"
+   ],
+   "554b9f3307d1fa67": [
+    "greenhouse"
+   ],
+   "582acb5c0f8f77e6": [
+    "workday"
+   ],
+   "5f6248e6e08fc4a3": [
+    "microsoft"
+   ],
+   "60e76d6eafaec6a8": [
+    "workday"
+   ],
+   "68cd1c96db5c13fa": [
+    "indeed"
+   ],
+   "6bdcde1e72b3d177": [
+    "indeed",
+    "workday"
+   ],
+   "6cd8f05b566a0564": [
+    "greenhouse"
+   ],
+   "6fb4c62d7224cd0a": [
+    "amazon"
+   ],
+   "701b3c6a6ce3f13e": [
+    "phenom"
+   ],
+   "7b72fd03aa34a6f0": [
+    "ashby"
+   ],
+   "85e01f77e1b336e1": [
+    "greenhouse"
+   ],
+   "88109c25c021ff1d": [
+    "workday"
+   ],
+   "88e0b4c6aa9d5e26": [
+    "successfactors"
+   ],
+   "89d0b99e5beccc02": [
+    "greenhouse"
+   ],
+   "8a5c868e279d43d7": [
+    "workday"
+   ],
+   "8ba2b9791f4a5117": [
+    "greenhouse"
+   ],
+   "8e589a27937ef464": [
+    "workday"
+   ],
+   "90d326dbfa6debf2": [
+    "phenom",
+    "workday"
+   ],
+   "910dc870b7cc2ab9": [
+    "workday"
+   ],
+   "91255dc960036086": [
+    "greenhouse"
+   ],
+   "922ecc728fab2e52": [
+    "phenom"
+   ],
+   "93a37b374d6275ab": [
+    "phenom",
+    "workday"
+   ],
+   "9946ed8d70fef84a": [
+    "workday"
+   ],
+   "996e268a6bd84f2d": [
+    "amazon"
+   ],
+   "99b5462cd3cfc922": [
+    "greenhouse"
+   ],
+   "a02047faba914d48": [
+    "workday"
+   ],
+   "a03e2836aa0f4595": [
+    "amazon"
+   ],
+   "a04b880541d5b749": [
+    "workday"
+   ],
+   "a1a9a4afebdc75f7": [
+    "greenhouse"
+   ],
+   "a20719b5d350192f": [
+    "workday"
+   ],
+   "a2bf6e8ad3cd546d": [
+    "indeed"
+   ],
+   "a2c6d2d7aac4946a": [
+    "greenhouse"
+   ],
+   "a2e477652dbd436d": [
+    "indeed"
+   ],
+   "a76d3a36ecfb492b": [
+    "workday"
+   ],
+   "aed3a07cb76709db": [
+    "workday"
+   ],
+   "b0c5f3a6d9793d19": [
+    "workday"
+   ],
+   "b176d0e46ced829a": [
+    "greenhouse"
+   ],
+   "b4adb37eea41ec35": [
+    "workday"
+   ],
+   "b8974077c760e8ca": [
+    "workday"
+   ],
+   "bb520300abb1194c": [
+    "phenom"
+   ],
+   "bf92c18fac3e8ee7": [
+    "greenhouse"
+   ],
+   "c6989660b0ce0757": [
+    "phenom",
+    "workday"
+   ],
+   "cc98be006d4f7c3a": [
+    "workday"
+   ],
+   "ce41e5368ad8bc9c": [
+    "indeed"
+   ],
+   "d166bb4f30dd7996": [
+    "workday"
+   ],
+   "df1b84bbc558118f": [
+    "workday"
+   ],
+   "e57f1b298acbf434": [
+    "greenhouse"
+   ],
+   "e703981b747e8114": [
+    "workday"
+   ],
+   "e739fa0fbe4e25da": [
+    "workday"
+   ],
+   "efe84d999b684e02": [
+    "greenhouse"
+   ],
+   "f330ae33209c7ed6": [
+    "indeed",
+    "workday"
+   ],
+   "f3927ed11c504289": [
+    "phenom",
+    "workday"
+   ],
+   "f3e34b87b430c73f": [
+    "microsoft"
+   ],
+   "f756eb6f411380ed": [
+    "ashby"
+   ]
+  },
+  "failed_sources": []
  }
 ]
