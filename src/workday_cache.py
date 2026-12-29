@@ -42,6 +42,7 @@ from .util import (HEADERS, company_key, extract_pay, group_key, not_salary, pay
 log = logging.getLogger(__name__)
 
 RAW = "https://raw.githubusercontent.com/{repo}/main/{path}"
+RAW_WAITS = (15, 60, 180, 300)   # seconds before each repeat of a failed GitHub read
 PROBE_GAP = 4   # seconds between two single-posting requests to one tenant
 # Descriptions asked for per repo and night. A usual day adds 10 to 30 new
 # Workday postings, a newly added board up to 184 (2026-09-03). The next
@@ -52,9 +53,22 @@ DESCRIPTION_CHARS = 10000   # kept per posting; the scorer reads an excerpt
 
 
 def _raw(repo: str, path: str):
-    resp = requests.get(RAW.format(repo=repo, path=path), headers=HEADERS, timeout=60)
-    resp.raise_for_status()
-    return resp.json()
+    """A JSON file from the repo's main. A passing failure (a 5xx or 429
+    from GitHub's file host, a dropped connection) is asked again after
+    each of RAW_WAITS: this runs once a night, so giving up costs the repo
+    a day of Workday postings. Any other refusal, a 404 above all, is final."""
+    url = RAW.format(repo=repo, path=path)
+    for wait in (*RAW_WAITS, None):
+        try:
+            resp = requests.get(url, headers=HEADERS, timeout=60)
+            resp.raise_for_status()
+            return resp.json()
+        except requests.RequestException as e:   # a body cut off midway included
+            status = e.response.status_code if e.response is not None else None
+            if wait is None or (status is not None and status < 500 and status != 429):
+                raise
+            log.warning("%s %s: %s; asking again in %ds", repo, path, e, wait)
+            time.sleep(wait)
 
 
 def probe_urls(seen: dict) -> list[str]:
@@ -280,7 +294,7 @@ def publish(files: list[Path]) -> None:
 
 
 def main() -> int:
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", action="append", required=True)
     where = ap.add_mutually_exclusive_group(required=True)
