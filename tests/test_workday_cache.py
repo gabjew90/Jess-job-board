@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
+import requests
 
 from src import expiry, health, workday_cache
 from src.models import Job
@@ -360,3 +361,43 @@ def test_a_late_cache_gets_a_banner_and_a_subject_flag():
     # Not used at all (past CACHE_MAX_AGE_HOURS): an outage, not a late cache.
     unused = [{**late[0], "count": 0, "error": "stale: fetched 2026-12-18T03:00"}]
     assert notify.cache_late(unused) is None
+
+
+def answers(monkeypatch, *replies):
+    """requests.get gives `replies` in turn (an exception is raised); returns the waits taken."""
+    replies, waits = list(replies), []
+
+    def get(url, **kw):
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        resp = requests.Response()
+        resp.status_code, resp._content, resp.url = reply[0], reply[1], url
+        return resp
+
+    monkeypatch.setattr(workday_cache.requests, "get", get)
+    monkeypatch.setattr(workday_cache.time, "sleep", waits.append)
+    return waits
+
+
+def test_a_passing_github_failure_is_asked_again(monkeypatch):
+    waits = answers(monkeypatch, (503, b"Backend.max_conn reached"),
+                    requests.exceptions.ChunkedEncodingError("cut off"),
+                    requests.ConnectionError("reset"), (429, b""), (200, b'{"a": 1}'))
+    assert workday_cache._raw("o/r", "config.json") == {"a": 1}
+    assert waits == list(workday_cache.RAW_WAITS[:4])
+
+
+def test_a_github_failure_that_lasts_is_raised_after_the_last_wait(monkeypatch):
+    n = len(workday_cache.RAW_WAITS)
+    waits = answers(monkeypatch, *[(503, b"")] * (n + 1))
+    with pytest.raises(requests.HTTPError):
+        workday_cache._raw("o/r", "config.json")
+    assert waits == list(workday_cache.RAW_WAITS)
+
+
+def test_a_missing_file_is_not_asked_for_again(monkeypatch):
+    waits = answers(monkeypatch, (404, b""))
+    with pytest.raises(requests.HTTPError) as e:
+        workday_cache._raw("o/r", "state/screened_out.json")
+    assert e.value.response.status_code == 404 and waits == []
