@@ -3445,5 +3445,447 @@
    ]
   },
   "failed_sources": []
+ },
+ {
+  "at": "2026-12-30T01:16:38Z",
+  "minutes": 20.1,
+  "digest": true,
+  "new": 33,
+  "scored": 34,
+  "scoring_calls": 1,
+  "screen": {
+   "screened": 240,
+   "rescued": 13,
+   "dropped": 63,
+   "held": 255,
+   "stale": 651,
+   "rejudged": 120,
+   "restored": 4
+  },
+  "ratings_by_path": {
+   "dropped_again": {
+    "turned_away": 116
+   },
+   "passed_screen": {
+    "weak": 1,
+    "strong": 2,
+    "misfit": 2
+   },
+   "rescued": {
+    "weak": 4,
+    "misfit": 5,
+    "possible": 1,
+    "strong": 1,
+    "tracked": 2
+   },
+   "restored": {
+    "weak": 3,
+    "possible": 1
+   },
+   "shielded": {
+    "misfit": 8,
+    "weak": 4,
+    "top": 1
+   }
+  },
+  "second_look": [
+   {
+    "record": "7905a844e5c7aba6",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Project Manager I / Project Manager II / Project Manager III",
+    "company": "Xcel Energy"
+   },
+   {
+    "record": "53a546ae29485e60",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Low Voltage Division Manager",
+    "company": "BlueCore Power, LLC"
+   },
+   {
+    "record": "62c0b48b72e92a35",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Head of US Natural Gas Trading",
+    "company": "EQT Corporation"
+   },
+   {
+    "record": "daa238fb90f24e44",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Project Engineer",
+    "company": "ABB"
+   },
+   {
+    "record": "887eb98b27714c34",
+    "path": "rescued",
+    "band": "possible",
+    "title": "Senior Project Manager",
+    "company": "Intermountain Electric"
+   },
+   {
+    "record": "94db9229e799198d",
+    "path": "restored",
+    "band": "weak",
+    "title": "Senior Power Business Research and Analytics Manager",
+    "company": "Commonwealth Fusion Systems"
+   },
+   {
+    "record": "cc3fc6b12ecb29f5",
+    "path": "restored",
+    "band": "weak",
+    "title": "Licensing Engineer ",
+    "company": "Blue Energy"
+   },
+   {
+    "record": "09e290dba8ab5341",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Customer Portfolio Manager",
+    "company": "GE Vernova"
+   },
+   {
+    "record": "9a78e0cd0c30ded0",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Customer Portfolio Manager",
+    "company": "GE Vernova"
+   },
+   {
+    "record": "16f7e616c345afe7",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Senior Manager - Engineering Capability & Transformation Leader",
+    "company": "GE Vernova"
+   },
+   {
+    "record": "45f5f9dd67a4a2a1",
+    "path": "restored",
+    "band": "possible",
+    "title": "Principal High Voltage Commissioning Engineer",
+    "company": "AES Corporation"
+   },
+   {
+    "record": "f4e63b1b9644b74d",
+    "path": "rescued",
+    "band": "strong",
+    "title": "Category Lead, Sourcing Procurement",
+    "company": "STACK Infrastructure US"
+   },
+   {
+    "record": "d833918d117f8f5a",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Dir Business Development (Western Interstates Commercial)",
+    "company": "Williams"
+   },
+   {
+    "record": "17fcada7c4994f59",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Strategic Projects Lead",
+    "company": "NextEra Energy"
+   },
+   {
+    "record": "e05042efcdb08d72",
+    "path": "restored",
+    "band": "weak",
+    "title": "Project Manager - Contract Performance Mgmt\u00a0(DTR)",
+    "company": "GE Vernova"
+   }
+  ],
+  "fits": [
+   {
+    "record": "007f754eea2015bb",
+    "band": "top",
+    "title": "Senior Development Program Manager (Data Center Construction)",
+    "company": "QTS",
+    "posted": "2026-12-15",
+    "found": "2026-12-30T01:13:29Z",
+    "new": true,
+    "channels": [
+     "phenom"
+    ]
+   },
+   {
+    "record": "1f12437e70b78e05",
+    "band": "strong",
+    "title": "Director, Tech Assessment",
+    "company": "Hanwha Energy USA",
+    "posted": "2026-12-29",
+    "found": "2026-12-30T01:13:29Z",
+    "new": true,
+    "channels": [
+     "greenhouse",
+     "indeed"
+    ]
+   },
+   {
+    "record": "362462630b67e9f9",
+    "band": "strong",
+    "title": "Development Manager",
+    "company": "Longroad Energy Management, LLC",
+    "posted": "2026-12-28",
+    "found": "2026-12-30T01:13:29Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   },
+   {
+    "record": "f4e63b1b9644b74d",
+    "band": "strong",
+    "title": "Category Lead, Sourcing Procurement",
+    "company": "STACK Infrastructure US",
+    "posted": "2026-12-29",
+    "found": "2026-12-30T01:13:29Z",
+    "new": true,
+    "channels": [
+     "indeed",
+     "workday"
+    ]
+   }
+  ],
+  "channels_of_recent_fits": {
+   "001b567fa54e0fc3": [
+    "workday"
+   ],
+   "007f754eea2015bb": [
+    "phenom"
+   ],
+   "010f5159a41fe421": [
+    "lever"
+   ],
+   "013857531cda1b52": [
+    "phenom",
+    "workday"
+   ],
+   "01924d7c874c19e4": [
+    "phenom",
+    "workday"
+   ],
+   "020151f683a8ab42": [
+    "workday"
+   ],
+   "02440e62631bcf40": [
+    "phenom"
+   ],
+   "024b900b5b7c1953": [
+    "amazon"
+   ],
+   "086bf5da2beca917": [
+    "greenhouse"
+   ],
+   "0a41e32498c31d73": [
+    "workday"
+   ],
+   "0adc2e7b32f12d01": [
+    "workday"
+   ],
+   "0b6841fc6fb7cfad": [
+    "phenom"
+   ],
+   "0fc1f763102f4f8a": [
+    "phenom",
+    "workday"
+   ],
+   "1335504721943ca9": [
+    "greenhouse"
+   ],
+   "14224fe38989c7ca": [
+    "workday"
+   ],
+   "1afccd4b66119386": [
+    "greenhouse"
+   ],
+   "1f12437e70b78e05": [
+    "greenhouse",
+    "indeed"
+   ],
+   "2017c2f3b8b72a7f": [
+    "amazon"
+   ],
+   "293d3c38af4d9ef0": [
+    "amazon"
+   ],
+   "2d18e8995d222ffd": [
+    "greenhouse"
+   ],
+   "3235a2ec83bc2be6": [
+    "workday"
+   ],
+   "34c7f439077f44fc": [
+    "phenom",
+    "workday"
+   ],
+   "359e3bec46660923": [
+    "workday"
+   ],
+   "362462630b67e9f9": [
+    "indeed"
+   ],
+   "36c1b79dbdfa7167": [
+    "indeed",
+    "workday"
+   ],
+   "3aa4ca3045239e1c": [
+    "workday"
+   ],
+   "3d369961e4f6faf2": [
+    "workday"
+   ],
+   "47d3bd176122465d": [
+    "phenom",
+    "workday"
+   ],
+   "4e87e066f799e404": [
+    "workday"
+   ],
+   "512aa2003d4bb413": [
+    "indeed",
+    "workday"
+   ],
+   "554b9f3307d1fa67": [
+    "greenhouse"
+   ],
+   "582acb5c0f8f77e6": [
+    "workday"
+   ],
+   "60e76d6eafaec6a8": [
+    "workday"
+   ],
+   "66344d652cd1784f": [
+    "phenom"
+   ],
+   "68cd1c96db5c13fa": [
+    "indeed"
+   ],
+   "6bdcde1e72b3d177": [
+    "workday"
+   ],
+   "6fb4c62d7224cd0a": [
+    "amazon"
+   ],
+   "7b72fd03aa34a6f0": [
+    "ashby"
+   ],
+   "85e01f77e1b336e1": [
+    "greenhouse"
+   ],
+   "88109c25c021ff1d": [
+    "workday"
+   ],
+   "89d0b99e5beccc02": [
+    "greenhouse"
+   ],
+   "8a5c868e279d43d7": [
+    "workday"
+   ],
+   "8ba2b9791f4a5117": [
+    "greenhouse"
+   ],
+   "8e589a27937ef464": [
+    "workday"
+   ],
+   "90d326dbfa6debf2": [
+    "workday"
+   ],
+   "910dc870b7cc2ab9": [
+    "workday"
+   ],
+   "91255dc960036086": [
+    "greenhouse"
+   ],
+   "922ecc728fab2e52": [
+    "phenom"
+   ],
+   "93a37b374d6275ab": [
+    "phenom",
+    "workday"
+   ],
+   "9946ed8d70fef84a": [
+    "workday"
+   ],
+   "996e268a6bd84f2d": [
+    "amazon"
+   ],
+   "a03e2836aa0f4595": [
+    "amazon"
+   ],
+   "a04b880541d5b749": [
+    "phenom",
+    "workday"
+   ],
+   "a20719b5d350192f": [
+    "workday"
+   ],
+   "a2c6d2d7aac4946a": [
+    "greenhouse"
+   ],
+   "a2e477652dbd436d": [
+    "indeed"
+   ],
+   "a76d3a36ecfb492b": [
+    "workday"
+   ],
+   "aed3a07cb76709db": [
+    "workday"
+   ],
+   "b0c5f3a6d9793d19": [
+    "workday"
+   ],
+   "b4adb37eea41ec35": [
+    "workday"
+   ],
+   "b8974077c760e8ca": [
+    "workday"
+   ],
+   "c6989660b0ce0757": [
+    "phenom",
+    "workday"
+   ],
+   "c83de479cb0a5f80": [
+    "phenom"
+   ],
+   "cc98be006d4f7c3a": [
+    "workday"
+   ],
+   "ce41e5368ad8bc9c": [
+    "indeed"
+   ],
+   "d166bb4f30dd7996": [
+    "workday"
+   ],
+   "e57f1b298acbf434": [
+    "greenhouse"
+   ],
+   "e703981b747e8114": [
+    "workday"
+   ],
+   "e739fa0fbe4e25da": [
+    "workday"
+   ],
+   "e7b69b8871397e37": [
+    "phenom"
+   ],
+   "efe84d999b684e02": [
+    "greenhouse"
+   ],
+   "f330ae33209c7ed6": [
+    "indeed",
+    "workday"
+   ],
+   "f3927ed11c504289": [
+    "workday"
+   ],
+   "f4e63b1b9644b74d": [
+    "indeed",
+    "workday"
+   ]
+  },
+  "failed_sources": [
+   "microsoft"
+  ]
  }
 ]
