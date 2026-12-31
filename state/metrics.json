@@ -3887,5 +3887,400 @@
   "failed_sources": [
    "microsoft"
   ]
+ },
+ {
+  "at": "2026-12-31T00:59:59Z",
+  "minutes": 22.3,
+  "digest": true,
+  "new": 25,
+  "scored": 26,
+  "scoring_calls": 1,
+  "screen": {
+   "screened": 217,
+   "rescued": 4,
+   "dropped": 47,
+   "held": 273,
+   "stale": 528,
+   "rejudged": 120,
+   "restored": 7
+  },
+  "ratings_by_path": {
+   "dropped_again": {
+    "turned_away": 113
+   },
+   "passed_screen": {
+    "weak": 2,
+    "misfit": 4,
+    "strong": 1
+   },
+   "rescued": {
+    "weak": 2,
+    "strong": 1,
+    "tracked": 1
+   },
+   "restored": {
+    "misfit": 3,
+    "weak": 3,
+    "strong": 1
+   },
+   "shielded": {
+    "weak": 4,
+    "top": 1,
+    "misfit": 3
+   }
+  },
+  "second_look": [
+   {
+    "record": "5dae73765e2cb720",
+    "path": "restored",
+    "band": "misfit",
+    "title": "Director Nuclear Engineering Fleet Operations - Welch, MN",
+    "company": "Xcel Energy"
+   },
+   {
+    "record": "cde301da9c8505d7",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Project Engineer",
+    "company": "Schweitzer Engineering Laboratories"
+   },
+   {
+    "record": "a9df6acc7b151585",
+    "path": "rescued",
+    "band": "strong",
+    "title": "Construction Project Manager (ORD)",
+    "company": "Prime Data Centers"
+   },
+   {
+    "record": "9dc903bec0d4336d",
+    "path": "restored",
+    "band": "misfit",
+    "title": "Director, Manufacturing, Operations & Supply Chain Finance",
+    "company": "Commonwealth Fusion Systems"
+   },
+   {
+    "record": "17bed881ded8cd9d",
+    "path": "restored",
+    "band": "weak",
+    "title": "Senior R&D Technical Project Manager",
+    "company": "Commonwealth Fusion Systems"
+   },
+   {
+    "record": "16ef1464e17da292",
+    "path": "restored",
+    "band": "strong",
+    "title": "Due Diligence & Project Development Manager, EMEA",
+    "company": "Nebius"
+   },
+   {
+    "record": "e184bd48be031c14",
+    "path": "restored",
+    "band": "misfit",
+    "title": "Technical Project manager - Network Infrastructure Security & Enterprise Networks team",
+    "company": "Nebius"
+   },
+   {
+    "record": "3a3e7489d598373c",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Senior Project Manager",
+    "company": "GE Vernova"
+   },
+   {
+    "record": "f7bc77454911b650",
+    "path": "restored",
+    "band": "weak",
+    "title": "Senior Energy Transition Champion (C&I)",
+    "company": "Bloom Energy"
+   },
+   {
+    "record": "1fe9ffcbd8b2c46a",
+    "path": "restored",
+    "band": "weak",
+    "title": "Senior Engineer - Substation",
+    "company": "Duke Energy"
+   }
+  ],
+  "fits": [
+   {
+    "record": "16ef1464e17da292",
+    "band": "strong",
+    "title": "Due Diligence & Project Development Manager, EMEA",
+    "company": "Nebius",
+    "posted": "2026-12-18",
+    "found": "2026-12-31T00:57:22Z",
+    "new": true,
+    "channels": [
+     "greenhouse"
+    ]
+   },
+   {
+    "record": "4af5fc9b05de9667",
+    "band": "strong",
+    "title": "Senior Manager - Interconnection & Grid",
+    "company": "Avangrid",
+    "posted": "2026-12-30",
+    "found": "2026-12-31T00:57:22Z",
+    "new": true,
+    "channels": [
+     "indeed",
+     "workday"
+    ]
+   },
+   {
+    "record": "a9df6acc7b151585",
+    "band": "strong",
+    "title": "Construction Project Manager (ORD)",
+    "company": "Prime Data Centers",
+    "posted": "2026-12-30",
+    "found": "2026-12-31T00:57:22Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   },
+   {
+    "record": "d59f120381ffbd1d",
+    "band": "top",
+    "title": "Program Manager, Data Center Construction",
+    "company": "Google",
+    "posted": "2026-12-30",
+    "found": "2026-12-31T00:57:21Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   }
+  ],
+  "channels_of_recent_fits": {
+   "001b567fa54e0fc3": [
+    "workday"
+   ],
+   "010f5159a41fe421": [
+    "lever"
+   ],
+   "013857531cda1b52": [
+    "phenom",
+    "workday"
+   ],
+   "01924d7c874c19e4": [
+    "workday"
+   ],
+   "020151f683a8ab42": [
+    "workday"
+   ],
+   "024b900b5b7c1953": [
+    "amazon"
+   ],
+   "086bf5da2beca917": [
+    "greenhouse"
+   ],
+   "0a41e32498c31d73": [
+    "workday"
+   ],
+   "0fc1f763102f4f8a": [
+    "phenom",
+    "workday"
+   ],
+   "1335504721943ca9": [
+    "greenhouse"
+   ],
+   "14224fe38989c7ca": [
+    "phenom",
+    "workday"
+   ],
+   "16ef1464e17da292": [
+    "greenhouse"
+   ],
+   "17453c8ed77b45b6": [
+    "phenom"
+   ],
+   "1afccd4b66119386": [
+    "greenhouse"
+   ],
+   "1f12437e70b78e05": [
+    "greenhouse",
+    "indeed"
+   ],
+   "2017c2f3b8b72a7f": [
+    "amazon"
+   ],
+   "293d3c38af4d9ef0": [
+    "amazon"
+   ],
+   "2d18e8995d222ffd": [
+    "greenhouse"
+   ],
+   "3235a2ec83bc2be6": [
+    "workday"
+   ],
+   "34c7f439077f44fc": [
+    "phenom",
+    "workday"
+   ],
+   "359e3bec46660923": [
+    "workday"
+   ],
+   "362462630b67e9f9": [
+    "indeed"
+   ],
+   "36c1b79dbdfa7167": [
+    "indeed",
+    "workday"
+   ],
+   "3aa4ca3045239e1c": [
+    "workday"
+   ],
+   "3d369961e4f6faf2": [
+    "workday"
+   ],
+   "47d3bd176122465d": [
+    "phenom",
+    "workday"
+   ],
+   "4ae371760681970e": [
+    "phenom"
+   ],
+   "4af5fc9b05de9667": [
+    "indeed",
+    "workday"
+   ],
+   "4e87e066f799e404": [
+    "workday"
+   ],
+   "554b9f3307d1fa67": [
+    "greenhouse"
+   ],
+   "582acb5c0f8f77e6": [
+    "workday"
+   ],
+   "60e76d6eafaec6a8": [
+    "workday"
+   ],
+   "6bdcde1e72b3d177": [
+    "workday"
+   ],
+   "6fb4c62d7224cd0a": [
+    "amazon"
+   ],
+   "701b3c6a6ce3f13e": [
+    "phenom"
+   ],
+   "7b72fd03aa34a6f0": [
+    "ashby"
+   ],
+   "88109c25c021ff1d": [
+    "workday"
+   ],
+   "89d0b99e5beccc02": [
+    "greenhouse"
+   ],
+   "8a5c868e279d43d7": [
+    "workday"
+   ],
+   "8ba2b9791f4a5117": [
+    "greenhouse"
+   ],
+   "8e589a27937ef464": [
+    "workday"
+   ],
+   "90d326dbfa6debf2": [
+    "phenom",
+    "workday"
+   ],
+   "910dc870b7cc2ab9": [
+    "workday"
+   ],
+   "91255dc960036086": [
+    "greenhouse"
+   ],
+   "922ecc728fab2e52": [
+    "phenom"
+   ],
+   "93a37b374d6275ab": [
+    "phenom",
+    "workday"
+   ],
+   "9946ed8d70fef84a": [
+    "workday"
+   ],
+   "996e268a6bd84f2d": [
+    "amazon"
+   ],
+   "a03e2836aa0f4595": [
+    "amazon"
+   ],
+   "a04b880541d5b749": [
+    "workday"
+   ],
+   "a20719b5d350192f": [
+    "workday"
+   ],
+   "a2c6d2d7aac4946a": [
+    "greenhouse"
+   ],
+   "a76d3a36ecfb492b": [
+    "workday"
+   ],
+   "a9df6acc7b151585": [
+    "indeed"
+   ],
+   "aed3a07cb76709db": [
+    "workday"
+   ],
+   "b0c5f3a6d9793d19": [
+    "workday"
+   ],
+   "b4adb37eea41ec35": [
+    "workday"
+   ],
+   "b8974077c760e8ca": [
+    "workday"
+   ],
+   "bb520300abb1194c": [
+    "phenom"
+   ],
+   "c6989660b0ce0757": [
+    "phenom",
+    "workday"
+   ],
+   "cc98be006d4f7c3a": [
+    "workday"
+   ],
+   "ce41e5368ad8bc9c": [
+    "indeed"
+   ],
+   "d166bb4f30dd7996": [
+    "workday"
+   ],
+   "d59f120381ffbd1d": [
+    "indeed"
+   ],
+   "e57f1b298acbf434": [
+    "greenhouse"
+   ],
+   "e703981b747e8114": [
+    "workday"
+   ],
+   "e739fa0fbe4e25da": [
+    "workday"
+   ],
+   "efe84d999b684e02": [
+    "greenhouse"
+   ],
+   "f330ae33209c7ed6": [
+    "indeed",
+    "workday"
+   ],
+   "f3927ed11c504289": [
+    "phenom",
+    "workday"
+   ],
+   "f4e63b1b9644b74d": [
+    "indeed",
+    "workday"
+   ]
+  },
+  "failed_sources": []
  }
 ]
