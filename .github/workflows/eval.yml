@@ -26,9 +26,52 @@ on:
       - "eval/screen_cases.json"
       - ".github/workflows/eval.yml"
   workflow_dispatch:
+    inputs:
+      screen_experiment_runs:
+        # Owner, 2026-12-30: an offline comparison of three ways through the
+        # title screen (eval/screen_experiment.py). About 40 Haiku and 10
+        # Sonnet calls on the shared subscription; run by hand only.
+        description: "Screening experiment instead of the evals: daily run ids whose archives to use, separated by spaces"
+        type: string
+        default: ""
+
+permissions:
+  actions: read
+  contents: read
 
 jobs:
+  screen-experiment:
+    if: inputs.screen_experiment_runs != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install requests
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Download the run archives
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUNS: ${{ inputs.screen_experiment_runs }}
+        run: |
+          for id in $RUNS; do
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -n "run-archive-$id" -D "archives/$id"
+          done
+      - name: Run the experiment
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python -m eval.screen_experiment archives experiment
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screen-experiment
+          path: experiment/results.json
+          retention-days: 90
+
   eval:
+    if: inputs.screen_experiment_runs == '' || inputs.screen_experiment_runs == null
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

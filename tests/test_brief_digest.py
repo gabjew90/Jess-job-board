@@ -16,7 +16,7 @@ NOW = datetime(2027, 1, 6, 4, 0, tzinfo=timezone.utc)
 def rec(title, band="possible", **kw):
     score = triage.BAND_SCORE.get(band)
     r = {"title": title, "company": kw.pop("company", title + " Co"), "url": f"https://x.test/{title}",
-         "location": "Reno, NV", "band": band, "score": score, "rationale": f"why {title}",
+         "location": "Reno, NV", "source": "ashby", "band": band, "score": score, "rationale": f"why {title}",
          "seniority_match": True, "date_posted": "2027-01-05", "first_seen": "2027-01-06",
          "first_seen_at": "2027-01-06T03:00:00Z", **kw}
     return r if band else {k: v for k, v in r.items() if k not in ("band", "score")}
@@ -152,7 +152,7 @@ def test_closures_and_findings_wait_for_the_weekly_report(run):
     gone = rec("Gone", "strong", active=False, closed="2027-01-05", first_seen_at="2026-12-01T00:00:00Z")
     [(_, daily)] = run([rec("A"), rec("B"), rec("C"), rec("D"), gone], found=["Newco"], digest=LAST)
     assert "Gone" not in daily and "Newco" not in daily
-    shown = {r["title"] for r in state.load().values() if r.get("digest_pick")}
+    shown = {t for t in "ABCD" if f"[{t}]" in daily}
     assert len(shown) == 3
     week_later = NOW + timedelta(days=6)   # the next ISO week
     seen = state.load()
@@ -175,3 +175,37 @@ def test_a_report_that_failed_to_post_is_sent_by_the_next_run(run):
     assert state.last_weekly() == "2026-W53"
     [(title, body)] = run(at=NOW + timedelta(days=1))
     assert title.startswith("🗓️") and "Newco" in body
+
+
+def test_a_late_rated_match_reaches_the_report(run):
+    """Unrated on the report's day, possible the day after, never a pick."""
+    run([rec("Late", None)], digest={**LAST, "weekly": "2026-W53"})
+    seen = state.load()
+    seen["0"].update(band="possible", score=55)
+    seen.update({t: rec(t, priority=True, first_seen_at="2027-01-07T03:00:00Z") for t in "ABC"})
+    state.save(seen)
+    [(_, daily)] = run(at=NOW + timedelta(days=1))
+    assert "[Late]" not in daily
+    assert "[Late]" in run(at=NOW + timedelta(days=6))[-1][1]
+
+
+def test_copies_of_a_named_role_are_not_in_the_report(run):
+    pair = [rec(f"Project Manager ({x})", company="QTS", url=f"https://x.test/{x}") for x in ("Design", "Build")]
+    [(_, daily)] = run(pair, digest=LAST)
+    assert "2 postings" in daily
+    assert not any(r.get("report_due") for r in state.load().values())
+
+
+def test_a_broken_report_does_not_cost_the_digest(run, monkeypatch):
+    main = importlib.import_module("src.main")
+    monkeypatch.setattr(main, "weekly_checks", lambda *a: 1 / 0)
+    assert len(run([rec("A")], digest={**LAST, "weekly": "2026-W53"})) == 1
+    assert state.last_digest() == "2027-01-06T04:00:00Z" and state.last_weekly() == "2026-W53"
+
+
+def test_report_fits_an_issue(monkeypatch):
+    sent = {}
+    monkeypatch.setattr(notify, "_post", lambda t, b: sent.update(b=b) or True)
+    long = [rec(f"Role {n}", url="https://x.test/" + "y" * 1500 + str(n)) for n in range(80)]
+    assert notify.post_issue(long, report=True)
+    assert len(sent["b"]) < notify.MAX_BODY and "55 more on the board" in sent["b"]

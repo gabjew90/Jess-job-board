@@ -16,6 +16,8 @@ from .util import best_link
 from .dashboard import BAND_SCORE, GROUP_NAMES, REPO, _band, _merge_similar, _reason, place_summary
 
 POSSIBLE_CAP = 25  # one-line rows per lower rating before "…and N more"
+REPORT_CAP = 60      # the same in the weekly report, most relevant first
+SPOTLIGHT: re.Pattern | None = None   # config "spotlight", set by main
 BRIEF_POSSIBLE = 3   # possible matches a brief digest names (owner, 2026-12-30)
 
 
@@ -138,9 +140,10 @@ def _above_floor(records: list[dict], digest_floor: int) -> list[dict]:
 
 def relevance(r: dict):
     """Order for possible matches when the model has not picked them
-    (triage.most_relevant): the product-leadership pattern (config
-    "spotlight"), then a priority topic, then the right level, then newest."""
-    return (not r.get("spotlight"), not r.get("priority"), not r.get("seniority_match"), _newest(r))
+    (triage.most_relevant): a title matching config "spotlight" (the record's
+    own mark is for top roles only), then a priority topic, then the right
+    level, then newest."""
+    return (not (SPOTLIGHT and SPOTLIGHT.search(r.get("title") or "")), not r.get("priority"), not r.get("seniority_match"), _newest(r))
 
 
 def possible_rows(records: list[dict]) -> list[dict]:
@@ -264,7 +267,7 @@ def build_digest(records: list[dict],
                  benchmark: dict | None = None,
                  chronic: list[dict] | None = None,
                  sample: list[dict] | None = None, tracks: dict | None = None,
-                 report: bool = False) -> str:
+                 report: bool = False, report_cap: int = REPORT_CAP) -> str:
     """Render the digest from STATE RECORDS covering a rolling window, so a
     posting appears in every digest for 24h. Runs fire several times a day
     (GitHub's cron is erratic); a run-scoped digest meant anything found
@@ -307,13 +310,14 @@ def build_digest(records: list[dict],
         name = heading or GROUP_NAMES[band]
         icon = th["icons"].get(band, "⏳")
         lines.append(f"\n## {icon} {name}\n")
-        for r in rows[:POSSIBLE_CAP]:
+        cap = report_cap if report else POSSIBLE_CAP
+        for r in rows[:cap]:
             pay = f" · {_esc(r.get('pay'), 45)}" if r.get("pay") else ""
             lines.append(f"- [{_esc(r.get('title'), 70)}]({best_link(r)})"
                          + _dots(_esc(r.get('company')), _place(r)) + pay
                          + (f"<br><sub>{each}</sub>" if (each := _each(r)) else ""))
-        if len(rows) > POSSIBLE_CAP:
-            lines.append(f"- …and {len(rows) - POSSIBLE_CAP} more on the board")
+        if len(rows) > cap:
+            lines.append(f"- …and {len(rows) - cap} more on the board")
     if omitted:
         lines.append(f"\n_{omitted} lower-rated posting{'s' if omitted != 1 else ''} "
                      f"not listed; the board has them._")
@@ -630,6 +634,9 @@ def post_issue(records: list[dict],
         for key in ("rejects", "absent"):
             (tracks or {}).get(key, []).clear()
         body = build(None)
+    if report and len(body) > MAX_BODY:
+        body = build_digest(records, None, closed_recs, digest_floor, sample=sample, theme=theme,
+                            report=True, report_cap=POSSIBLE_CAP)
 
     return _post(title, body)
 

@@ -279,6 +279,7 @@ def main() -> None:
     # "spotlight" sort first on the board and lead the digest.
     try:
         spot = re.compile(config.get("spotlight") or "(?!)", re.I)
+        notify.SPOTLIGHT = spot
     except re.error as e:
         log.warning("config spotlight is not a valid pattern (%s); no best matches", e)
         spot = re.compile("(?!)")
@@ -377,8 +378,11 @@ def main() -> None:
         weekly_due = state_mod.last_weekly() != eval_sample.week(now)
         digest_sent = send_brief(config, seen, window, since, hours, now)
         if weekly_due:
-            send_report(config, seen, archive, rejected, screen_stats, closed_list,
-                        discovered, unresolved, archive_floor, now)
+            try:
+                send_report(config, seen, archive, rejected, screen_stats, closed_list,
+                            discovered, unresolved, archive_floor, now)
+            except Exception:  # noqa: BLE001 - the digest is out; its marks must be committed
+                log.exception("Weekly report not sent; the next run tries again")
     elif window or closed_list or notify.outage_due(
             health.summary(), now, DIGEST_GAP_HOURS):
         # Digest floor never sits below the archive floor.
@@ -472,10 +476,10 @@ def send_brief(config: dict, seen: dict, window: list[dict], since: str, hours: 
                              [c for c in health.chronic(config) if newly_chronic(c, since)],
                              config.get("theme"), hours):
         return False
-    named = {(r.get("title"), r.get("company")) for r in picks}
+    named = {id(c) for p in picks for c in p.get("_copies") or [p]}
     for r in window:   # the weekly report lists the others
-        if r.get("band") == "possible" and (r.get("title"), r.get("company")) in named:
-            r["digest_pick"] = now.strftime("%Y-%m-%d")
+        if r.get("band") == "possible" and id(r) not in named:
+            r["report_due"] = True
     if worth:
         announced(seen, window)
     state_mod.save(seen)
@@ -491,11 +495,9 @@ def send_report(config: dict, seen: dict, archive: list[dict], rejected: list[Jo
     ISO week that may send one: possible matches no digest named, closures,
     and every check."""
     at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    since = state_mod.last_weekly_at() or (now - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
     others = [r for r in seen.values()
-              if r.get("active", True) and not r.get("applied") and r.get("band") == "possible"
-              and not r.get("digest_pick")
-              and (r.get("first_seen_at") or r.get("first_seen", "")) > since]
+              if r.get("report_due") and r.get("active", True) and not r.get("applied")
+              and r.get("band") == "possible"]
     weekly = weekly_checks(config, seen, archive, rejected, now)
     if not notify.post_issue(others, health.summary(), closed_list,
                              max(config.get("digest_min_score", 40), archive_floor),
@@ -505,6 +507,8 @@ def send_report(config: dict, seen: dict, archive: list[dict], rejected: list[Jo
         return False
     for r in closed_list:
         r["closed_notified"] = str(r.get("closed", ""))[:10]
+    for r in seen.values():
+        r.pop("report_due", None)
     state_mod.save(seen)
     state_mod.mark_weekly(eval_sample.week(now), at)
     eval_tracks.record(now, weekly["sample"], weekly["tracks"])
