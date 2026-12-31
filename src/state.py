@@ -33,48 +33,69 @@ def save(state: dict) -> None:
 
 def last_digest() -> str:
     """When the last digest went out (UTC ISO), or "" if none recorded."""
+    return _digest_file().get("last_posted_at", "")
+
+
+def _digest_file() -> dict:
     try:
-        return json.loads(DIGEST_FILE.read_text()).get("last_posted_at", "")
+        return json.loads(DIGEST_FILE.read_text())
     except (OSError, ValueError):
-        return ""
+        return {}
+
+
+def _write_digest(new: dict, keep: tuple[str, ...]) -> None:
+    kept = {k: v for k, v in _digest_file().items() if k in keep and v}
+    DIGEST_FILE.parent.mkdir(parents=True, exist_ok=True)
+    DIGEST_FILE.write_text(json.dumps({**kept, **new}) + "\n")
+
+
+# What the weekly sections need, whichever digest is written in between.
+_WEEKLY = ("weekly", "weekly_at", "held")
 
 
 def mark_digest(at: str) -> None:
-    DIGEST_FILE.parent.mkdir(parents=True, exist_ok=True)
-    DIGEST_FILE.write_text(json.dumps({"last_posted_at": at, **_weekly()}) + "\n")
+    _write_digest({"last_posted_at": at}, _WEEKLY)
 
 
 def last_weekly() -> str:
     """The ISO week whose digest carried the weekly sections, or ""."""
-    try:
-        return json.loads(DIGEST_FILE.read_text()).get("weekly", "")
-    except (OSError, ValueError):
-        return ""
+    return _digest_file().get("weekly", "")
 
 
-def _weekly() -> dict:
-    return {"weekly": w} if (w := last_weekly()) else {}
+def last_weekly_at() -> str:
+    """When the last separate weekly report went out (UTC ISO), or ""."""
+    return _digest_file().get("weekly_at", "")
 
 
-def mark_weekly(week: str) -> None:
-    """Called after mark_digest or mark_outage, which wrote the file."""
-    DIGEST_FILE.write_text(json.dumps({**json.loads(DIGEST_FILE.read_text()), "weekly": week}) + "\n")
+def mark_weekly(week: str, at: str = "") -> None:
+    """`at` is set when the weekly sections went out as a report of their
+    own (config "digest_brief"), which also reported what was held for it."""
+    if at:
+        _write_digest({"weekly": week, "weekly_at": at}, ("last_posted_at", "outage_posted_at"))
+    else:
+        _write_digest({"weekly": week}, ("last_posted_at", "outage_posted_at", *_WEEKLY))
+
+
+def hold(**found: list[dict]) -> dict[str, list[dict]]:
+    """Add this run's one-time findings (new careers pages and the like) to
+    those waiting for the weekly report, and return all that wait."""
+    held = _digest_file().get("held") or {}
+    held = {k: held.get(k, []) + [r for r in rows if r not in held.get(k, [])]
+            for k, rows in found.items()}
+    if any(found.values()):
+        _write_digest({"held": held}, ("last_posted_at", "outage_posted_at", *_WEEKLY))
+    return held
 
 
 def last_outage() -> str:
     """When the last outage-only digest went out since the last full one."""
-    try:
-        return json.loads(DIGEST_FILE.read_text()).get("outage_posted_at", "")
-    except (OSError, ValueError):
-        return ""
+    return _digest_file().get("outage_posted_at", "")
 
 
 def mark_outage(at: str) -> None:
     """Kept apart from the digest's own time: an outage mail must not make
     the day's next run hold back the roles it finds."""
-    DIGEST_FILE.parent.mkdir(parents=True, exist_ok=True)
-    DIGEST_FILE.write_text(json.dumps({"last_posted_at": last_digest(), "outage_posted_at": at,
-                                       **_weekly()}) + "\n")
+    _write_digest({"last_posted_at": last_digest(), "outage_posted_at": at}, _WEEKLY)
 
 
 def prune(state: dict, retention_days: int) -> dict:

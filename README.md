@@ -33,10 +33,14 @@ careers-site APIs (Radancy/HiBob/ADP/Jibe/SmartRecruiters/Breezy —
   → GitHub Issue digest (sorted by score) + docs/index.html dashboard
 ```
 
-- **Schedule**: once daily at 19:37 UTC / 12:37 Pacific
-  (`.github/workflows/daily.yml`), plus manual runs via the Actions tab
-  (`workflow_dispatch`). One slot a day, staggered away from the other
-  watcher that shares this Claude subscription.
+- **Schedule** (owner, 2026-12-30): once a day, in the evening. The laptop's
+  "Workday cache" task starts the run (`workflow_dispatch`) after it
+  publishes, about 7:45 PM Pacific, so the digest uses same-day Workday
+  data. `.github/workflows/daily.yml` keeps a backup cron at 06:37 UTC for a
+  night the laptop is off; it skips itself when the pipeline succeeded on
+  main in the last 20 hours. Manual runs: the Actions tab, with `dry_run`
+  (no digest, nothing committed) and `force_digest` (send inside the 12-hour
+  gap between digests), as in Job-watcher's README.
 - **Notifications**: each run with new postings opens a GitHub Issue labeled
   `job-digest`. Watch the repo (or install the GitHub mobile app) to get
   push/email notifications. No extra secrets needed.
@@ -92,6 +96,13 @@ Job-watcher clone, once a day:
 
     git pull -q --ff-only origin main
     python -m src.workday_cache --repo gabjew90/Job-watcher --repo gabjew90/Jess-job-board --publish
+    timeout /t 360 /nobreak
+    gh workflow run daily.yml -R gabjew90/Job-watcher || echo DISPATCH FAILED
+    gh workflow run daily.yml -R gabjew90/Jess-job-board || echo DISPATCH FAILED
+
+The runs start whether or not the fetch published: Workday postings are
+then a day old and flagged, and every other source is read on GitHub as
+usual.
 
 It runs the Workday searches and closure checks for both boards, reads the
 description of each new posting the daily run may score (up to 250 a night

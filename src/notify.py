@@ -16,6 +16,7 @@ from .util import best_link
 from .dashboard import BAND_SCORE, GROUP_NAMES, REPO, _band, _merge_similar, _reason, place_summary
 
 POSSIBLE_CAP = 25  # one-line rows per lower rating before "…and N more"
+BRIEF_POSSIBLE = 3   # possible matches a brief digest names (owner, 2026-12-30)
 
 
 def dashboard_url() -> str:
@@ -135,54 +136,27 @@ def _above_floor(records: list[dict], digest_floor: int) -> list[dict]:
     return [r for r in records if r.get("score") is None or r["score"] >= digest_floor]
 
 
-def build_digest(records: list[dict],
-                 health_summary: list[dict] | None = None,
-                 closed_recs: list[dict] | None = None,
-                 digest_floor: int = 40,
-                 unresolved: list[dict] | None = None,
-                 audit_recs: list[dict] | None = None,
-                 discovered: list[dict] | None = None,
-                 reject_audit: list[dict] | None = None,
-                 screen_stats: dict | None = None,
-                 theme: str | None = None,
-                 window_hours: int = 24,
-                 cut_searches: list[dict] | None = None,
-                 silent: list[dict] | None = None,
-                 benchmark: dict | None = None,
-                 chronic: list[dict] | None = None,
-                 sample: list[dict] | None = None, tracks: dict | None = None) -> str:
-    """Render the digest from STATE RECORDS covering a rolling window, so a
-    posting appears in every digest for 24h. Runs fire several times a day
-    (GitHub's cron is erratic); a run-scoped digest meant anything found
-    between two digests could be missed entirely."""
-    th = themes.get(theme)
-    lines = [f"[![{th['tagline']}]({dashboard_url()}banner.svg)]({dashboard_url()})",
-             ""]
-    if late := cache_late(health_summary):
-        lines += [f"> ⚠️ **Workday postings are stale**: {late}. Every Workday employer's "
-                  "postings and closures are as of then; check the laptop's "
-                  "\"Workday cache\" task.", ""]
-    # Digest floor: don't itemize clear misfits, just count them.
-    visible = _above_floor(records, digest_floor)
-    omitted = len(records) - len(visible)
-    groups: dict[str, list[dict]] = {}
-    for r in visible:
-        groups.setdefault(_band(r) or "", []).append(r)
-    counts = " · ".join(f"{th['icons'][b]} **{len(groups[b])}** {b}"
-                        for b in GROUP_NAMES if groups.get(b))
-    if groups.get(""):
-        counts += f"{' · ' if counts else ''}⏳ **{len(groups[''])}** not yet rated"
-    # One row for a role posted several times, as on the board; the counts
-    # above are postings.
-    groups = {b: _merge_similar(rs) for b, rs in groups.items()}
-    since = f"in the last {window_hours}h" if window_hours <= 24 else "since the last digest"
-    lines.append(f"{counts or 'Nothing above the floor'} {since}. "
-                 f"**[Open the full board]({dashboard_url()})** for every top and strong "
-                 "fit, recent others and one-tap feedback.\n")
-    # Top and strong roles get a full row with the rationale, lower ones a
-    # line each. Rated weak and misfit roles sit below the digest floor and
-    # only count toward `omitted`; their sections catch legacy records that
-    # carry just a number above the floor (40-44 reads as weak).
+def relevance(r: dict):
+    """Order for possible matches when the model has not picked them
+    (triage.most_relevant): the product-leadership pattern (config
+    "spotlight"), then a priority topic, then the right level, then newest."""
+    return (not r.get("spotlight"), not r.get("priority"), not r.get("seniority_match"), _newest(r))
+
+
+def possible_rows(records: list[dict]) -> list[dict]:
+    """One row per possible role, best first by `relevance`."""
+    return sorted(_merge_similar([r for r in records if _band(r) == "possible"]), key=relevance)
+
+
+def worth_sending(records: list[dict]) -> bool:
+    """Whether a brief digest has anything to say: a possible or better
+    match, or postings that went unrated because scoring failed."""
+    return any(_band(r) in ("top", "strong", "possible") or r.get("score") is None for r in records)
+
+
+def _fit_tables(groups: dict[str, list[dict]], th: dict) -> list[str]:
+    """Top and strong roles: a full row each, with the rationale."""
+    lines = []
     for band in ("top", "strong"):
         if not groups.get(band):
             continue
@@ -200,8 +174,134 @@ def build_digest(records: list[dict],
                 f"| [{_esc(r.get('title'), 70)}]({best_link(r)}){rationale} "
                 f"| {_esc(r.get('company'))} | {_place(r)} "
                 f"| {r.get('work_mode', '')} | {_esc(r.get('pay'), 45)} | {r.get('date_posted', '')} |")
+    return lines
+
+
+def _stale_cache(health_summary: list[dict] | None) -> list[str]:
+    if late := cache_late(health_summary):
+        return [f"> ⚠️ **Workday postings are stale**: {late}. Every Workday employer's "
+                "postings and closures are as of then; check the laptop's "
+                "\"Workday cache\" task.", ""]
+    return []
+
+
+def _banner(th: dict) -> list[str]:
+    return [f"[![{th['tagline']}]({dashboard_url()}banner.svg)]({dashboard_url()})", ""]
+
+
+def _to_fix(health_summary: list[dict] | None, chronic: list[dict] | None) -> list[str]:
+    """The source problems that need someone: a main feed or most of a
+    provider's boards down, and a strategic employer's source on the day it
+    has failed health.CHRONIC_RUNS runs in a row. The rest is weekly."""
+    lines = []
+    for name in outages(health_summary):
+        rows = [s for s in health_summary or [] if s["status"] in ("failed", "empty")
+                and (s["source"].split(" (")[0].replace("jobspy:", "") == name
+                     or s["source"].startswith(name + ":"))]
+        error = next((e for s in rows if (e := re.sub(r" for url: \S+", "", s.get("error") or ""))), "")
+        lines.append(f"- **`{name}` is down** ({_esc(error, 90) or 'returned nothing'}). "
+                     "New postings from it are not arriving; last results "
+                     f"{max((s.get('last_results') or '' for s in rows), default='') or 'never'}")
+    for s in chronic or []:
+        if s.get("strategic") and s["source"].split(":", 1)[0] not in outages(health_summary):
+            error = re.sub(r" for url: \S+", "", s.get("error") or "")
+            lines.append(f"- **{_esc(s.get('company') or s['source'])}** (`{s['source']}`) has failed "
+                         f"{s['runs']} runs in a row" + (f" ({_esc(error, 90)})" if error else "")
+                         + f"; last results {s.get('last_results') or 'never'}")
+    return ["\n## ⚠️ Needs a fix\n", *lines] if lines else []
+
+
+def build_brief(records: list[dict], health_summary: list[dict] | None = None,
+                picks: list[dict] | None = None, chronic: list[dict] | None = None,
+                theme: str | None = None, window_hours: int = 24) -> str:
+    """The daily digest when config "digest_brief" is on (owner,
+    2026-12-30): every top and strong match, the BRIEF_POSSIBLE most
+    relevant possible ones (`picks`), source outages that need someone, and
+    the board link. The rest waits for the weekly report (build_digest with
+    `report`)."""
+    th = themes.get(theme)
+    lines = _banner(th) + _stale_cache(health_summary)
+    groups = {b: _merge_similar([r for r in records if _band(r) == b]) for b in ("top", "strong")}
+    possible = possible_rows(records)
+    picks = (possible if picks is None else picks)[:BRIEF_POSSIBLE]
+    unrated = sum(1 for r in records if r.get("score") is None)
+    since = f"in the last {window_hours}h" if window_hours <= 24 else "since the last digest"
+    if not (groups["top"] or groups["strong"]):
+        lines.append(f"No new top or strong match {since}.")
+    lines += _fit_tables(groups, th)
+    if picks:
+        lines.append(f"\n## {th['icons']['possible']} Possible: "
+                     + (f"the {len(picks)} most relevant of {len(possible)}"
+                        if len(possible) > len(picks) else "worth a look") + "\n")
+        for r in picks:
+            why = _reason(r)
+            lines.append(f"- [{_esc(r.get('title'), 70)}]({best_link(r)})"
+                         + _dots(_esc(r.get("company")), _place(r), _esc(r.get("pay"), 45))
+                         + (f"<br><sub>{_esc(why, 180)}</sub>" if why else "")
+                         + (f"<br><sub>{each}</sub>" if (each := _each(r)) else ""))
+    if unrated:
+        lines.append(f"\n⏳ {unrated} new posting{'s' if unrated != 1 else ''} could not be rated this "
+                     "run (scoring failed). They return in a digest once rated.")
+    lines += _to_fix(health_summary, chronic)
+    lines.append(f"\n---\n**[Open the full board]({dashboard_url()})** for every other match. "
+                 "Closures, checks and source details come in the weekly report.")
+    return "\n".join(lines)
+
+
+def build_digest(records: list[dict],
+                 health_summary: list[dict] | None = None,
+                 closed_recs: list[dict] | None = None,
+                 digest_floor: int = 40,
+                 unresolved: list[dict] | None = None,
+                 audit_recs: list[dict] | None = None,
+                 discovered: list[dict] | None = None,
+                 reject_audit: list[dict] | None = None,
+                 screen_stats: dict | None = None,
+                 theme: str | None = None,
+                 window_hours: int = 24,
+                 cut_searches: list[dict] | None = None,
+                 silent: list[dict] | None = None,
+                 benchmark: dict | None = None,
+                 chronic: list[dict] | None = None,
+                 sample: list[dict] | None = None, tracks: dict | None = None,
+                 report: bool = False) -> str:
+    """Render the digest from STATE RECORDS covering a rolling window, so a
+    posting appears in every digest for 24h. Runs fire several times a day
+    (GitHub's cron is erratic); a run-scoped digest meant anything found
+    between two digests could be missed entirely. `report` renders the
+    weekly report that goes with brief digests (build_brief): `records` are
+    then the week's possible matches, most relevant first."""
+    th = themes.get(theme)
+    lines = _banner(th) + _stale_cache(health_summary)
+    # Digest floor: don't itemize clear misfits, just count them.
+    visible = _above_floor(records, digest_floor)
+    omitted = len(records) - len(visible)
+    groups: dict[str, list[dict]] = {}
+    for r in visible:
+        groups.setdefault(_band(r) or "", []).append(r)
+    counts = " · ".join(f"{th['icons'][b]} **{len(groups[b])}** {b}"
+                        for b in GROUP_NAMES if groups.get(b))
+    if groups.get(""):
+        counts += f"{' · ' if counts else ''}⏳ **{len(groups[''])}** not yet rated"
+    # One row for a role posted several times, as on the board; the counts
+    # above are postings.
+    groups = {b: _merge_similar(rs) for b, rs in groups.items()}
+    since = f"in the last {window_hours}h" if window_hours <= 24 else "since the last digest"
+    if report:
+        lines.append("What the daily digests left out this week: the other possible matches, "
+                     "closures, samples to grade and source checks. Nothing here is urgent. "
+                     f"**[Open the full board]({dashboard_url()})**\n")
+    else:
+        lines.append(f"{counts or 'Nothing above the floor'} {since}. "
+                     f"**[Open the full board]({dashboard_url()})** for every top and strong "
+                     "fit, recent others and one-tap feedback.\n")
+    # Top and strong roles get a full row with the rationale, lower ones a
+    # line each. Rated weak and misfit roles sit below the digest floor and
+    # only count toward `omitted`; their sections catch legacy records that
+    # carry just a number above the floor (40-44 reads as weak).
+    lines += _fit_tables(groups, th)
     for band, heading in (("possible", None), ("weak", None), ("misfit", None), ("", "Not yet rated")):
-        rows = sorted(groups.get(band, []), key=_newest)
+        rows = sorted(groups.get(band, []), key=relevance if report else _newest)
         if not rows:
             continue
         name = heading or GROUP_NAMES[band]
@@ -225,7 +325,7 @@ def build_digest(records: list[dict],
         worth = sorted((r for r in closed_recs if _closed_worth(r)),
                        key=lambda r: -BAND_SCORE.get(_band(r), -1))
         rest = len(closed_recs) - len(worth)
-        lines.append("\n## 🚫 Closed since the last digest\n")
+        lines.append(f"\n## 🚫 Closed since the last {'report' if report else 'digest'}\n")
         for r in worth[:30]:
             band = _band(r)
             note = ", ".join(x for x in ("you applied" if r.get("applied") else "",
@@ -398,13 +498,15 @@ def _short(text: str, limit: int) -> str:
 
 
 def digest_title(records: list[dict], closed_recs: list[dict] | None = None,
-                 digest_floor: int = 40, theme: str | None = None) -> str:
+                 digest_floor: int = 40, theme: str | None = None,
+                 lead: dict | None = None) -> str:
     """The issue title, which is also the notification email's subject, so
     it leads with the best role (owner, 2026-10-02): "⚡ Top fit: Senior
     Product Manager at Google (+2 top, 5 strong)". The role named is the
     first row of the digest's best section, new roles before reopened ones. The tally comes last: a phone
     inbox may cut it, and the role matters more. GitHub adds the repo name
-    and issue number around the title."""
+    and issue number around the title. `lead` is the possible match a brief
+    digest puts first, named when nothing better came."""
     th = themes.get(theme)
     visible = _above_floor(records, digest_floor)
     groups: dict[str, list[dict]] = {}
@@ -417,6 +519,8 @@ def digest_title(records: list[dict], closed_recs: list[dict] | None = None,
     if band:
         best = next(r for r in sorted(groups[band], key=_lead_order)
                     if (r.get("title") or "").strip())
+        if band == "possible" and lead and (lead.get("title") or "").strip():
+            best = lead
         role = _short(best["title"], 45)
         if (best.get("company") or "").strip():
             role += f" at {_short(best['company'], 25)}"
@@ -501,15 +605,19 @@ def post_issue(records: list[dict],
                silent: list[dict] | None = None,
                benchmark: dict | None = None,
                chronic: list[dict] | None = None,
-               sample: list[dict] | None = None, tracks: dict | None = None) -> bool:
-    """Post the digest issue; True when GitHub created it."""
-    token = os.environ.get("GITHUB_TOKEN")
-    repo = os.environ.get("GITHUB_REPOSITORY")
-    title = digest_title(records, closed_recs, digest_floor, theme) + _outage_flag(health_summary)
+               sample: list[dict] | None = None, tracks: dict | None = None,
+               report: bool = False) -> bool:
+    """Post the digest issue, or the weekly report (`report`); True when
+    GitHub created it."""
+    if report:
+        title = (f"🗓️ Weekly report: {len(records)} other possible match{'es' if len(records) != 1 else ''}, "
+                 "closures and checks")
+    else:
+        title = digest_title(records, closed_recs, digest_floor, theme) + _outage_flag(health_summary)
     build = lambda t: build_digest(records, health_summary, closed_recs,
                                    digest_floor, unresolved, audit_recs, discovered,
                                    reject_audit, screen_stats, theme, window_hours, cut_searches,
-                                   silent, benchmark, chronic, sample, t)
+                                   silent, benchmark, chronic, sample, t, report)
     try:
         body = build(tracks)
         problem = "too long" if tracks and len(body) > MAX_BODY else ""
@@ -523,6 +631,24 @@ def post_issue(records: list[dict],
             (tracks or {}).get(key, []).clear()
         body = build(None)
 
+    return _post(title, body)
+
+
+def post_brief(records: list[dict], health_summary: list[dict] | None = None,
+               picks: list[dict] | None = None, chronic: list[dict] | None = None,
+               theme: str | None = None, window_hours: int = 24) -> bool:
+    """Post the brief daily digest (build_brief); True when GitHub created it."""
+    lead = next(iter(picks if picks is not None else possible_rows(records)), None)
+    # Weak and misfit records are not in it, so they are not in the title.
+    title = digest_title([r for r in records if _band(r) in ("top", "strong", "possible")
+                          or r.get("score") is None], None, 0, theme, lead)
+    return _post(title + _outage_flag(health_summary),
+                 build_brief(records, health_summary, picks, chronic, theme, window_hours))
+
+
+def _post(title: str, body: str) -> bool:
+    token = os.environ.get("GITHUB_TOKEN")
+    repo = os.environ.get("GITHUB_REPOSITORY")
     if not token or not repo:
         log.info("No GITHUB_TOKEN/GITHUB_REPOSITORY; printing digest instead.\n\n%s\n%s", title, body)
         return False

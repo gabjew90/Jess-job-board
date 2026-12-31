@@ -282,6 +282,11 @@
       "provider": "greenhouse",
       "board": "anthropic",
       "company": "Anthropic"
+    },
+    {
+      "provider": "greenhouse",
+      "board": "takanockmanagementllc",
+      "company": "Takanock"
     }
   ],
   "workday_cache_url": "https://raw.githubusercontent.com/gabjew90/Job-watcher/workday-cache/workday_cache/Jess-job-board.json",
@@ -790,7 +795,8 @@
     "VoltaGrid",
     "Meta",
     "xAI",
-    "OpenAI"
+    "OpenAI",
+    "Takanock"
   ],
   "tier1_employers": [],
   "tier1_permissive": false,
