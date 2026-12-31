@@ -635,7 +635,8 @@ def post_issue(records: list[dict],
             (tracks or {}).get(key, []).clear()
         body = build(None)
     if report and len(body) > MAX_BODY:
-        body = build_digest(records, None, closed_recs, digest_floor, sample=sample, theme=theme,
+        body = build_digest(records, None, closed_recs, digest_floor, unresolved, discovered=discovered,
+                            sample=sample, theme=theme,
                             report=True, report_cap=POSSIBLE_CAP)
 
     return _post(title, body)

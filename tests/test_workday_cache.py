@@ -113,7 +113,7 @@ def test_a_removed_boards_cached_postings_and_health_are_left_out(monkeypatch):
 
 
 def test_a_cache_that_missed_a_day_is_used_and_flagged(monkeypatch):
-    serve(monkeypatch, cache(age_hours=workday.CACHE_LATE_HOURS + 2))
+    serve(monkeypatch, cache(age_hours=24.5))   # last night's, in a run started by tonight's failed fetch
     assert len(workday.fetch(CONFIG)) == 1
     entry = health._current["workday-cache"]
     assert entry["ok"] is False and "did not publish" in entry["error"] and entry["count"] == 1

@@ -38,7 +38,8 @@ careers-site APIs (Radancy/HiBob/ADP/Jibe/SmartRecruiters/Breezy —
   publishes, about 7:45 PM Pacific, so the digest uses same-day Workday
   data. `.github/workflows/daily.yml` keeps a backup cron at 06:37 UTC for a
   night the laptop is off; it skips itself when the pipeline succeeded on
-  main in the last 20 hours. Manual runs: the Actions tab, with `dry_run`
+  main in the last 20 hours. After a late backup digest, the next evening's
+  may wait a day (digests are 12 hours apart); nothing found is lost. Manual runs: the Actions tab, with `dry_run`
   (no digest, nothing committed) and `force_digest` (send inside the 12-hour
   gap between digests), as in Job-watcher's README.
 - **Notifications**: each run with new postings opens a GitHub Issue labeled
@@ -55,7 +56,7 @@ careers-site APIs (Radancy/HiBob/ADP/Jibe/SmartRecruiters/Breezy —
   (`eval/applications.json`, `python -m src.app_benchmark`) is checked by
   CI. The week's first digest also names chronic source failures (3+ runs; none
   retired automatically), unclassified applications, and a random sample
-  of 8 postings to grade with one tap (`eval_sample_size`). Screen drops
+  of postings to grade with one tap (`eval_sample_size`). Screen drops
   record the prompt, profile and model they were given under; stale ones
   are judged again, ≤`screen_rejudge_per_run` (120) a run. Tier 1
   screening (`tier1_employers`, `tier1_permissive`) is off with an empty

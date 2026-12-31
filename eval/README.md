@@ -157,3 +157,12 @@ For the review on 2027-01-18 (owner, 2026-12-21):
   the inventory, gaps by employer, repeated incidents and maintenance effort.
 - Every figure behind an architectural decision names its source records and
   the code, saved query or written calculation that reproduces it.
+
+## Screening experiment (`screen_experiment.py`)
+
+An offline comparison (owner, 2026-12-30) of the title screen with two other
+ways to decide what the scorer reads: the same screen shown a short
+responsibilities excerpt, and a fixed rule that sends selected roles past
+it. It reads saved run archives and changes nothing on the board. Run it
+from the Actions tab: "Scoring eval" with `screen_experiment_runs` set to
+the daily run ids to use. The result is the `screen-experiment` artifact.
