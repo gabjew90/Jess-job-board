@@ -180,7 +180,7 @@ BLOCKED_AFTER = 12  # refusals in a row, across boards: the address is blocked
 # src.workday_cache` therefore runs the fetch on the owner's computer and
 # publishes the result; config "workday_cache_url" names it.
 CACHE_MAX_AGE_HOURS = 48
-CACHE_LATE_HOURS = 30    # a daily fetch this old has missed a day
+CACHE_LATE_HOURS = 20    # the run follows the fetch by minutes, so one missed night is about 24.5 h
 _cache: dict = {}
 
 

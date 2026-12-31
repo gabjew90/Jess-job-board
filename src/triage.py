@@ -313,6 +313,52 @@ def _score_chunk(chunk: list[Job], profile: str, feedback: str) -> dict[str, dic
     return out
 
 
+PICK_PROMPT = """You are choosing which of today's lesser job matches are worth a
+candidate's time. All were already rated "possible"; none is a strong fit.
+
+{profile}
+
+Pick the {n} most relevant to this candidate, best first. Judge the work
+itself (function, domain, scope and seniority) against the profile. How
+recently a job was posted does not matter. Prefer different employers when
+two are equally relevant.
+
+Return ONLY a JSON array, no prose, with exactly {n} objects, best first.
+job_id is the number the job's line starts with:
+[{{"job_id": 4}}, ...]
+
+Jobs (number | title | company | location | pay | what it is):
+{jobs}"""
+
+
+def most_relevant(records: list[dict], n: int) -> list[dict]:
+    """The `n` records closest to the profile, best first, or [] when the
+    model is unavailable or its answer is unusable (the caller then uses
+    notify.relevance). One call per digest. Every record here is in one band
+    and so has one score, which cannot order them. The bands stay as they
+    are."""
+    if n <= 0 or len(records) <= n:
+        return []
+    if not available():
+        return []
+    line = lambda k, r: " | ".join(" ".join(str(x or "").split())[:cap] for x, cap in (  # noqa: E731
+        (k, 4), (r.get("title"), 100), (r.get("company"), 40), (r.get("location"), 40),
+        (r.get("pay"), 40), (r.get("rationale"), 260)))
+    try:
+        raw = _run_claude(PICK_PROMPT.format(
+            profile=PROFILE.read_text(), n=n,
+            jobs="\n".join(line(k, r) for k, r in enumerate(records, 1))), SCORE_MODEL)
+        numbers = list(dict.fromkeys(int(x["job_id"]) for x in _parse_json(raw)))
+        picks = [records[k - 1] for k in numbers if 1 <= k <= len(records)][:n]
+    except Exception as e:  # noqa: BLE001 - the digest goes out either way
+        log.warning("Possible matches not ranked by the model: %s", e)
+        return []
+    if len(picks) < n:
+        log.warning("Possible matches: the model named %d of %d", len(picks), n)
+        return []
+    return picks
+
+
 def scoring_fingerprint(feedback_text: str) -> dict:
     """Provenance stamped on every scored record: which model, when, a hash
     of the fully resolved rubric (profile.md + feedback file + open feedback

@@ -279,6 +279,7 @@ def main() -> None:
     # "spotlight" sort first on the board and lead the digest.
     try:
         spot = re.compile(config.get("spotlight") or "(?!)", re.I)
+        notify.SPOTLIGHT = spot
     except re.error as e:
         log.warning("config spotlight is not a valid pattern (%s); no best matches", e)
         spot = re.compile("(?!)")
@@ -327,6 +328,13 @@ def main() -> None:
     # same day posts nothing; what it found waits for the next digest,
     # which covers everything since the one before. Applied roles never
     # appear. Closures likewise accumulate until a digest reports them.
+    # With config "digest_brief" (owner, 2026-12-30; Job-watcher only) the
+    # digest holds the matches to act on, and the rest waits for a weekly
+    # report of its own.
+    brief = bool(config.get("digest_brief"))
+    if brief:
+        held = state_mod.hold(discovered=discovered, unresolved=unresolved)
+        discovered, unresolved = held["discovered"], held["unresolved"]
     archive = run_archive.rows_or_empty()
     digest_sent = False
     now = datetime.now(timezone.utc)
@@ -344,7 +352,12 @@ def main() -> None:
                    # A good fit that reopened: an earlier digest may have
                    # called it closed.
                    or (r.get("reopened_at") and r.get("band") in ("top", "strong")))]
-    closed_since = (since[:10] if last else today)
+    # Closures go in the digest, or in the weekly report beside brief ones.
+    # Before the first report, a week back: "closed_notified" keeps out what
+    # an earlier digest already listed.
+    told = ((state_mod.last_weekly_at() or (now - timedelta(days=7)).strftime("%Y-%m-%d"))
+            if brief else last)
+    closed_since = (told[:10] if told else today)
     # Reported per closure date, so a posting that reopens and closes again
     # is reported again.
     closed_list = [r for r in seen.values()
@@ -361,6 +374,15 @@ def main() -> None:
     if last and hours < DIGEST_GAP_HOURS and not FORCE_DIGEST:
         log.info("Last digest %dh ago (%s); %d postings and %d closures wait "
                  "for the next one", hours, last, len(window), len(closed_list))
+    elif brief:
+        weekly_due = state_mod.last_weekly() != eval_sample.week(now)
+        digest_sent = send_brief(config, seen, window, since, hours, now)
+        if weekly_due:
+            try:
+                send_report(config, seen, archive, rejected, screen_stats, closed_list,
+                            discovered, unresolved, archive_floor, now)
+            except Exception:  # noqa: BLE001 - the digest is out; its marks must be committed
+                log.exception("Weekly report not sent; the next run tries again")
     elif window or closed_list or notify.outage_due(
             health.summary(), now, DIGEST_GAP_HOURS):
         # Digest floor never sits below the archive floor.
@@ -368,63 +390,129 @@ def main() -> None:
         # Weekly, with the first digest of each ISO week (Mondays only, a week
         # whose run started after midnight UTC went without): sample archived records for hand-grading — the
         # archive filter's false-negative rate is invisible otherwise.
-        audit_recs, reject_audit, cut_searches, silent = [], [], [], []
-        benchmark = None
         # A source failing run after run: the day it becomes chronic, then
         # weekly while it lasts.
         weekly_due = state_mod.last_weekly() != eval_sample.week(now)
-        chronic = [c for c in health.chronic(config)
-                   if weekly_due or c["reached"].replace(" ", "T") > since[:16]]
-        sample, tracks = [], {"rejects": [], "checks": [], "absent": []}
-        if weekly_due:
-            benchmark = app_benchmark.weekly(config, seen)
-            sample = eval_sample.draw(seen, int(config.get("eval_sample_size", 0)), now)
-            tracks = eval_tracks.weekly(config, seen, archive, now,
-                                        screen.load(), health.summary() + health.watched())
-            # Searches cut short where what was read was mostly on-topic:
-            # weekly, as most sources are cut every day.
-            cut_searches = [s for s in health.summary() if s.get("missing")]
-            silent = health.silent_watch(config, seen)
-            import random
-            archived = [r for r in seen.values()
-                        if r.get("lowscore") or (not r.get("active", True)
-                                                 and r.get("score") is not None
-                                                 and r["score"] < 25)]
-            audit_recs = random.sample(archived, min(10, len(archived)))
-            # The filter's false negatives are otherwise invisible: nothing
-            # it rejects reaches state. Sample this run's rejects too.
-            reject_audit = [j.to_dict() for j in
-                            random.sample(rejected, min(10, len(rejected)))]
+        chronic = [c for c in health.chronic(config) if weekly_due or newly_chronic(c, since)]
+        weekly = weekly_checks(config, seen, archive, rejected, now) if weekly_due else {}
         log.info("Digest: %d postings and %d closures since %s (%d new this run)",
                  len(window), len(closed_list), since, len(new_jobs))
         if notify.post_issue(window, health.summary(), closed_list,
-                             digest_floor, unresolved, audit_recs, discovered,
-                             reject_audit, screen_stats, theme=config.get("theme"),
-                             window_hours=hours, cut_searches=cut_searches,
-                             silent=silent, benchmark=benchmark, chronic=chronic,
-                             sample=sample, tracks=tracks):
+                             digest_floor, unresolved, discovered=discovered,
+                             screen_stats=screen_stats, theme=config.get("theme"),
+                             window_hours=hours, chronic=chronic, **weekly):
             digest_sent = True
             for r in closed_list:
                 r["closed_notified"] = str(r.get("closed", ""))[:10]
-            for r in seen.values():   # announced, or not worth a line
-                r.pop("reopened_at", None)
-            for r in window:
-                if r.get("band"):
-                    r.pop("digest_unrated", None)
-                else:
-                    r["digest_unrated"] = True
+            announced(seen, window)
             state_mod.save(seen)
             mark = state_mod.mark_digest if window or closed_list else state_mod.mark_outage
             mark(now.strftime("%Y-%m-%dT%H:%M:%SZ"))
             if weekly_due:
                 state_mod.mark_weekly(eval_sample.week(now))
-                eval_tracks.record(now, sample, tracks)
+                eval_tracks.record(now, weekly["sample"], weekly["tracks"])
     else:
         log.info("No new or closed postings since the last digest; skipping notification.")
     metrics.add(started=started, now=datetime.now(timezone.utc), archive=archive, raw=raw,
                 merged=merged, new_ids=new_ids, before=bands_before, seen=seen, screen_stats=screen_stats,
                 scored=len(to_score), health=health.summary(), digest=digest_sent,
                 chunk=triage.CHUNK)
+
+
+def newly_chronic(c: dict, since: str) -> bool:
+    return c["reached"].replace(" ", "T") > since[:16]
+
+
+def announced(seen: dict, window: list[dict]) -> None:
+    """Clear the marks that put a record in the digest just sent."""
+    for r in seen.values():   # announced, or not worth a line
+        r.pop("reopened_at", None)
+    for r in window:
+        if r.get("band"):
+            r.pop("digest_unrated", None)
+        else:
+            r["digest_unrated"] = True
+
+
+def weekly_checks(config: dict, seen: dict, archive: list[dict], rejected: list[Job],
+                  now: datetime) -> dict:
+    """The weekly sections, by notify.build_digest argument: samples to
+    grade and archived records for hand-checking (the filters' false
+    negatives are invisible otherwise), and what the sources left unread."""
+    import random
+    archived = [r for r in seen.values()
+                if r.get("lowscore") or (not r.get("active", True)
+                                         and r.get("score") is not None
+                                         and r["score"] < 25)]
+    return {
+        "benchmark": app_benchmark.weekly(config, seen),
+        "sample": eval_sample.draw(seen, int(config.get("eval_sample_size", 0)), now),
+        "tracks": eval_tracks.weekly(config, seen, archive, now,
+                                     screen.load(), health.summary() + health.watched()),
+        # Searches cut short where what was read was mostly on-topic:
+        # weekly, as most sources are cut every day.
+        "cut_searches": [s for s in health.summary() if s.get("missing")],
+        "silent": health.silent_watch(config, seen),
+        "audit_recs": random.sample(archived, min(10, len(archived))),
+        # Nothing the screen rejects reaches state. Sample this run's rejects too.
+        "reject_audit": [j.to_dict() for j in random.sample(rejected, min(10, len(rejected)))],
+    }
+
+
+def send_brief(config: dict, seen: dict, window: list[dict], since: str, hours: int,
+               now: datetime) -> bool:
+    """The brief daily digest: matches to act on and sources to fix. Sent
+    when there is a possible or better match, or a main feed is down.
+    Until one goes out the window stays open, so nothing is skipped."""
+    worth = notify.worth_sending(window)
+    if not worth and not notify.outage_due(health.summary(), now, DIGEST_GAP_HOURS):
+        log.info("No possible or better match since the last digest; no digest sent")
+        return False
+    possible = notify.possible_rows(window)
+    picks = triage.most_relevant(possible, notify.BRIEF_POSSIBLE) or possible[:notify.BRIEF_POSSIBLE]
+    log.info("Digest: %d postings since %s; possible matches named: %s", len(window), since,
+             "; ".join(f"{r.get('title', '')[:50]} @ {r.get('company', '')[:25]}" for r in picks) or "none")
+    if not notify.post_brief(window, health.summary(), picks,
+                             [c for c in health.chronic(config) if newly_chronic(c, since)],
+                             config.get("theme"), hours):
+        return False
+    named = {id(c) for p in picks for c in p.get("_copies") or [p]}
+    for r in window:   # the weekly report lists the others
+        if r.get("band") == "possible" and id(r) not in named:
+            r["report_due"] = True
+    if worth:
+        announced(seen, window)
+    state_mod.save(seen)
+    mark = state_mod.mark_digest if worth else state_mod.mark_outage
+    mark(now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    return True
+
+
+def send_report(config: dict, seen: dict, archive: list[dict], rejected: list[Job],
+                screen_stats: dict, closed_list: list[dict], discovered: list[dict],
+                unresolved: list[dict], archive_floor: int, now: datetime) -> bool:
+    """The weekly report beside brief digests, with the first run of each
+    ISO week that may send one: possible matches no digest named, closures,
+    and every check."""
+    at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    others = [r for r in seen.values()
+              if r.get("report_due") and r.get("active", True) and not r.get("applied")
+              and r.get("band") == "possible"]
+    weekly = weekly_checks(config, seen, archive, rejected, now)
+    if not notify.post_issue(others, health.summary(), closed_list,
+                             max(config.get("digest_min_score", 40), archive_floor),
+                             unresolved, discovered=discovered, screen_stats=screen_stats,
+                             theme=config.get("theme"), chronic=health.chronic(config),
+                             report=True, **weekly):
+        return False
+    for r in closed_list:
+        r["closed_notified"] = str(r.get("closed", ""))[:10]
+    for r in seen.values():
+        r.pop("report_due", None)
+    state_mod.save(seen)
+    state_mod.mark_weekly(eval_sample.week(now), at)
+    eval_tracks.record(now, weekly["sample"], weekly["tracks"])
+    return True
 
 
 def dry_report(scored: list[Job], before: dict, seen: dict, new_ids: set, screen_stats: dict,
