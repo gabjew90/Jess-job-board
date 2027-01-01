@@ -4282,5 +4282,504 @@
    ]
   },
   "failed_sources": []
+ },
+ {
+  "at": "2027-01-01T04:09:13Z",
+  "minutes": 23.4,
+  "digest": true,
+  "new": 43,
+  "scored": 45,
+  "scoring_calls": 2,
+  "screen": {
+   "screened": 306,
+   "rescued": 14,
+   "dropped": 75,
+   "held": 256,
+   "stale": 395,
+   "rejudged": 120,
+   "restored": 8
+  },
+  "ratings_by_path": {
+   "dropped_again": {
+    "turned_away": 112
+   },
+   "passed_screen": {
+    "misfit": 5,
+    "strong": 5,
+    "weak": 4,
+    "possible": 3
+   },
+   "rescued": {
+    "weak": 1,
+    "strong": 5,
+    "top": 3,
+    "tracked": 4,
+    "misfit": 1
+   },
+   "restored": {
+    "possible": 2,
+    "misfit": 6
+   },
+   "shielded": {
+    "misfit": 5,
+    "strong": 2
+   },
+   "unjudged": {
+    "misfit": 1
+   }
+  },
+  "second_look": [
+   {
+    "record": "00d24ed3797088b6",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Project Manager III/IV - (Fully Remote - California)",
+    "company": "GTI Energy"
+   },
+   {
+    "record": "9cbf8bff01d7cf7d",
+    "path": "rescued",
+    "band": "strong",
+    "title": "Project Director - Nuclear Reactor Development & Construction",
+    "company": "NANO Nuclear Energy Inc."
+   },
+   {
+    "record": "2336732112a70145",
+    "path": "restored",
+    "band": "possible",
+    "title": "Director, Data Hall Design (AMERS)",
+    "company": "Nscale"
+   },
+   {
+    "record": "8c423b1a4a8af20e",
+    "path": "restored",
+    "band": "misfit",
+    "title": "Principal Technical Product Manager, Deployment Automation",
+    "company": "Nscale"
+   },
+   {
+    "record": "9fca12db0bc35a04",
+    "path": "restored",
+    "band": "misfit",
+    "title": "Senior Manager, Developer Platforms",
+    "company": "Nscale"
+   },
+   {
+    "record": "9fcdd80e03cbf193",
+    "path": "restored",
+    "band": "misfit",
+    "title": "Senior Product Manager, Platform",
+    "company": "Nscale"
+   },
+   {
+    "record": "548e94927ed8196a",
+    "path": "restored",
+    "band": "misfit",
+    "title": "Staff Product Manager, IAAS Platform",
+    "company": "Nscale"
+   },
+   {
+    "record": "1f55eaf65914ceea",
+    "path": "restored",
+    "band": "misfit",
+    "title": "Director of Data",
+    "company": "Nebius"
+   },
+   {
+    "record": "aff898c6e90f2642",
+    "path": "restored",
+    "band": "misfit",
+    "title": "Director of Product, Ecosystem",
+    "company": "Nebius"
+   },
+   {
+    "record": "6eedb8755c1a98ad",
+    "path": "rescued",
+    "band": "strong",
+    "title": "Manager, Civil Engineering",
+    "company": "Hanwha Data Centers"
+   },
+   {
+    "record": "fafcd91f62917c56",
+    "path": "rescued",
+    "band": "strong",
+    "title": "Manager, Due Diligence & Design ",
+    "company": "Hanwha Data Centers"
+   },
+   {
+    "record": "fe0415f9df1cb256",
+    "path": "rescued",
+    "band": "strong",
+    "title": "Senior Manager, Project Development",
+    "company": "Hanwha Data Centers"
+   },
+   {
+    "record": "658111187920e77c",
+    "path": "rescued",
+    "band": "top",
+    "title": "Delivery Director",
+    "company": "EdgeConneX"
+   },
+   {
+    "record": "c65bbc92502f014d",
+    "path": "rescued",
+    "band": "top",
+    "title": "Delivery Director",
+    "company": "EdgeConneX"
+   },
+   {
+    "record": "ee1d8ba86afea66d",
+    "path": "rescued",
+    "band": "strong",
+    "title": "Senior Construction Manager, NA",
+    "company": "Vantage Data Centers"
+   },
+   {
+    "record": "a0bfa563bb941cb9",
+    "path": "rescued",
+    "band": "misfit",
+    "title": "Project Manager",
+    "company": "Primoris Services Corporation"
+   },
+   {
+    "record": "2eb8fbcca7689590",
+    "path": "rescued",
+    "band": "top",
+    "title": "Campus Construction Director (m/f/d) - FRA",
+    "company": "NTT Global Data Centers Americas, Inc."
+   },
+   {
+    "record": "3f709f955589b567",
+    "path": "restored",
+    "band": "possible",
+    "title": "Senior Manager, Portfolio Demand Planning",
+    "company": "QTS"
+   }
+  ],
+  "fits": [
+   {
+    "record": "2eb8fbcca7689590",
+    "band": "top",
+    "title": "Campus Construction Director (m/f/d) - FRA",
+    "company": "NTT Global Data Centers Americas, Inc.",
+    "posted": "2026-12-31",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "workday"
+    ]
+   },
+   {
+    "record": "658111187920e77c",
+    "band": "top",
+    "title": "Delivery Director",
+    "company": "EdgeConneX",
+    "posted": "2026-11-25",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "rippling"
+    ]
+   },
+   {
+    "record": "6eedb8755c1a98ad",
+    "band": "strong",
+    "title": "Manager, Civil Engineering",
+    "company": "Hanwha Data Centers",
+    "posted": "2026-12-22",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "greenhouse"
+    ]
+   },
+   {
+    "record": "78c18e2b3f4daa23",
+    "band": "strong",
+    "title": "Director, Energy Platform Development",
+    "company": "EdgeConneX",
+    "posted": "2026-08-17",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "rippling"
+    ]
+   },
+   {
+    "record": "8a154d721db4f2e9",
+    "band": "strong",
+    "title": "Technical Program Manager, Engineering, Austin, TX",
+    "company": "EdgeConneX",
+    "posted": "2026-08-10",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "rippling"
+    ]
+   },
+   {
+    "record": "9cbf8bff01d7cf7d",
+    "band": "strong",
+    "title": "Project Director - Nuclear Reactor Development & Construction",
+    "company": "NANO Nuclear Energy Inc.",
+    "posted": "2026-12-30",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   },
+   {
+    "record": "ac660144880653c9",
+    "band": "strong",
+    "title": "VP, Data Center Entitlements East",
+    "company": "Prologis",
+    "posted": "2026-12-31",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "indeed",
+     "workday"
+    ]
+   },
+   {
+    "record": "ad78aa65e612d43c",
+    "band": "strong",
+    "title": "Technical Program Manager - Data Center MEP Design, Harquahala, AZ",
+    "company": "EdgeConneX",
+    "posted": "2026-08-21",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "rippling"
+    ]
+   },
+   {
+    "record": "c65bbc92502f014d",
+    "band": "top",
+    "title": "Delivery Director",
+    "company": "EdgeConneX",
+    "posted": "2026-10-23",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "rippling"
+    ]
+   },
+   {
+    "record": "ee1d8ba86afea66d",
+    "band": "strong",
+    "title": "Senior Construction Manager, NA",
+    "company": "Vantage Data Centers",
+    "posted": null,
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "workday"
+    ]
+   },
+   {
+    "record": "f1e5d461f4d4e3f5",
+    "band": "strong",
+    "title": "SVP, Development",
+    "company": "Takanock",
+    "posted": "2026-12-01",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "greenhouse"
+    ]
+   },
+   {
+    "record": "f696b4b4293b9c79",
+    "band": "strong",
+    "title": "Senior Manager, Development",
+    "company": "Takanock",
+    "posted": "2026-12-11",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "greenhouse"
+    ]
+   },
+   {
+    "record": "fafcd91f62917c56",
+    "band": "strong",
+    "title": "Manager, Due Diligence & Design ",
+    "company": "Hanwha Data Centers",
+    "posted": "2026-12-22",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "greenhouse"
+    ]
+   },
+   {
+    "record": "fcd4408caa55a411",
+    "band": "strong",
+    "title": "Manager, Engineering - Site Selection & Development (APAC)",
+    "company": "EdgeConneX",
+    "posted": "2026-08-10",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "rippling"
+    ]
+   },
+   {
+    "record": "fe0415f9df1cb256",
+    "band": "strong",
+    "title": "Senior Manager, Project Development",
+    "company": "Hanwha Data Centers",
+    "posted": "2026-12-22",
+    "found": "2027-01-01T04:05:20Z",
+    "new": true,
+    "channels": [
+     "greenhouse"
+    ]
+   }
+  ],
+  "channels_of_recent_fits": {
+   "001b567fa54e0fc3": [
+    "workday"
+   ],
+   "024b900b5b7c1953": [
+    "amazon"
+   ],
+   "086bf5da2beca917": [
+    "greenhouse"
+   ],
+   "16ef1464e17da292": [
+    "greenhouse"
+   ],
+   "1afccd4b66119386": [
+    "greenhouse"
+   ],
+   "1f12437e70b78e05": [
+    "greenhouse",
+    "indeed"
+   ],
+   "2d18e8995d222ffd": [
+    "greenhouse"
+   ],
+   "2eb8fbcca7689590": [
+    "workday"
+   ],
+   "3235a2ec83bc2be6": [
+    "workday"
+   ],
+   "33dfd58b1dd738ec": [
+    "phenom"
+   ],
+   "36c1b79dbdfa7167": [
+    "workday"
+   ],
+   "4af5fc9b05de9667": [
+    "indeed",
+    "workday"
+   ],
+   "4e87e066f799e404": [
+    "workday"
+   ],
+   "658111187920e77c": [
+    "rippling"
+   ],
+   "6bdcde1e72b3d177": [
+    "workday"
+   ],
+   "6eedb8755c1a98ad": [
+    "greenhouse"
+   ],
+   "6fb4c62d7224cd0a": [
+    "amazon"
+   ],
+   "78c18e2b3f4daa23": [
+    "rippling"
+   ],
+   "7b72fd03aa34a6f0": [
+    "ashby"
+   ],
+   "8a154d721db4f2e9": [
+    "rippling"
+   ],
+   "8ba2b9791f4a5117": [
+    "greenhouse"
+   ],
+   "91255dc960036086": [
+    "greenhouse"
+   ],
+   "93a37b374d6275ab": [
+    "workday"
+   ],
+   "9cbf8bff01d7cf7d": [
+    "indeed"
+   ],
+   "a20719b5d350192f": [
+    "workday"
+   ],
+   "a2e477652dbd436d": [
+    "phenom"
+   ],
+   "ac660144880653c9": [
+    "indeed",
+    "workday"
+   ],
+   "ad78aa65e612d43c": [
+    "rippling"
+   ],
+   "aed3a07cb76709db": [
+    "workday"
+   ],
+   "b8974077c760e8ca": [
+    "workday"
+   ],
+   "c65bbc92502f014d": [
+    "rippling"
+   ],
+   "ce0a46d9a119d397": [
+    "phenom"
+   ],
+   "d59f120381ffbd1d": [
+    "indeed"
+   ],
+   "d683e56957d97fef": [
+    "phenom"
+   ],
+   "e57f1b298acbf434": [
+    "greenhouse"
+   ],
+   "e703981b747e8114": [
+    "workday"
+   ],
+   "ee1d8ba86afea66d": [
+    "workday"
+   ],
+   "efe84d999b684e02": [
+    "greenhouse"
+   ],
+   "f1e5d461f4d4e3f5": [
+    "greenhouse"
+   ],
+   "f330ae33209c7ed6": [
+    "workday"
+   ],
+   "f4e63b1b9644b74d": [
+    "indeed",
+    "workday"
+   ],
+   "f696b4b4293b9c79": [
+    "greenhouse"
+   ],
+   "fafcd91f62917c56": [
+    "greenhouse"
+   ],
+   "fcd4408caa55a411": [
+    "rippling"
+   ],
+   "fe0415f9df1cb256": [
+    "greenhouse"
+   ]
+  },
+  "failed_sources": []
  }
 ]
