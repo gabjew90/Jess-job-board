@@ -4781,5 +4781,284 @@
    ]
   },
   "failed_sources": []
+ },
+ {
+  "at": "2027-01-02T04:08:00Z",
+  "minutes": 22.3,
+  "digest": true,
+  "new": 19,
+  "scored": 19,
+  "scoring_calls": 1,
+  "screen": {
+   "screened": 165,
+   "rescued": 2,
+   "dropped": 28,
+   "held": 296,
+   "stale": 261,
+   "rejudged": 120,
+   "restored": 11
+  },
+  "ratings_by_path": {
+   "dropped_again": {
+    "turned_away": 109
+   },
+   "passed_screen": {
+    "weak": 1,
+    "misfit": 1
+   },
+   "rescued": {
+    "weak": 1,
+    "tracked": 1
+   },
+   "restored": {
+    "weak": 8,
+    "misfit": 1,
+    "strong": 1,
+    "tracked": 1
+   },
+   "shielded": {
+    "weak": 3,
+    "misfit": 2,
+    "strong": 1
+   }
+  },
+  "second_look": [
+   {
+    "record": "7ebf368433c15dc5",
+    "path": "rescued",
+    "band": "weak",
+    "title": "Vice President of Engineering",
+    "company": "Energy Architects"
+   },
+   {
+    "record": "464f45eec44013c9",
+    "path": "restored",
+    "band": "weak",
+    "title": "Head of Data Centre Economics ",
+    "company": "Nebius"
+   },
+   {
+    "record": "ce6339c156452a2b",
+    "path": "restored",
+    "band": "misfit",
+    "title": "Head of DC Facility Operations North Europe",
+    "company": "Nebius"
+   },
+   {
+    "record": "d387b9b19f3bad95",
+    "path": "restored",
+    "band": "weak",
+    "title": "Technical Project Manager (Hardware) ",
+    "company": "Nebius"
+   },
+   {
+    "record": "6becd128baf97b03",
+    "path": "restored",
+    "band": "strong",
+    "title": "Sr/Staff Project Engineer",
+    "company": "Antora Energy"
+   },
+   {
+    "record": "bb135f17d7cb87d3",
+    "path": "restored",
+    "band": "weak",
+    "title": "EPC Project Engineer (Princeville, IL)",
+    "company": "SOLV Energy"
+   },
+   {
+    "record": "3ad5c9e7f52f2ff1",
+    "path": "restored",
+    "band": "weak",
+    "title": "EPC Project Engineer (Flagstaff, AZ)",
+    "company": "SOLV Energy"
+   },
+   {
+    "record": "aa7733da47191193",
+    "path": "restored",
+    "band": "weak",
+    "title": "Development & Statutory Process Support Officer\u00a0",
+    "company": "Avangrid"
+   },
+   {
+    "record": "a1e36afac8b0975b",
+    "path": "restored",
+    "band": "weak",
+    "title": "Project Manager - PTD - Fort Bragg",
+    "company": "Primoris Services Corporation"
+   },
+   {
+    "record": "a7b9ecfe04aed1f8",
+    "path": "restored",
+    "band": "weak",
+    "title": "5265 - Service Operations Project Manager",
+    "company": "NTT Global Data Centers Americas, Inc."
+   },
+   {
+    "record": "b56f9c5f66cdbb12",
+    "path": "restored",
+    "band": "weak",
+    "title": "Mechanical Engineering Manager WE&A",
+    "company": "NTT Global Data Centers Americas, Inc."
+   }
+  ],
+  "fits": [
+   {
+    "record": "6becd128baf97b03",
+    "band": "strong",
+    "title": "Sr/Staff Project Engineer",
+    "company": "Antora Energy",
+    "posted": "2026-11-30",
+    "found": "2027-01-02T04:06:26Z",
+    "new": true,
+    "channels": [
+     "greenhouse"
+    ]
+   },
+   {
+    "record": "e1a4027b1e0c8220",
+    "band": "strong",
+    "title": "Technical Infrastructure Program Manager, Data Center Delivery",
+    "company": "Amazon.com",
+    "posted": "2027-01-01",
+    "found": "2027-01-02T04:06:26Z",
+    "new": true,
+    "channels": [
+     "indeed"
+    ]
+   }
+  ],
+  "channels_of_recent_fits": {
+   "001b567fa54e0fc3": [
+    "workday"
+   ],
+   "007f754eea2015bb": [
+    "phenom"
+   ],
+   "02440e62631bcf40": [
+    "phenom"
+   ],
+   "024b900b5b7c1953": [
+    "amazon"
+   ],
+   "086bf5da2beca917": [
+    "greenhouse"
+   ],
+   "16ef1464e17da292": [
+    "greenhouse"
+   ],
+   "1f12437e70b78e05": [
+    "greenhouse"
+   ],
+   "2d18e8995d222ffd": [
+    "greenhouse"
+   ],
+   "2eb8fbcca7689590": [
+    "workday"
+   ],
+   "3235a2ec83bc2be6": [
+    "workday"
+   ],
+   "36c1b79dbdfa7167": [
+    "workday"
+   ],
+   "4af5fc9b05de9667": [
+    "indeed",
+    "workday"
+   ],
+   "4e87e066f799e404": [
+    "workday"
+   ],
+   "658111187920e77c": [
+    "rippling"
+   ],
+   "6bdcde1e72b3d177": [
+    "workday"
+   ],
+   "6becd128baf97b03": [
+    "greenhouse"
+   ],
+   "6eedb8755c1a98ad": [
+    "greenhouse"
+   ],
+   "6fb4c62d7224cd0a": [
+    "amazon"
+   ],
+   "78c18e2b3f4daa23": [
+    "rippling"
+   ],
+   "7b72fd03aa34a6f0": [
+    "ashby"
+   ],
+   "8a154d721db4f2e9": [
+    "rippling"
+   ],
+   "8ba2b9791f4a5117": [
+    "greenhouse"
+   ],
+   "922ecc728fab2e52": [
+    "phenom"
+   ],
+   "93a37b374d6275ab": [
+    "phenom",
+    "workday"
+   ],
+   "9cbf8bff01d7cf7d": [
+    "indeed"
+   ],
+   "a20719b5d350192f": [
+    "workday"
+   ],
+   "ac660144880653c9": [
+    "indeed",
+    "workday"
+   ],
+   "ad78aa65e612d43c": [
+    "rippling"
+   ],
+   "aed3a07cb76709db": [
+    "workday"
+   ],
+   "b8974077c760e8ca": [
+    "workday"
+   ],
+   "c65bbc92502f014d": [
+    "rippling"
+   ],
+   "d59f120381ffbd1d": [
+    "indeed"
+   ],
+   "e1a4027b1e0c8220": [
+    "indeed"
+   ],
+   "e57f1b298acbf434": [
+    "greenhouse"
+   ],
+   "ee1d8ba86afea66d": [
+    "workday"
+   ],
+   "f1e5d461f4d4e3f5": [
+    "greenhouse"
+   ],
+   "f330ae33209c7ed6": [
+    "workday"
+   ],
+   "f4e63b1b9644b74d": [
+    "indeed",
+    "workday"
+   ],
+   "f696b4b4293b9c79": [
+    "greenhouse"
+   ],
+   "fafcd91f62917c56": [
+    "greenhouse"
+   ],
+   "fcd4408caa55a411": [
+    "rippling"
+   ],
+   "fe0415f9df1cb256": [
+    "greenhouse"
+   ]
+  },
+  "failed_sources": []
  }
 ]
